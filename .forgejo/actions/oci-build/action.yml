@@ -4,4 +4,6 @@ runs:
     - name: OCI - build
       shell: bash
       run: |
-        docker buildx build --no-cache -t git.myservermanager.com/varakh/upda:${{ github.sha }} -f Dockerfile .
+        nix build .#oci
+        docker load < result
+        docker tag upda:build git.myservermanager.com/varakh/upda:${{ github.sha }}

@@ -70,6 +70,7 @@
             go = pkgs.go_1_26;
             tags = [ "prod" ];
             doCheck = false;
+            env.CGO_ENABLED = "0";
             ldflags = [
               "-s"
               "-w"
@@ -84,6 +85,34 @@
           };
 
           packages.default = config.packages.server;
+
+          packages.oci = pkgs.dockerTools.buildLayeredImage {
+            name = "upda";
+            tag = "build";
+            contents = [ pkgs.cacert ];
+            config = {
+              Entrypoint = [ "${config.packages.server}/bin/upda" ];
+              Cmd = [
+                "server"
+                "serve"
+              ];
+              User = "65532:0";
+              Env = [
+                "SERVER_PORT=8080"
+                "SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
+              ];
+              ExposedPorts = {
+                "8080/tcp" = { };
+              };
+              Labels = {
+                "org.opencontainers.image.authors" = "Varakh";
+                "org.opencontainers.image.vendor" = "Varakh";
+                "org.opencontainers.image.title" = "upda";
+                "org.opencontainers.image.description" = "upda";
+                "org.opencontainers.image.source" = "https://git.myservermanager.com/varakh/upda";
+              };
+            };
+          };
 
           devShells.default = pkgs.mkShell {
             packages = with pkgs; [

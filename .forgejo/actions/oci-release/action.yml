@@ -29,4 +29,9 @@ runs:
     - name: OCI - build and push
       shell: bash
       run: |
-        docker buildx build --push --no-cache -t git.myservermanager.com/varakh/upda:latest -t git.myservermanager.com/varakh/upda:${{ inputs.version }} -f Dockerfile .
+        nix build .#oci
+        docker load < result
+        docker tag upda:build git.myservermanager.com/varakh/upda:latest
+        docker tag upda:build git.myservermanager.com/varakh/upda:${{ inputs.version }}
+        docker push git.myservermanager.com/varakh/upda:latest
+        docker push git.myservermanager.com/varakh/upda:${{ inputs.version }}
