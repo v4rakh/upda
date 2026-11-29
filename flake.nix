@@ -67,6 +67,7 @@
               src = ./.;
               filter = path: type: !(type == "directory" && builtins.baseNameOf path == "node_modules");
             };
+            go = pkgs.go_1_26;
             tags = [ "prod" ];
             doCheck = false;
             ldflags = [
@@ -88,8 +89,9 @@
             packages = with pkgs; [
               git-cliff
               gnumake
-              go
+              go_1_26
               golangci-lint
+              govulncheck
               grype
               nodejs_24
               pnpm

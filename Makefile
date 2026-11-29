@@ -85,6 +85,12 @@ scan:
 	@NO_COLOR=1 $(GRYPE) -v -o table --file bin/grype.txt --fail-on critical bin/ || true
 	@cat ./bin/grype.txt
 
+security: security-server security-web
+security-server:
+	govulncheck ./...
+security-web:
+	cd ${WEB_DIR}; $(PNPM) audit --audit-level=high
+
 build: build-web build-server-all
 
 build-server:
@@ -113,4 +119,4 @@ build-server-windows-arm64:
 build-web:
 	cd ${WEB_DIR}; $(PNPM) run build; rm -rf build/conf
 
-.PHONY: clean clean-server clean-web dependencies dependencies-server dependencies-web generate generate-server build build-server build-server-all build-server-darwin-amd64 build-server-darwin-arm64 build-server-freebsd-amd64 build-server-freebsd-arm64 build-server-linux-amd64 build-server-linux-arm64 build-server-windows-amd64 build-server-windows-arm64 build-web checkstyle checkstyle-server checkstyle-web checkstyle-fix checkstyle-web-fix checkstyle-server-fix scan test test-server test-web test-coverage test-server-coverage test-web-coverage run run-server run-web
+.PHONY: clean clean-server clean-web dependencies dependencies-server dependencies-web generate generate-server build build-server build-server-all build-server-darwin-amd64 build-server-darwin-arm64 build-server-freebsd-amd64 build-server-freebsd-arm64 build-server-linux-amd64 build-server-linux-arm64 build-server-windows-amd64 build-server-windows-arm64 build-web checkstyle checkstyle-server checkstyle-web checkstyle-fix checkstyle-web-fix checkstyle-server-fix scan security security-server security-web test test-server test-web test-coverage test-server-coverage test-web-coverage run run-server run-web
