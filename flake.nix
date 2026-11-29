@@ -74,7 +74,7 @@
               "-s"
               "-w"
             ];
-            vendorHash = "sha256-c7oIKm9Uf8vOb019mdPD50+/2Kw/7F60lV2S/vJ/8W8=";
+            vendorHash = "sha256-9g3HQYt3nY4Ol8xKiojL1+Q44aTbvlgtbly06FR7jhU=";
 
             preBuild = ''
               mkdir -p internal/server/web
