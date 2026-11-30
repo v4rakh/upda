@@ -17,7 +17,7 @@ require (
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/google/uuid v1.6.0
 	github.com/moby/moby/api v1.57.0
-	github.com/redis/go-redis/v9 v9.23.0
+	github.com/redis/go-redis/v9 v9.24.0
 	github.com/rs/zerolog v1.35.1
 	github.com/sethvargo/go-envconfig/v2 v2.0.0
 	github.com/skynet2/zerolog-gorm v1.1.0
