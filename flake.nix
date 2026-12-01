@@ -41,7 +41,7 @@
                 src
                 ;
               fetcherVersion = 4;
-              hash = "sha256-22x6hVsTxQcxHHnD+EsSw9dRLnixFeZdSzrKtLvGyGM=";
+              hash = "sha256-dg0qpHfxlHr9OpocfO9CVb0yi8js2CH0uIABIcNqobs=";
             };
 
             buildPhase = ''
