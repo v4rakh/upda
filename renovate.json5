@@ -34,7 +34,7 @@
     "local>msm/renovate-presets//presets/security-recommended.json",
   ],
   postUpgradeTasks: {
-    commands: ["flakehash .#frontend .#server .#oci"],
+    commands: ["flakehash .#frontend .#server"],
     fileFilters: ["flake.nix"],
     executionMode: "branch",
   },
