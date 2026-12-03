@@ -130,7 +130,7 @@ type Auth struct {
 	SessionProvider        constant.ConfigAuthSessionProvider `env:"AUTH_SESSION_PROVIDER,default=single"             validate:"required_if=Type session,oneof=single credentials"`
 	SessionUser            string                             `env:"AUTH_SESSION_USER"                                validate:"required_if=SessionProvider single"`
 	SessionPassword        string                             `env:"AUTH_SESSION_PASSWORD"                            validate:"required_if=SessionProvider single"`
-	SessionCredentials     map[string]string                  `env:"AUTH_SESSION_CREDENTIALS,separator=|,delimiter=;" validate:"required_if=SessionProvider credentials"`
+	SessionCredentials     map[string]string                  `env:"AUTH_SESSION_CREDENTIALS,separator=|,delimiter=;" validate:"required_if=SessionProvider credentials,dive,keys,required,endkeys,required"`
 	SessionCleanupEnabled  bool                               `env:"AUTH_SESSION_CLEANUP_ENABLED,default=true"`
 	SessionCleanupInterval time.Duration                      `env:"AUTH_SESSION_CLEANUP_INTERVAL,default=1h"         validate:"required_if=Type session,gte=0"`
 	SessionCookieMaxAge    time.Duration                      `env:"AUTH_SESSION_COOKIE_MAX_AGE,default=8h"           validate:"required_if=Type session"`
