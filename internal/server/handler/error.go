@@ -45,6 +45,8 @@ func ToHttpStatus(err error) int {
 			return http.StatusMethodNotAllowed
 		case service_error.ErrCodeConflict:
 			return http.StatusConflict
+		case service_error.ErrCodeUnprocessable:
+			return http.StatusUnprocessableEntity
 		case service_error.ErrCodeGeneral:
 			return http.StatusInternalServerError
 		}

@@ -41,6 +41,7 @@ const UpdateNameStateDefinition: FC<UpdateNameStateDefinitionProps> = ({ entity 
 			apiError({
 				i18n: {
 					conflict: t('error_conflict_update_value'),
+					unprocessable: t('error_state_in_use_update_value'),
 					notFound: t('error_unable_update_value'),
 					unAuthorized: t('error_unauthorized_update_value'),
 					forbidden: t('error_forbidden_update_value'),

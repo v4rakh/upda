@@ -497,9 +497,10 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "delete_title": "Are you sure to delete? Cannot be undone.",
-    "error_bad_request_delete": "Cannot delete this state. It may be in use or is the initial state.",
+    "error_bad_request_delete": "Cannot delete the initial state. Mark another state as initial first.",
     "error_default_delete": "Unable to delete state. Please make sure your device has network connection.",
     "error_forbidden_delete": "Forbidden to delete state.",
+    "error_state_in_use_delete": "Cannot delete this state. Updates are still in it. Move them to another state first.",
     "error_unable_delete": "Resource cannot be found. Unable to delete state. Please refresh the page.",
     "error_unauthorized_delete": "Unable to delete state. Please refresh this page.",
     "help_delete": "Delete"
@@ -561,6 +562,7 @@
     "error_conflict_update_value": "Name already exists.",
     "error_default_update_value": "Unable to update name. Please make sure your device has network connection.",
     "error_forbidden_update_value": "Forbidden to update name.",
+    "error_state_in_use_update_value": "Cannot rename this state. Updates are still in it. Move them to another state first.",
     "error_unable_update_value": "Resource cannot be found. Unable to update name. Please refresh this page.",
     "error_unauthorized_update_value": "Unable to update name. Please refresh this page."
   },

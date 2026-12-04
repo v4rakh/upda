@@ -8,6 +8,7 @@ export interface NotificationErrorProps {
 	i18n: {
 		default: ReactNode;
 		conflict?: ReactNode;
+		unprocessable?: ReactNode;
 		badRequest?: ReactNode;
 		notFound?: ReactNode;
 		unAuthorized?: ReactNode;

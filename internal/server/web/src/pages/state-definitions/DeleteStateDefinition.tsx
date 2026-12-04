@@ -19,6 +19,7 @@ const DeleteStateDefinition: FC<DeleteStateDefinitionProps> = ({ id }): ReactNod
 		if (isError) {
 			apiError({
 				i18n: {
+					unprocessable: t('error_state_in_use_delete'),
 					notFound: t('error_unable_delete'),
 					unAuthorized: t('error_unauthorized_delete'),
 					forbidden: t('error_forbidden_delete'),

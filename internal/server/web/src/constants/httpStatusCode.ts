@@ -3,7 +3,8 @@ enum HttpStatusCode {
 	STATUS_401 = 401,
 	STATUS_403 = 403,
 	STATUS_404 = 404,
-	STATUS_409 = 409
+	STATUS_409 = 409,
+	STATUS_422 = 422
 }
 
 export default HttpStatusCode;

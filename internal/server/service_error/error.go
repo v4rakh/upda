@@ -23,7 +23,7 @@ var (
 	ErrUnauthorized                    = NewServiceError(ErrCodeUnauthorized, errors.New("unauthorized"))
 	ErrStateTransitionNotAllowed       = NewServiceError(ErrCodeIllegalArgument, errors.New("state transition not allowed"))
 	ErrStateNotFound                   = NewServiceError(ErrCodeIllegalArgument, errors.New("state not found"))
-	ErrStateInUse                      = NewServiceError(ErrCodeConflict, errors.New("state is in use by updates and cannot be renamed or deleted"))
+	ErrStateInUse                      = NewServiceError(ErrCodeUnprocessable, errors.New("state is in use by updates and cannot be renamed or deleted"))
 	ErrInitialStateRequired            = NewServiceError(ErrCodeIllegalArgument, errors.New("at least one initial state is required"))
 )
 
@@ -40,6 +40,7 @@ const (
 	ErrCodeNotFound         ErrorCode = "NotFound"
 	ErrCodeMethodNotAllowed ErrorCode = "MethodNotAllowed"
 	ErrCodeConflict         ErrorCode = "Conflict"
+	ErrCodeUnprocessable    ErrorCode = "Unprocessable"
 	ErrCodeGeneral          ErrorCode = "General"
 )
 
@@ -82,6 +83,8 @@ func toErrorCode(status int) ErrorCode {
 		return ErrCodeMethodNotAllowed
 	case http.StatusConflict:
 		return ErrCodeConflict
+	case http.StatusUnprocessableEntity:
+		return ErrCodeUnprocessable
 	default:
 		return ErrCodeGeneral
 	}
