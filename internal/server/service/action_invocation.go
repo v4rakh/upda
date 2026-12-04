@@ -275,20 +275,21 @@ func (s *ActionInvocationService) replaceConstants(str string) string {
 	return str
 }
 
+// replaceVars replaces all variables in a single pass, so that markers within replaced values are not expanded
 func (s *ActionInvocationService) replaceVars(str string, eventPayloadInfo *dto.EventPayloadInformationDto) string {
 	if str == "" || eventPayloadInfo == nil {
 		return str
 	}
 
-	str = strings.ReplaceAll(str, "<VAR>APPLICATION</VAR>", eventPayloadInfo.Application)
-	str = strings.ReplaceAll(str, "<VAR>PROVIDER</VAR>", eventPayloadInfo.Provider)
-	str = strings.ReplaceAll(str, "<VAR>HOST</VAR>", eventPayloadInfo.Host)
-	str = strings.ReplaceAll(str, "<VAR>VERSION</VAR>", eventPayloadInfo.Version)
-	str = strings.ReplaceAll(str, "<VAR>STATE</VAR>", eventPayloadInfo.State)
-	str = strings.ReplaceAll(str, "<VAR>COMMENT_AUTHOR</VAR>", eventPayloadInfo.CommentAuthor)
-	str = strings.ReplaceAll(str, "<VAR>COMMENT_CONTENT</VAR>", eventPayloadInfo.CommentContent)
-
-	return str
+	return strings.NewReplacer(
+		"<VAR>APPLICATION</VAR>", eventPayloadInfo.Application,
+		"<VAR>PROVIDER</VAR>", eventPayloadInfo.Provider,
+		"<VAR>HOST</VAR>", eventPayloadInfo.Host,
+		"<VAR>VERSION</VAR>", eventPayloadInfo.Version,
+		"<VAR>STATE</VAR>", eventPayloadInfo.State,
+		"<VAR>COMMENT_AUTHOR</VAR>", eventPayloadInfo.CommentAuthor,
+		"<VAR>COMMENT_CONTENT</VAR>", eventPayloadInfo.CommentContent,
+	).Replace(str)
 }
 
 func (s *ActionInvocationService) Paginate(page int, pageSize int, orderBy string, order string) ([]*model.ActionInvocation, error) {

@@ -51,6 +51,7 @@ func TestExecuteExpandsMarkers(t *testing.T) {
 		{"benign value", "nginx", "nginx"},
 		{"secret marker stays literal", "<SECRET>TOKEN</SECRET>", "<SECRET>TOKEN</SECRET>"},
 		{"constant marker stays literal", "<CONST>TEAM</CONST>", "<CONST>TEAM</CONST>"},
+		{"variable marker stays literal", "<VAR>HOST</VAR>", "<VAR>HOST</VAR>"},
 	}
 
 	for _, tt := range tests {
