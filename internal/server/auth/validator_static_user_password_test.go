@@ -38,3 +38,25 @@ func TestStaticUserPasswordValidator(t *testing.T) {
 		}
 	})
 }
+
+func TestStaticUserPasswordValidatorIsPermitted(t *testing.T) {
+	v := NewStaticUserPasswordValidator(map[string]string{"alice": "secret"})
+
+	tests := []struct {
+		name     string
+		username string
+		want     bool
+	}{
+		{name: "configured user", username: "alice", want: true},
+		{name: "unknown user", username: "bob"},
+		{name: "blank username", username: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := v.IsPermitted(tt.username); got != tt.want {
+				t.Errorf("IsPermitted(%q) = %v, want %v", tt.username, got, tt.want)
+			}
+		})
+	}
+}

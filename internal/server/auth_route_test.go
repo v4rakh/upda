@@ -16,6 +16,12 @@ const testLoginBody = `{"username":"alice","password":"secret"}`
 
 // newAuthTestEngine wires a real session provider through applyAuthProvider, the same call Start makes.
 func newAuthTestEngine() *gin.Engine {
+	return newAuthTestEngineWith(map[string]string{"alice": "secret"})
+}
+
+// newAuthTestEngineWith builds the same engine over a given credential set. The store keys are fixed, so a
+// cookie minted by one engine is readable by another, which is how a revoked credential can be exercised.
+func newAuthTestEngineWith(permitted map[string]string) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 
 	r := gin.New()
@@ -25,7 +31,7 @@ func newAuthTestEngine() *gin.Engine {
 	protected := r.Group("/api/v1")
 
 	New().applyAuthProvider(auth.NewSessionProvider("upda", "/", sessions.Options{Path: "/", MaxAge: 3600},
-		auth.NewStaticUserPasswordValidator(map[string]string{"alice": "secret"}),
+		auth.NewStaticUserPasswordValidator(permitted),
 		cookie.NewStore([]byte("test-secret"))), public, protected)
 
 	return r
@@ -112,6 +118,46 @@ func TestLogoutIsPostOnly(t *testing.T) {
 
 		if w.Code == http.StatusNoContent {
 			t.Error("status = 204, want logout to be unreachable by GET")
+		}
+	})
+}
+
+// TestSessionDoesNotOutliveCredential covers a credential being removed from the configuration while a
+// session is live. The session used to stay valid until the cookie expired, up to AUTH_SESSION_COOKIE_MAX_AGE.
+func TestSessionDoesNotOutliveCredential(t *testing.T) {
+	login := httptest.NewRequest(http.MethodPost, "/api/v1/login", strings.NewReader(testLoginBody))
+	login.Header.Set("Content-Type", "application/json")
+	loginRecorder := httptest.NewRecorder()
+	newAuthTestEngine().ServeHTTP(loginRecorder, login)
+
+	if loginRecorder.Code != http.StatusNoContent {
+		t.Fatalf("login status = %d, want %d", loginRecorder.Code, http.StatusNoContent)
+	}
+	session := loginRecorder.Result().Cookies()[0]
+
+	profile := func(r *gin.Engine) int {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/profile", nil)
+		req.AddCookie(session)
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		return w.Code
+	}
+
+	t.Run("while the credential is configured", func(t *testing.T) {
+		if code := profile(newAuthTestEngine()); code != http.StatusOK {
+			t.Errorf("status = %d, want %d", code, http.StatusOK)
+		}
+	})
+
+	t.Run("after the credential is removed", func(t *testing.T) {
+		if code := profile(newAuthTestEngineWith(map[string]string{"bob": "hunter2"})); code != http.StatusUnauthorized {
+			t.Errorf("status = %d, want %d", code, http.StatusUnauthorized)
+		}
+	})
+
+	t.Run("after every credential is removed", func(t *testing.T) {
+		if code := profile(newAuthTestEngineWith(map[string]string{})); code != http.StatusUnauthorized {
+			t.Errorf("status = %d, want %d", code, http.StatusUnauthorized)
 		}
 	})
 }

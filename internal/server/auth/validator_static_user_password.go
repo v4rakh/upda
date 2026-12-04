@@ -28,3 +28,13 @@ func (v *StaticUserPasswordValidator) Validate(credentials Credentials) bool {
 
 	return userPwCredentials.Password == value
 }
+
+func (v *StaticUserPasswordValidator) IsPermitted(username string) bool {
+	if username == "" {
+		return false
+	}
+
+	_, found := v.permitted[username]
+
+	return found
+}

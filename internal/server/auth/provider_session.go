@@ -67,6 +67,13 @@ func (p *SessionProvider) IsAuthenticated(c *gin.Context, passThroughFunc ...Pro
 		return false
 	}
 
+	// Credentials can be removed from the configuration while a session is still live, so the identity the
+	// session carries is re-checked on every request rather than trusted until the cookie expires.
+	username, ok := sessionPreferredUsername.(string)
+	if !ok || !p.validator.IsPermitted(username) {
+		return false
+	}
+
 	return true
 }
 
