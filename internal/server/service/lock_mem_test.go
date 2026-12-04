@@ -12,9 +12,9 @@ const (
 	testLockName = "test_lock"
 )
 
-// TestLockCanBeReleasedAfterItsExpiry replaces a test which asserted the opposite. The expiry governs when an
-// idle entry may be swept from the registry, not when the lock is taken away from whoever holds it.
-func TestLockCanBeReleasedAfterItsExpiry(t *testing.T) {
+// TestLockExpiryOptionIsIgnored pins that an in-memory lock is held until it is released. The expiry option
+// exists for the Redis implementation; here it changes nothing, and it certainly does not expire the lock.
+func TestLockExpiryOptionIsIgnored(t *testing.T) {
 	a := assert.New(t)
 
 	s := NewLockMemService()

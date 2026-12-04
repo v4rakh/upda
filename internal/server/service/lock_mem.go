@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"git.myservermanager.com/varakh/upda/internal/locker"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
@@ -17,30 +16,19 @@ func NewLockMemService() LockService {
 	return &LockMemService{registry: locker.NewInMemoryLockRegistry()}
 }
 
-// Lock locks a given resource without any options (default expiration)
+// Lock locks a given resource until it is released
 func (s *LockMemService) Lock(ctx context.Context, resource string) (Lock, error) {
-	return s.LockWithOptions(ctx, resource, WithLockExpiry(0))
+	return s.LockWithOptions(ctx, resource)
 }
 
-// LockWithOptions locks a given resource, only TTL as option is supported
-func (s *LockMemService) LockWithOptions(_ context.Context, resource string, options ...LockOption) (Lock, error) {
+// LockWithOptions locks a given resource until it is released. Every option is ignored: an in-memory lock
+// never expires and acquiring it blocks until the lock is free.
+func (s *LockMemService) LockWithOptions(_ context.Context, resource string, _ ...LockOption) (Lock, error) {
 	if resource == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	var expiration time.Duration = 0
-	if options != nil {
-		lockOptions := &LockOptions{}
-		for _, o := range options {
-			o.Apply(lockOptions)
-		}
-
-		if lockOptions.expiry != nil {
-			expiration = *lockOptions.expiry
-		}
-	}
-
-	token := s.registry.LockWithTTL(resource, expiration)
+	token := s.registry.Lock(resource)
 
 	l := &inMemoryLock{
 		registry: s.registry,
