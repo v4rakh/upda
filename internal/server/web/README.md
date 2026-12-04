@@ -4,7 +4,8 @@
 
 * During development: `.env.development`
 * Production derives the values from their main GoLang application, some environment variables are coupled with their
-  backend one, some are exposed via `WEB_INTERFACE_*`, but internally mapped to `VITE_` in the `server.go` file
+  backend one, some are exposed via `WEB_INTERFACE_*`, but internally mapped to `VITE_` in
+  `internal/server/handler/webinterface.go` and served at runtime from `ui/conf/runtime-config.js`
 
 ## Development & contribution
 
@@ -38,7 +39,7 @@ e.g. `--languages en,new`.
 
 Run `pnpm i18n-sync` to create and sync new language
 
-Adapt `languages.ts`
+Adapt `src/constants/languages.ts`
 
 ```typescript
 enum Languages {
@@ -47,7 +48,7 @@ enum Languages {
 }
 ```
 
-Adapt `locales.ts`
+Adapt `src/constants/locales.ts`
 
 ```typescript
 enum Locales {
@@ -56,7 +57,7 @@ enum Locales {
 }
 ```
 
-Adapt `LocaleProvider.tsx` to detect the new language, assign proper _momentjs_ locale.
+Adapt `src/providers/LocaleContextProvider.tsx` to detect the new language, assign proper _momentjs_ locale.
 
 ```typescript
 // add import for Ant Design
@@ -82,11 +83,11 @@ else if (Languages.NEW === language) {
     // use import for Ant Design
     setAntLocale(new_NEW);
     // use import for moment
-    moment.updateLocale(language, de_localization);
+    moment.updateLocale(language, new_localization);
 }
 ```
 
-Adapt `i18n/index.ts` and import new language and make i18n detect it (locales are derived from it)
+Adapt `src/i18n/index.ts` and import new language and make i18n detect it (locales are derived from it)
 
 ```typescript jsx
 import newTranslation from './translations/new.json';

@@ -20,7 +20,7 @@ The most straight forward way to get started is by looking into available comman
 For the full setup, you need the following tools:
 
 - go (see minimum version in `go.mod`)
-- pnpm and node (see version constraints in `package.json`)
+- pnpm and node (see version constraints in `internal/server/web/package.json`)
 - make to execute commands of the `Makefile`
 
 Quick start is to run:
@@ -103,7 +103,7 @@ Major updates undergo manual review.
     * Adjust and align versions
         * `flake.nix`: `version`
         * `internal/meta/pkg.go`: `Version`
-        * `package.json`: `version`
+        * `internal/server/web/package.json`: `version`
     * Make sure `make clean dependencies checkstyle build test-coverage` is fine
     * Make sure `nix build` is fine (you need `nix` for it, update checksums in `flake.nix` if it fails)
       ```shell
@@ -118,6 +118,6 @@ Major updates undergo manual review.
     *  Adjust and align versions to the next semantic _patch_ version
     * `flake.nix`: `version`
     * `internal/meta/pkg.go`: `Version`
-    * `package.json`: `version`
+    * `internal/server/web/package.json`: `version`
     * Use `release/` as branch prefix and `release: prepare next cycle...` as commit message
 6. Merge to trunk
