@@ -188,7 +188,6 @@ type Lock struct {
 	RedisTaskTries      int           `env:"LOCK_REDIS_TASK_LOCK_TRIES,default=1"     validate:"required_if=RedisEnabled true,numeric,gte=1"`
 	RedisTaskLockAtMost time.Duration `env:"LOCK_REDIS_TASK_LOCK_AT_MOST,default=30s" validate:"required_if=RedisEnabled true,gte=0"`
 	RedisTaskRetryDelay time.Duration `env:"LOCK_REDIS_TASK_RETRY_DELAY,default=5s"   validate:"required_if=RedisEnabled true,gte=0"`
-	RedisUrl            string
 }
 
 type Webhook struct {
@@ -339,14 +338,6 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 	}
 
 	// custom defaults and validation
-	if c.Lock.RedisEnabled {
-		if c.Lock.RedisUsername != "" && c.Lock.RedisPassword != "" {
-			c.Lock.RedisUrl = fmt.Sprintf("redis://%s:%s@%s:%d/%d", c.Lock.RedisUsername, c.Lock.RedisPassword, c.Lock.RedisHost, c.Lock.RedisPort, c.Lock.RedisDbName)
-		} else {
-			c.Lock.RedisUrl = fmt.Sprintf("redis://%s:%d/%d", c.Lock.RedisHost, c.Lock.RedisPort, c.Lock.RedisDbName)
-		}
-	}
-
 	c.Auth.SessionCookieSameSiteMode = convertSessionCookieSameSite(c.Auth.SessionCookieSameSite)
 
 	if c.WebinterfaceSecurityHeaders.CspValue == "" {

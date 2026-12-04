@@ -28,7 +28,7 @@ func NewLockRedisService(lc *config.Lock) (LockService, error) {
 
 	var err error
 	var c *redis.Client
-	if c, err = config.NewRedisClient(meta.Name+"-lock", lc.RedisUrl); err != nil {
+	if c, err = config.NewRedisClient(meta.Name+"-lock", lc); err != nil {
 		return nil, fmt.Errorf("lock service: cannot initialize REDIS client: %w", err)
 	}
 
