@@ -110,5 +110,3 @@ Translation keys are checked in CI. Run `pnpm i18n-sync` after touching them.
   Regenerate with `make generate`; never edit the generated file.
 - A release aligns the version in `flake.nix`, `internal/meta/pkg.go` and
   `internal/server/web/package.json`. See the README for the full sequence.
-- `.agents/` is git-ignored and holds agent-produced artifacts, including security audit reports under
-  `.agents/security-audit/`. Keep generated reports there rather than in tracked paths.
