@@ -5,7 +5,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/gin-contrib/sessions"
 	"github.com/gin-contrib/sessions/cookie"
 	"github.com/gin-gonic/gin"
 )
@@ -15,7 +17,7 @@ import (
 func newLoginEngine() *gin.Engine {
 	gin.SetMode(gin.TestMode)
 
-	p := NewSessionProvider("upda", "/",
+	p := NewSessionProvider("upda", "/", sessions.Options{Path: "/", MaxAge: 3600},
 		NewStaticUserPasswordValidator(map[string]string{"alice": "secret"}),
 		cookie.NewStore([]byte("test-secret")))
 
@@ -86,5 +88,69 @@ func TestLoginSetsSessionCookie(t *testing.T) {
 	}
 	if len(w.Result().Cookies()) != 1 {
 		t.Errorf("cookies = %d, want 1", len(w.Result().Cookies()))
+	}
+}
+
+// TestLoginRotatesSession covers session fixation: the store resolves the stored session by the request
+// cookie, so authenticating the session a request arrives with would promote one planted before login.
+// This asserts the drop-then-create sequence that forces a new identifier. The identifier change itself
+// belongs to the store - gormstore deletes the row and generates a fresh random id on the next save -
+// and is not observable through the cookie store used here, whose value is the encoded session data.
+func TestLoginRotatesSession(t *testing.T) {
+	r := newLoginEngine()
+
+	login := func(existing *http.Cookie) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(`{"username":"alice","password":"secret"}`))
+		req.Header.Set("Content-Type", "application/json")
+		if existing != nil {
+			req.AddCookie(existing)
+		}
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		return w
+	}
+
+	first := login(nil)
+	if first.Code != http.StatusNoContent {
+		t.Fatalf("first login status = %d, want %d", first.Code, http.StatusNoContent)
+	}
+	planted := first.Result().Cookies()[0]
+
+	second := login(planted)
+	if second.Code != http.StatusNoContent {
+		t.Fatalf("second login status = %d, want %d", second.Code, http.StatusNoContent)
+	}
+
+	// the deletion of the presented session plus the replacement
+	headers := second.Result().Header.Values("Set-Cookie")
+	if len(headers) != 2 {
+		t.Fatalf("Set-Cookie headers = %d, want 2", len(headers))
+	}
+
+	issued := second.Result().Cookies()
+
+	if issued[0].MaxAge > 0 || !issued[0].Expires.Before(time.Now()) {
+		t.Errorf("first cookie = %+v, want an expired cookie deleting the presented session", issued[0])
+	}
+
+	replacement := issued[len(issued)-1]
+	if replacement.Value == "" {
+		t.Error("replacement cookie is empty")
+	}
+	if replacement.MaxAge <= 0 {
+		t.Errorf("replacement MaxAge = %d, want a live session", replacement.MaxAge)
+	}
+}
+
+// TestLoginWithoutSessionCookieIssuesOne pins that the rotation adds no deletion header to a plain login.
+func TestLoginWithoutSessionCookieIssuesOne(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(`{"username":"alice","password":"secret"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	newLoginEngine().ServeHTTP(w, req)
+
+	if headers := w.Result().Header.Values("Set-Cookie"); len(headers) != 1 {
+		t.Errorf("Set-Cookie headers = %d, want 1", len(headers))
 	}
 }

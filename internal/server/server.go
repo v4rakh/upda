@@ -228,7 +228,7 @@ func (s *Server) Start(ctx context.Context) {
 			sessiongormstore.WithCleanupFunc(authSessionCleanTask.GetCleanupFn()),
 		)
 
-		authProvider = auth.NewSessionProvider(cfg.Auth.SessionCookieName, cfg.Auth.SessionCookiePath, auth.NewStaticUserPasswordValidator(validCredentials), sessionStore)
+		authProvider = auth.NewSessionProvider(cfg.Auth.SessionCookieName, cfg.Auth.SessionCookiePath, sessionOptions, auth.NewStaticUserPasswordValidator(validCredentials), sessionStore)
 	}
 
 	s.applyAuthProvider(authProvider, apiPublicGroup, apiProtectedGroup)

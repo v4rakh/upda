@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"git.myservermanager.com/varakh/upda/internal/server/auth"
+	"github.com/gin-contrib/sessions"
 	"github.com/gin-contrib/sessions/cookie"
 	"github.com/gin-gonic/gin"
 )
@@ -23,7 +24,7 @@ func newAuthTestEngine() *gin.Engine {
 	public := r.Group("/api/v1")
 	protected := r.Group("/api/v1")
 
-	New().applyAuthProvider(auth.NewSessionProvider("upda", "/",
+	New().applyAuthProvider(auth.NewSessionProvider("upda", "/", sessions.Options{Path: "/", MaxAge: 3600},
 		auth.NewStaticUserPasswordValidator(map[string]string{"alice": "secret"}),
 		cookie.NewStore([]byte("test-secret"))), public, protected)
 

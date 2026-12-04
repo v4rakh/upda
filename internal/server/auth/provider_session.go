@@ -18,14 +18,15 @@ const (
 )
 
 type SessionProvider struct {
-	config     *ProviderConfig
-	cookieName string
-	cookiePath string
-	validator  Validator
-	store      cookie.Store
+	config         *ProviderConfig
+	cookieName     string
+	cookiePath     string
+	sessionOptions sessions.Options
+	validator      Validator
+	store          cookie.Store
 }
 
-func NewSessionProvider(cookieName string, cookiePath string, validator Validator, store sessions.Store) Provider {
+func NewSessionProvider(cookieName string, cookiePath string, sessionOptions sessions.Options, validator Validator, store sessions.Store) Provider {
 	return &SessionProvider{config: &ProviderConfig{
 		HasLoginRoute:   true,
 		HasLogoutRoute:  true,
@@ -36,7 +37,7 @@ func NewSessionProvider(cookieName string, cookiePath string, validator Validato
 		LoginMethod:     http.MethodPost,
 		LogoutMethod:    http.MethodPost,
 		ProfileMethod:   http.MethodGet,
-	}, cookieName: cookieName, cookiePath: cookiePath, store: store, validator: validator}
+	}, cookieName: cookieName, cookiePath: cookiePath, sessionOptions: sessionOptions, store: store, validator: validator}
 }
 
 func (p *SessionProvider) Config() *ProviderConfig {
@@ -81,6 +82,23 @@ func (p *SessionProvider) Login(c *gin.Context) (int, error) {
 	}
 
 	session := sessions.Default(c)
+
+	// Rotate the session rather than authenticating the one the request arrived with. The store resolves
+	// the stored session by the request cookie, so dropping it first makes the save below mint a fresh
+	// identifier. Without this, a session planted before login becomes an authenticated one.
+	if _, err := c.Request.Cookie(p.cookieName); err == nil {
+		deleteOptions := p.sessionOptions
+		deleteOptions.MaxAge = -1
+
+		session.Clear()
+		session.Options(deleteOptions)
+
+		if err := session.Save(); err != nil {
+			return http.StatusInternalServerError, fmt.Errorf("could not discard previous session: %w", err)
+		}
+
+		session.Options(p.sessionOptions)
+	}
 	session.Set(sessionKeyAuthenticated, true)
 	session.Set(sessionKeyPreferredUsername, req.Username)
 
