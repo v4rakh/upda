@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"errors"
 	"time"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
@@ -61,6 +62,10 @@ func (r *ActionInvocationDbRepo) Create(eventId string, actionId string, state s
 
 	var res *gorm.DB
 	if res = r.db.Create(&e); res.Error != nil {
+		// the event and action pair is unique, so a conflict means this invocation is already enqueued
+		if errors.Is(res.Error, gorm.ErrDuplicatedKey) {
+			return nil, service_error.ErrResourceConflict
+		}
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {

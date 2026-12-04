@@ -203,9 +203,9 @@ type ActionInvocation struct {
 	State      string    `gorm:"not null"`
 	Message    *string
 	Event      Event     `gorm:"foreignKey:EventID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
-	EventID    string    `gorm:"not null"`
+	EventID    string    `gorm:"uniqueIndex:uni_action_invocations_event_action;not null"`
 	Action     Action    `gorm:"foreignKey:ActionID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
-	ActionID   string    `gorm:"not null"`
+	ActionID   string    `gorm:"uniqueIndex:uni_action_invocations_event_action;not null"`
 	CreatedAt  time.Time `gorm:"time;autoCreateTime;not null"`
 	UpdatedAt  time.Time `gorm:"time;autoUpdateTime;not null"`
 }

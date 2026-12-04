@@ -92,6 +92,11 @@ func (s *ActionInvocationService) EnqueueFromEvent(event *model.Event, actions [
 
 	for _, action := range filteredActions {
 		if _, err = s.Create(event, action, constant.ActionInvocationStateCreated); err != nil {
+			// an earlier attempt already enqueued this action, e.g. one interrupted before the event was marked
+			if errors.Is(err, service_error.ErrResourceConflict) {
+				log.Debug().Msgf("Action '%s' (%v) is already enqueued for event '%v'", action.Label, action.ID, event.ID)
+				continue
+			}
 			log.Error().Err(err).Msgf("Could not enqueue action '%s' (%v)", action.Label, action.ID)
 			continue
 		}

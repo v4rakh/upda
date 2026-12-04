@@ -279,7 +279,7 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 			zerologgorm.WithIgnoreNotFoundError(),
 		)
 
-		if db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: gormLog}); err != nil {
+		if db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: gormLog, TranslateError: true}); err != nil {
 			log.Fatal().Err(err).Msg("Could not setup database")
 		}
 
