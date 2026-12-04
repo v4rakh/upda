@@ -73,6 +73,7 @@ func (s *LockRedisService) LockWithOptions(ctx context.Context, resource string,
 	log.Debug().Msgf("Trying to Lock '%s'", resource)
 
 	if err := mu.LockContext(ctx); err != nil {
+		log.Warn().Err(err).Msgf("Locking '%s' failed", resource)
 		return nil, errLockRedisNotObtained
 	}
 
@@ -96,9 +97,11 @@ func (r redisLock) Unlock(ctx context.Context) error {
 
 	unlocked, err := r.mu.UnlockContext(ctx)
 	if err != nil {
+		log.Warn().Err(err).Msgf("Unlocking '%s' failed", r.mu.Name())
 		return errLockRedisNotReleased
 	}
 	if !unlocked {
+		log.Warn().Msgf("Unlocking '%s' did not release the lock", r.mu.Name())
 		return errLockRedisNotReleased
 	}
 
