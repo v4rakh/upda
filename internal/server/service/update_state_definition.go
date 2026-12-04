@@ -111,6 +111,16 @@ func (s *UpdateStateDefinitionService) Update(id string, name string, label stri
 		if exists {
 			return nil, service_error.ErrResourceConflict
 		}
+
+		// Updates reference the state by name and nothing cascades, so renaming one in use would orphan them.
+		// Use the label for display changes instead.
+		updates, err := s.updateRepo.Paginate(1, 1, "id", "asc", "", "", existing.Name)
+		if err != nil && !errors.Is(err, service_error.ErrResourceNotFound) {
+			return nil, err
+		}
+		if len(updates) > 0 {
+			return nil, service_error.ErrStateInUse
+		}
 	}
 
 	// If this is being set as initial, clear other initial flags

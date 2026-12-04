@@ -23,7 +23,7 @@ var (
 	ErrUnauthorized                    = NewServiceError(ErrCodeUnauthorized, errors.New("unauthorized"))
 	ErrStateTransitionNotAllowed       = NewServiceError(ErrCodeIllegalArgument, errors.New("state transition not allowed"))
 	ErrStateNotFound                   = NewServiceError(ErrCodeIllegalArgument, errors.New("state not found"))
-	ErrStateInUse                      = NewServiceError(ErrCodeConflict, errors.New("state is in use by updates and cannot be deleted"))
+	ErrStateInUse                      = NewServiceError(ErrCodeConflict, errors.New("state is in use by updates and cannot be renamed or deleted"))
 	ErrInitialStateRequired            = NewServiceError(ErrCodeIllegalArgument, errors.New("at least one initial state is required"))
 )
 
