@@ -1,0 +1,73 @@
+package server
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"git.myservermanager.com/varakh/upda/internal/server/auth"
+	"github.com/gin-contrib/sessions/cookie"
+	"github.com/gin-gonic/gin"
+)
+
+const testLoginBody = `{"username":"alice","password":"secret"}`
+
+// newAuthTestEngine wires a real session provider through applyAuthProvider, the same call Start makes.
+func newAuthTestEngine() *gin.Engine {
+	gin.SetMode(gin.TestMode)
+
+	r := gin.New()
+	r.Use(middlewareErrorTransformer())
+
+	public := r.Group("/api/v1")
+	protected := r.Group("/api/v1")
+
+	New().applyAuthProvider(auth.NewSessionProvider("upda", "/",
+		auth.NewStaticUserPasswordValidator(map[string]string{"alice": "secret"}),
+		cookie.NewStore([]byte("test-secret"))), public, protected)
+
+	return r
+}
+
+// TestLoginRequiresJsonContentType covers the gate that keeps the login route out of reach of a
+// cross-site form, which can only send text/plain, multipart or urlencoded.
+func TestLoginRequiresJsonContentType(t *testing.T) {
+	tests := []struct {
+		name        string
+		contentType string
+		want        int
+	}{
+		{"json", "application/json", http.StatusNoContent},
+		{"json with charset", "application/json; charset=utf-8", http.StatusNoContent},
+		{"plain text", "text/plain", http.StatusBadRequest},
+		{"form urlencoded", "application/x-www-form-urlencoded", http.StatusBadRequest},
+		{"multipart", "multipart/form-data; boundary=x", http.StatusBadRequest},
+		{"absent", "", http.StatusBadRequest},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/login", strings.NewReader(testLoginBody))
+			if tt.contentType != "" {
+				req.Header.Set("Content-Type", tt.contentType)
+			}
+			w := httptest.NewRecorder()
+
+			newAuthTestEngine().ServeHTTP(w, req)
+
+			if w.Code != tt.want {
+				t.Errorf("status = %d, want %d", w.Code, tt.want)
+			}
+
+			// a rejected request must not mint a session
+			cookies := len(w.Result().Cookies())
+			if tt.want == http.StatusNoContent && cookies != 1 {
+				t.Errorf("cookies = %d, want 1", cookies)
+			}
+			if tt.want != http.StatusNoContent && cookies != 0 {
+				t.Errorf("cookies = %d, want 0", cookies)
+			}
+		})
+	}
+}

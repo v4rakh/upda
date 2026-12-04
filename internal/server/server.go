@@ -414,7 +414,8 @@ func (s *Server) applyAuthProvider(p auth.Provider, public *gin.RouterGroup, pro
 	})
 
 	if p.Config().HasLoginRoute {
-		public.Handle(p.Config().LoginMethod, p.Config().LoginPath, func(c *gin.Context) {
+		// the route mints a credential, so it carries the same content-type gate as every other body-consuming route
+		public.Handle(p.Config().LoginMethod, p.Config().LoginPath, middlewareEnforceJsonContentType(), func(c *gin.Context) {
 			var loginErr error
 			var loginHttpStatus int
 
