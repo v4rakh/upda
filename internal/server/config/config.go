@@ -9,6 +9,8 @@ import (
 	golog "log"
 	"net/http"
 	"os"
+	"regexp"
+	"strings"
 	"time"
 
 	"git.myservermanager.com/varakh/upda/internal/server/constant"
@@ -28,7 +30,12 @@ import (
 
 const (
 	EnvSecret = "SECRET"
+
+	corsOriginAll = "*"
 )
+
+// corsOriginRegex mirrors the pattern gin-contrib/cors uses to recognise a regular expression origin
+var corsOriginRegex = regexp.MustCompile(`^/(.+)/[gimuy]?$`)
 
 //go:embed migrations_postgres/*.sql
 var migrationPostgresFS embed.FS
@@ -236,6 +243,10 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 		log.Fatal().Err(err).Msg("Cannot validate configuration")
 	}
 
+	if err = validateCors(c.Cors); err != nil {
+		log.Fatal().Err(err).Msg("Cannot validate CORS configuration")
+	}
+
 	var db *gorm.DB
 	var migrationDriver database.Driver
 	var migrationDatabaseName string
@@ -350,6 +361,30 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 	log.Info().Msgf("Configuration: WebinterfaceSecurityHeaders %+v", c.WebinterfaceSecurityHeaders)
 
 	return &c, db
+}
+
+// validateCors rejects origin lists which do not mean what they appear to mean. gin-contrib/cors turns
+// any "*" entry into allow-all, matches a slash-delimited entry as an UNANCHORED regular expression, and
+// ignores a "*" inside an entry entirely unless AllowWildcard is set, which upda does not set.
+func validateCors(c *Cors) error {
+	for _, origin := range c.AllowOrigins {
+		if origin == corsOriginAll {
+			if len(c.AllowOrigins) > 1 {
+				return fmt.Errorf("'%s' in CORS_ALLOW_ORIGINS allows every origin and cannot be combined with other entries", corsOriginAll)
+			}
+			continue
+		}
+
+		if strings.Contains(origin, corsOriginAll) {
+			return fmt.Errorf("origin '%s' in CORS_ALLOW_ORIGINS matches nothing because wildcard origins are not supported, list every origin in full", origin)
+		}
+
+		if corsOriginRegex.MatchString(origin) {
+			return fmt.Errorf("origin '%s' in CORS_ALLOW_ORIGINS is a regular expression and is matched unanchored, so it also matches any origin merely containing it, list every origin in full", origin)
+		}
+	}
+
+	return nil
 }
 
 func configureLogger(cfg *Logging) {

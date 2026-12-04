@@ -43,3 +43,33 @@ func TestAuthSessionCredentialsValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateCors(t *testing.T) {
+	tests := []struct {
+		name    string
+		origins []string
+		wantErr bool
+	}{
+		{name: "allow all", origins: []string{"*"}},
+		{name: "single origin", origins: []string{"https://app.example.com"}},
+		{name: "several origins", origins: []string{"https://app.example.com", "http://localhost:3000"}},
+		{name: "allow all mixed with an origin", origins: []string{"*", "https://app.example.com"}, wantErr: true},
+		{name: "wildcard subdomain", origins: []string{"https://*.example.com"}, wantErr: true},
+		{name: "wildcard suffix", origins: []string{"https://app.example.*"}, wantErr: true},
+		{name: "unanchored regex", origins: []string{`/https://app\.example\.com/`}, wantErr: true},
+		{name: "anchored regex", origins: []string{`/^https://app\.example\.com$/`}, wantErr: true},
+		{name: "regex with flag", origins: []string{`/https://app\.example\.com/i`}, wantErr: true},
+		{name: "one invalid among valid entries", origins: []string{"https://app.example.com", "https://*.example.com"}, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateCors(&Cors{AllowOrigins: tt.origins})
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
