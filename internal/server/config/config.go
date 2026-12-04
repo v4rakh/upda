@@ -195,6 +195,8 @@ type Lock struct {
 	RedisDbName         int           `env:"LOCK_REDIS_DB_NAME,default=0"             validate:"numeric,gte=0"`
 	RedisUsername       string        `env:"LOCK_REDIS_USERNAME"`
 	RedisPassword       string        `env:"LOCK_REDIS_PASSWORD"`
+	RedisTlsEnabled     bool          `env:"LOCK_REDIS_TLS_ENABLED,default=false"`
+	RedisTlsRootCert    string        `env:"LOCK_REDIS_TLS_ROOT_CERT"`
 	RedisTaskTries      int           `env:"LOCK_REDIS_TASK_LOCK_TRIES,default=1"     validate:"required_if=RedisEnabled true,numeric,gte=1"`
 	RedisTaskLockAtMost time.Duration `env:"LOCK_REDIS_TASK_LOCK_AT_MOST,default=30s" validate:"required_if=RedisEnabled true,gte=0"`
 	RedisTaskRetryDelay time.Duration `env:"LOCK_REDIS_TASK_RETRY_DELAY,default=5s"   validate:"required_if=RedisEnabled true,gte=0"`
@@ -266,6 +268,10 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 
 	if err = validateDatabase(c.Database); err != nil {
 		log.Fatal().Err(err).Msg("Cannot validate database configuration")
+	}
+
+	if err = validateLock(c.Lock); err != nil {
+		log.Fatal().Err(err).Msg("Cannot validate lock configuration")
 	}
 
 	var db *gorm.DB
@@ -393,6 +399,42 @@ func validateAuth(c *Auth) error {
 	return nil
 }
 
+// validateCertificateFile rejects a root certificate path which would fail in the handshake rather than at
+// startup, where the reason is still attributable to the setting which carries it.
+func validateCertificateFile(env string, path string) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return fmt.Errorf("%s %q cannot be read: %w", env, path, err)
+	}
+	if info.IsDir() {
+		return fmt.Errorf("%s %q is a directory, expected a PEM encoded certificate file", env, path)
+	}
+
+	raw, err := os.ReadFile(path) //nolint:gosec // the path is operator configuration
+	if err != nil {
+		return fmt.Errorf("%s %q cannot be read: %w", env, path, err)
+	}
+	if !x509.NewCertPool().AppendCertsFromPEM(raw) {
+		return fmt.Errorf("%s %q carries no PEM encoded certificate", env, path)
+	}
+
+	return nil
+}
+
+// validateLock rejects a Redis TLS configuration which does not mean what it says. Redis has no in-protocol
+// upgrade, so a root certificate without TLS enabled is never consulted.
+func validateLock(c *Lock) error {
+	if c.RedisTlsRootCert == "" {
+		return nil
+	}
+
+	if !c.RedisTlsEnabled {
+		return errors.New("LOCK_REDIS_TLS_ROOT_CERT is only consulted with LOCK_REDIS_TLS_ENABLED=true")
+	}
+
+	return validateCertificateFile("LOCK_REDIS_TLS_ROOT_CERT", c.RedisTlsRootCert)
+}
+
 // validateDatabase rejects an SSL configuration which does not mean what it says. A root certificate is
 // only consulted in the two verify modes, and a path which cannot be read or carries no certificate would
 // otherwise surface as an opaque handshake failure on the first connection.
@@ -405,23 +447,7 @@ func validateDatabase(c *Database) error {
 		return fmt.Errorf("DB_POSTGRES_SSL_ROOT_CERT is only consulted with DB_POSTGRES_SSL_MODE %q or %q, not %q", postgresSslModeVerifyCa, postgresSslModeVerifyFull, c.PostgresSslMode)
 	}
 
-	info, err := os.Stat(c.PostgresSslRootCert)
-	if err != nil {
-		return fmt.Errorf("DB_POSTGRES_SSL_ROOT_CERT %q cannot be read: %w", c.PostgresSslRootCert, err)
-	}
-	if info.IsDir() {
-		return fmt.Errorf("DB_POSTGRES_SSL_ROOT_CERT %q is a directory, expected a PEM encoded certificate file", c.PostgresSslRootCert)
-	}
-
-	raw, err := os.ReadFile(c.PostgresSslRootCert) //nolint:gosec // the path is operator configuration
-	if err != nil {
-		return fmt.Errorf("DB_POSTGRES_SSL_ROOT_CERT %q cannot be read: %w", c.PostgresSslRootCert, err)
-	}
-	if !x509.NewCertPool().AppendCertsFromPEM(raw) {
-		return fmt.Errorf("DB_POSTGRES_SSL_ROOT_CERT %q carries no PEM encoded certificate", c.PostgresSslRootCert)
-	}
-
-	return nil
+	return validateCertificateFile("DB_POSTGRES_SSL_ROOT_CERT", c.PostgresSslRootCert)
 }
 
 // postgresDsn builds the connection string as a URL rather than a keyword list, so that a password

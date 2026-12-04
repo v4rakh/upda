@@ -164,17 +164,24 @@ to opt out, which is required if the session has to be shared across subdomains.
 
 ### Lock
 
-| Env Var                      | Default   | Description                         |
-|------------------------------|-----------|-------------------------------------|
-| LOCK_REDIS_ENABLED           | false     | Enables Redis-based locks.          |
-| LOCK_REDIS_HOST              | localhost | Redis host.                         |
-| LOCK_REDIS_PORT              | 6379      | Redis port.                         |
-| LOCK_REDIS_DB_NAME           | 0         | Redis database index.               |
-| LOCK_REDIS_USERNAME          | -         | Redis username.                     |
-| LOCK_REDIS_PASSWORD          | -         | Redis password.                     |
-| LOCK_REDIS_TASK_LOCK_TRIES   | 1         | Number of retry attempts for locks. |
-| LOCK_REDIS_TASK_LOCK_AT_MOST | 30s       | Max duration a task lock is held.   |
-| LOCK_REDIS_TASK_RETRY_DELAY  | 5s        | Delay between lock retries.         |
+| Env Var                      | Default   | Description                                            |
+|------------------------------|-----------|--------------------------------------------------------|
+| LOCK_REDIS_ENABLED           | false     | Enables Redis-based locks.                             |
+| LOCK_REDIS_HOST              | localhost | Redis host.                                            |
+| LOCK_REDIS_PORT              | 6379      | Redis port.                                            |
+| LOCK_REDIS_DB_NAME           | 0         | Redis database index.                                  |
+| LOCK_REDIS_USERNAME          | -         | Redis username.                                        |
+| LOCK_REDIS_PASSWORD          | -         | Redis password.                                        |
+| LOCK_REDIS_TLS_ENABLED       | false     | Connects to Redis over TLS.                            |
+| LOCK_REDIS_TLS_ROOT_CERT     | -         | PEM root certificate, only consulted with TLS enabled. |
+| LOCK_REDIS_TASK_LOCK_TRIES   | 1         | Number of retry attempts for locks.                    |
+| LOCK_REDIS_TASK_LOCK_AT_MOST | 30s       | Max duration a task lock is held.                      |
+| LOCK_REDIS_TASK_RETRY_DELAY  | 5s        | Delay between lock retries.                            |
+
+Redis cannot upgrade a plaintext connection, so TLS is opt-in and off by default. Without it the Redis password
+is sent in the clear, and a managed Redis which only accepts TLS cannot be reached at all. Set
+`LOCK_REDIS_TLS_ROOT_CERT` where the server certificate is not issued by a CA in the system trust store;
+startup fails when it cannot be read, carries no certificate, or is set with TLS disabled.
 
 ### Webhook
 
