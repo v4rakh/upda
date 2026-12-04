@@ -37,7 +37,22 @@ func (s *UpdateService) GetAll() ([]*model.Update, error) {
 	return s.repo.FindAll()
 }
 
+// Upsert creates the tracked update for the given triple or updates the existing one.
+//
+// A concurrent caller can win the race between the lookup and the insert. The triple is unique, so the loser
+// is told the row already exists and retries once, landing in the update branch, rather than reporting a
+// conflict for a write which did in fact happen.
 func (s *UpdateService) Upsert(application string, provider string, host string, version string, metadata interface{}) (*model.Update, error) {
+	e, err := s.upsert(application, provider, host, version, metadata)
+	if err != nil && errors.Is(err, service_error.ErrResourceConflict) {
+		log.Debug().Msgf("Update '%s/%s/%s' was created concurrently, retrying as an update", application, provider, host)
+		return s.upsert(application, provider, host, version, metadata)
+	}
+
+	return e, err
+}
+
+func (s *UpdateService) upsert(application string, provider string, host string, version string, metadata interface{}) (*model.Update, error) {
 	if application == "" || provider == "" || host == "" || version == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"encoding/json"
+	"errors"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
@@ -101,6 +102,10 @@ func (r *UpdateDbRepo) Create(application string, provider string, host string, 
 
 	var res *gorm.DB
 	if res = r.db.Create(&e); res.Error != nil {
+		// the application, provider and host triple is unique, so a conflict means a concurrent writer won
+		if errors.Is(res.Error, gorm.ErrDuplicatedKey) {
+			return nil, service_error.ErrResourceConflict
+		}
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {

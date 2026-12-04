@@ -141,3 +141,48 @@ func TestUpsertReportsSuccessOnUpdate(t *testing.T) {
 		t.Errorf("version = %q, want %q", e.Version, "2.0.0")
 	}
 }
+
+// conflictOnceUpdateRepo reports the first insert as a conflict, as the unique index on
+// (application, provider, host) does when a concurrent caller inserted the row first.
+type conflictOnceUpdateRepo struct {
+	*fakeUpdateRepo
+	conflicted bool
+}
+
+func (r *conflictOnceUpdateRepo) Create(application string, provider string, host string, version string, state string, metadata interface{}) (*model.Update, error) {
+	if !r.conflicted {
+		r.conflicted = true
+
+		// the concurrent winner's row is now present, exactly as it would be after a unique violation
+		if _, err := r.fakeUpdateRepo.Create(application, provider, host, "9.9.9-winner", state, metadata); err != nil {
+			return nil, err
+		}
+
+		return nil, service_error.ErrResourceConflict
+	}
+
+	return r.fakeUpdateRepo.Create(application, provider, host, version, state, metadata)
+}
+
+// TestUpsertRetriesAfterLosingTheInsertRace covers two concurrent first ingests of the same triple. The loser
+// used to surface the unique violation as a general database error, which the handler answered with 500.
+func TestUpsertRetriesAfterLosingTheInsertRace(t *testing.T) {
+	s, repo := newUpsertService()
+	conflicting := &conflictOnceUpdateRepo{fakeUpdateRepo: repo}
+	s.repo = conflicting
+
+	e, err := s.Upsert("app", "provider", "host", "1.0.0", nil)
+
+	if err != nil {
+		t.Fatalf("Upsert() error = %v, want nil", err)
+	}
+	if e == nil {
+		t.Fatal("Upsert() returned no entity")
+	}
+	if e.Version != "1.0.0" {
+		t.Errorf("version = %q, want the retry to apply the caller's version", e.Version)
+	}
+	if len(repo.rows) != 1 {
+		t.Errorf("rows = %d, want 1", len(repo.rows))
+	}
+}
