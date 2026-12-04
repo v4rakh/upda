@@ -7,9 +7,12 @@ import (
 	"errors"
 	"fmt"
 	golog "log"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -262,15 +265,9 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 	log.Info().Msgf("Using database type '%s'", c.Database.Type)
 
 	if constant.ConfigDatabaseTypePostgres == c.Database.Type {
-		host := c.Database.PostgresHost
-		port := c.Database.PostgresPort
-		dbUser := c.Database.PostgresUser
-		dbPass := c.Database.PostgresPassword
-		dbName := c.Database.PostgresName
-		dbTZ := c.Database.PostgresTimeZone
-		migrationDatabaseName = dbName
+		migrationDatabaseName = c.Database.PostgresName
 
-		dsn := fmt.Sprintf("host=%v user=%v password=%v dbname=%v port=%v sslmode=disable TimeZone=%v", host, dbUser, dbPass, dbName, port, dbTZ)
+		dsn := postgresDsn(c.Database)
 
 		gormLog := zerologgorm.NewLogger(
 			zerologgorm.WithDefaultLogLevel(zerolog.DebugLevel),
@@ -383,6 +380,25 @@ func validateAuth(c *Auth) error {
 	}
 
 	return nil
+}
+
+// postgresDsn builds the connection string as a URL rather than a keyword list, so that a password
+// holding a space, a quote or something shaped like a keyword can neither malform the string nor, since
+// a later keyword wins over an earlier one, override the parameters after it.
+func postgresDsn(c *Database) string {
+	query := url.Values{}
+	query.Set("sslmode", "disable")
+	query.Set("TimeZone", c.PostgresTimeZone)
+
+	dsn := url.URL{
+		Scheme:   "postgres",
+		User:     url.UserPassword(c.PostgresUser, c.PostgresPassword),
+		Host:     net.JoinHostPort(c.PostgresHost, strconv.Itoa(c.PostgresPort)),
+		Path:     "/" + c.PostgresName,
+		RawQuery: query.Encode(),
+	}
+
+	return dsn.String()
 }
 
 // validateCors rejects origin lists which do not mean what they appear to mean. gin-contrib/cors turns
