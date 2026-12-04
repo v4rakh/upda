@@ -107,23 +107,30 @@ The following tables describe available configuration values.
 
 ### Auth
 
-| Env Var                       | Default      | Description                                    |
-|-------------------------------|--------------|------------------------------------------------|
-| AUTH_TYPE                     | session      | Authentication type (only session supported).  |
-| AUTH_SESSION_SECRET           | -            | Session secret key.                            |
-| AUTH_SESSION_PROVIDER         | single       | Session provider (single user or credentials). |
-| AUTH_SESSION_USER             | -            | Username for single provider.                  |
-| AUTH_SESSION_PASSWORD         | -            | Password for single provider.                  |
-| AUTH_SESSION_CREDENTIALS      | -            | Multiple credentials (key-value format).       |
-| AUTH_SESSION_CLEANUP_ENABLED  | true         | Enables cleanup of expired sessions.           |
-| AUTH_SESSION_CLEANUP_INTERVAL | 1h           | Interval for session cleanup.                  |
-| AUTH_SESSION_COOKIE_MAX_AGE   | 8h           | Session cookie expiration time.                |
-| AUTH_SESSION_COOKIE_NAME      | UPDA_SESSION | Session cookie name.                           |
-| AUTH_SESSION_COOKIE_DOMAIN    | -            | Domain for session cookie.                     |
-| AUTH_SESSION_COOKIE_PATH      | /            | Path scope for session cookie.                 |
-| AUTH_SESSION_COOKIE_HTTP_ONLY | true         | Disallows JavaScript access to cookie.         |
-| AUTH_SESSION_COOKIE_SECURE    | true         | Requires HTTPS for cookies.                    |
-| AUTH_SESSION_COOKIE_SAME_SITE | strict       | SameSite policy (lax or strict).               |
+| Env Var                       | Default             | Description                                    |
+|-------------------------------|---------------------|------------------------------------------------|
+| AUTH_TYPE                     | session             | Authentication type (only session supported).  |
+| AUTH_SESSION_SECRET           | -                   | Session secret key.                            |
+| AUTH_SESSION_PROVIDER         | single              | Session provider (single user or credentials). |
+| AUTH_SESSION_USER             | -                   | Username for single provider.                  |
+| AUTH_SESSION_PASSWORD         | -                   | Password for single provider.                  |
+| AUTH_SESSION_CREDENTIALS      | -                   | Multiple credentials (key-value format).       |
+| AUTH_SESSION_CLEANUP_ENABLED  | true                | Enables cleanup of expired sessions.           |
+| AUTH_SESSION_CLEANUP_INTERVAL | 1h                  | Interval for session cleanup.                  |
+| AUTH_SESSION_COOKIE_MAX_AGE   | 8h                  | Session cookie expiration time.                |
+| AUTH_SESSION_COOKIE_NAME      | __Host-UPDA_SESSION | Session cookie name.                           |
+| AUTH_SESSION_COOKIE_DOMAIN    | -                   | Domain for session cookie.                     |
+| AUTH_SESSION_COOKIE_PATH      | /                   | Path scope for session cookie.                 |
+| AUTH_SESSION_COOKIE_HTTP_ONLY | true                | Disallows JavaScript access to cookie.         |
+| AUTH_SESSION_COOKIE_SECURE    | true                | Requires HTTPS for cookies.                    |
+| AUTH_SESSION_COOKIE_SAME_SITE | strict              | SameSite policy (lax or strict).               |
+
+The default session cookie name carries the `__Host-` prefix. A browser only accepts such a cookie when it is
+`Secure`, scoped to `Path=/` and carries no `Domain` attribute. In exchange, no other host under the same
+registrable domain can set it, which is what stops a neighbouring subdomain from planting a session for _upda_ to
+later authenticate. Startup therefore fails when the prefix is combined with `AUTH_SESSION_COOKIE_SECURE=false`, a
+different `AUTH_SESSION_COOKIE_PATH`, or any `AUTH_SESSION_COOKIE_DOMAIN`. Set `AUTH_SESSION_COOKIE_NAME=UPDA_SESSION`
+to opt out, which is required if the session has to be shared across subdomains.
 
 ### Task
 

@@ -73,3 +73,45 @@ func TestValidateCors(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateAuth(t *testing.T) {
+	domain := "example.com"
+	blank := ""
+
+	tests := []struct {
+		name    string
+		auth    Auth
+		wantErr bool
+	}{
+		{name: "host prefix with compatible defaults", auth: Auth{SessionCookieName: "__Host-UPDA_SESSION", SessionCookieSecure: true, SessionCookiePath: "/"}},
+		{name: "host prefix with a blank domain", auth: Auth{SessionCookieName: "__Host-UPDA_SESSION", SessionCookieSecure: true, SessionCookiePath: "/", SessionCookieDomain: &blank}},
+		{name: "plain name needs nothing", auth: Auth{SessionCookieName: "UPDA_SESSION", SessionCookiePath: "/sub"}},
+		{name: "plain name with a domain", auth: Auth{SessionCookieName: "UPDA_SESSION", SessionCookieDomain: &domain}},
+		{name: "host prefix without secure", auth: Auth{SessionCookieName: "__Host-UPDA_SESSION", SessionCookiePath: "/"}, wantErr: true},
+		{name: "host prefix with a sub path", auth: Auth{SessionCookieName: "__Host-UPDA_SESSION", SessionCookieSecure: true, SessionCookiePath: "/sub"}, wantErr: true},
+		{name: "host prefix with a domain", auth: Auth{SessionCookieName: "__Host-UPDA_SESSION", SessionCookieSecure: true, SessionCookiePath: "/", SessionCookieDomain: &domain}, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateAuth(&tt.auth)
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestSessionCookieNameDefaultCarriesHostPrefix(t *testing.T) {
+	t.Setenv("AUTH_SESSION_SECRET", "session-secret")
+	t.Setenv("AUTH_SESSION_USER", "alice")
+	t.Setenv("AUTH_SESSION_PASSWORD", "secret")
+
+	var auth Auth
+	require.NoError(t, envconfig.Process(t.Context(), &auth))
+
+	require.Equal(t, "__Host-UPDA_SESSION", auth.SessionCookieName)
+	require.NoError(t, validateAuth(&auth), "the shipped defaults must satisfy the prefix")
+}
