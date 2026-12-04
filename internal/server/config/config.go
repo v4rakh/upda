@@ -2,6 +2,7 @@ package config
 
 import (
 	"context"
+	"crypto/x509"
 	"database/sql"
 	"embed"
 	"errors"
@@ -39,6 +40,10 @@ const (
 	// cookieHostPrefix is only accepted by a browser for a cookie which is Secure, has Path=/ and carries no
 	// Domain attribute, which is what stops another host under the same domain from planting one
 	cookieHostPrefix = "__Host-"
+
+	// the two SSL modes which consult a root certificate, every other mode ignores one
+	postgresSslModeVerifyCa   = "verify-ca"
+	postgresSslModeVerifyFull = "verify-full"
 )
 
 // corsOriginRegex mirrors the pattern gin-contrib/cors uses to recognise a regular expression origin
@@ -99,6 +104,8 @@ type Database struct {
 	PostgresTimeZone      string                      `env:"DB_POSTGRES_TZ,default=Etc/UTC"           validate:"required_if=Type postgres"`
 	PostgresUser          string                      `env:"DB_POSTGRES_USER"                         validate:"required_if=Type postgres"`
 	PostgresPassword      string                      `env:"DB_POSTGRES_PASSWORD"                     validate:"required_if=Type postgres"`
+	PostgresSslMode       string                      `env:"DB_POSTGRES_SSL_MODE,default=prefer"      validate:"required_if=Type postgres,oneof=disable allow prefer require verify-ca verify-full"`
+	PostgresSslRootCert   string                      `env:"DB_POSTGRES_SSL_ROOT_CERT"`
 	PostgresSlowThreshold time.Duration               `env:"DB_POSTGRES_SLOW_THRESHOLD,default=500ms" validate:"gte=0"`
 }
 
@@ -257,6 +264,10 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 		log.Fatal().Err(err).Msg("Cannot validate authentication configuration")
 	}
 
+	if err = validateDatabase(c.Database); err != nil {
+		log.Fatal().Err(err).Msg("Cannot validate database configuration")
+	}
+
 	var db *gorm.DB
 	var migrationDriver database.Driver
 	var migrationDatabaseName string
@@ -382,13 +393,48 @@ func validateAuth(c *Auth) error {
 	return nil
 }
 
+// validateDatabase rejects an SSL configuration which does not mean what it says. A root certificate is
+// only consulted in the two verify modes, and a path which cannot be read or carries no certificate would
+// otherwise surface as an opaque handshake failure on the first connection.
+func validateDatabase(c *Database) error {
+	if constant.ConfigDatabaseTypePostgres != c.Type || c.PostgresSslRootCert == "" {
+		return nil
+	}
+
+	if c.PostgresSslMode != postgresSslModeVerifyCa && c.PostgresSslMode != postgresSslModeVerifyFull {
+		return fmt.Errorf("DB_POSTGRES_SSL_ROOT_CERT is only consulted with DB_POSTGRES_SSL_MODE %q or %q, not %q", postgresSslModeVerifyCa, postgresSslModeVerifyFull, c.PostgresSslMode)
+	}
+
+	info, err := os.Stat(c.PostgresSslRootCert)
+	if err != nil {
+		return fmt.Errorf("DB_POSTGRES_SSL_ROOT_CERT %q cannot be read: %w", c.PostgresSslRootCert, err)
+	}
+	if info.IsDir() {
+		return fmt.Errorf("DB_POSTGRES_SSL_ROOT_CERT %q is a directory, expected a PEM encoded certificate file", c.PostgresSslRootCert)
+	}
+
+	raw, err := os.ReadFile(c.PostgresSslRootCert) //nolint:gosec // the path is operator configuration
+	if err != nil {
+		return fmt.Errorf("DB_POSTGRES_SSL_ROOT_CERT %q cannot be read: %w", c.PostgresSslRootCert, err)
+	}
+	if !x509.NewCertPool().AppendCertsFromPEM(raw) {
+		return fmt.Errorf("DB_POSTGRES_SSL_ROOT_CERT %q carries no PEM encoded certificate", c.PostgresSslRootCert)
+	}
+
+	return nil
+}
+
 // postgresDsn builds the connection string as a URL rather than a keyword list, so that a password
 // holding a space, a quote or something shaped like a keyword can neither malform the string nor, since
 // a later keyword wins over an earlier one, override the parameters after it.
 func postgresDsn(c *Database) string {
 	query := url.Values{}
-	query.Set("sslmode", "disable")
+	query.Set("sslmode", c.PostgresSslMode)
 	query.Set("TimeZone", c.PostgresTimeZone)
+
+	if c.PostgresSslRootCert != "" {
+		query.Set("sslrootcert", c.PostgresSslRootCert)
+	}
 
 	dsn := url.URL{
 		Scheme:   "postgres",

@@ -1,7 +1,18 @@
 package config
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"math/big"
+	"os"
+	"path/filepath"
 	"testing"
+	"time"
+
+	"git.myservermanager.com/varakh/upda/internal/server/constant"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
@@ -44,4 +55,97 @@ func TestPostgresDsnEscapesCredentials(t *testing.T) {
 			require.Equal(t, "Etc/UTC", cfg.RuntimeParams["TimeZone"])
 		})
 	}
+}
+
+// writeCert writes a self-signed certificate to a file in a temporary directory and returns its path.
+func writeCert(t *testing.T) string {
+	t.Helper()
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: "upda-test-ca"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+		IsCA:         true,
+		KeyUsage:     x509.KeyUsageCertSign,
+	}
+
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	require.NoError(t, err)
+
+	path := filepath.Join(t.TempDir(), "root.crt")
+	require.NoError(t, os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o600))
+
+	return path
+}
+
+func TestValidateDatabase(t *testing.T) {
+	certPath := writeCert(t)
+	emptyPath := filepath.Join(t.TempDir(), "empty.crt")
+	require.NoError(t, os.WriteFile(emptyPath, []byte("not a certificate"), 0o600))
+
+	tests := []struct {
+		name     string
+		sslMode  string
+		rootCert string
+		wantErr  string
+	}{
+		{name: "no root certificate", sslMode: "prefer"},
+		{name: "verify-full without a root certificate uses the system trust store", sslMode: postgresSslModeVerifyFull},
+		{name: "verify-full with a root certificate", sslMode: postgresSslModeVerifyFull, rootCert: certPath},
+		{name: "verify-ca with a root certificate", sslMode: postgresSslModeVerifyCa, rootCert: certPath},
+		{name: "root certificate ignored by the mode", sslMode: "require", rootCert: certPath, wantErr: "only consulted"},
+		{name: "root certificate which does not exist", sslMode: postgresSslModeVerifyFull, rootCert: filepath.Join(t.TempDir(), "absent.crt"), wantErr: "cannot be read"},
+		{name: "root certificate which is a directory", sslMode: postgresSslModeVerifyFull, rootCert: t.TempDir(), wantErr: "is a directory"},
+		{name: "root certificate without a certificate", sslMode: postgresSslModeVerifyFull, rootCert: emptyPath, wantErr: "carries no PEM encoded certificate"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateDatabase(&Database{
+				Type:                constant.ConfigDatabaseTypePostgres,
+				PostgresSslMode:     tt.sslMode,
+				PostgresSslRootCert: tt.rootCert,
+			})
+
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
+// TestPostgresDsnCarriesTheSslConfiguration pins that the configured mode and root certificate reach the
+// driver, so that an operator asking for a verified connection actually gets one.
+func TestPostgresDsnCarriesTheSslConfiguration(t *testing.T) {
+	certPath := writeCert(t)
+
+	db := &Database{
+		PostgresHost:        "db.example.com",
+		PostgresPort:        5432,
+		PostgresName:        "upda",
+		PostgresUser:        "upda-user",
+		PostgresPassword:    "secret",
+		PostgresTimeZone:    "Etc/UTC",
+		PostgresSslMode:     postgresSslModeVerifyFull,
+		PostgresSslRootCert: certPath,
+	}
+
+	cfg, err := pgx.ParseConfig(postgresDsn(db))
+	require.NoError(t, err)
+	require.NotNil(t, cfg.TLSConfig, "verify-full must negotiate TLS")
+	require.Equal(t, "db.example.com", cfg.TLSConfig.ServerName)
+	require.False(t, cfg.TLSConfig.InsecureSkipVerify, "verify-full must verify the server certificate")
+
+	db.PostgresSslMode = "disable"
+	db.PostgresSslRootCert = ""
+
+	cfg, err = pgx.ParseConfig(postgresDsn(db))
+	require.NoError(t, err)
+	require.Nil(t, cfg.TLSConfig, "disable must not negotiate TLS")
 }

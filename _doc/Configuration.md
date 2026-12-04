@@ -56,16 +56,26 @@ The following tables describe available configuration values.
 
 ### Database
 
-| Env Var              | Default   | Description                              |
-|----------------------|-----------|------------------------------------------|
-| DB_TYPE              | postgres  | Database type (only postgres supported). |
-| DB_MIGRATION_ENABLED | true      | Whether DB migrations run on startup.    |
-| DB_POSTGRES_HOST     | localhost | Postgres host address.                   |
-| DB_POSTGRES_PORT     | 5432      | Postgres port.                           |
-| DB_POSTGRES_NAME     | -         | Postgres database name.                  |
-| DB_POSTGRES_TZ       | Etc/UTC   | Postgres time zone.                      |
-| DB_POSTGRES_USER     | -         | Postgres username.                       |
-| DB_POSTGRES_PASSWORD | -         | Postgres password.                       |
+| Env Var                   | Default   | Description                                                                  |
+|---------------------------|-----------|------------------------------------------------------------------------------|
+| DB_TYPE                   | postgres  | Database type (only postgres supported).                                     |
+| DB_MIGRATION_ENABLED      | true      | Whether DB migrations run on startup.                                        |
+| DB_POSTGRES_HOST          | localhost | Postgres host address.                                                       |
+| DB_POSTGRES_PORT          | 5432      | Postgres port.                                                               |
+| DB_POSTGRES_NAME          | -         | Postgres database name.                                                      |
+| DB_POSTGRES_TZ            | Etc/UTC   | Postgres time zone.                                                          |
+| DB_POSTGRES_USER          | -         | Postgres username.                                                           |
+| DB_POSTGRES_PASSWORD      | -         | Postgres password.                                                           |
+| DB_POSTGRES_SSL_MODE      | prefer    | TLS mode: disable, allow, prefer, require, verify-ca or verify-full.         |
+| DB_POSTGRES_SSL_ROOT_CERT | -         | PEM root certificate, only consulted with verify-ca and verify-full.         |
+
+The default `prefer` encrypts the connection wherever the server offers TLS and falls back to an unencrypted one
+where it does not. Neither `prefer` nor `require` authenticates the server, so only `verify-full` protects against a
+machine-in-the-middle. Use it for any database which is not reachable over a trusted network, together with
+`DB_POSTGRES_SSL_ROOT_CERT` where the server certificate is not issued by a CA in the system trust store.
+
+Startup fails when `DB_POSTGRES_SSL_ROOT_CERT` points at something which cannot be read or carries no certificate,
+and when it is set for a mode which ignores it.
 
 ### Webinterface
 
