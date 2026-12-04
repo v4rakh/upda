@@ -71,3 +71,46 @@ func TestLoginRequiresJsonContentType(t *testing.T) {
 		})
 	}
 }
+
+// TestLogoutIsPostOnly covers logout being a POST. As a GET it was reachable by plain navigation, so a
+// cross-site page could log an operator out wherever the session cookie is not SameSite=strict.
+func TestLogoutIsPostOnly(t *testing.T) {
+	r := newAuthTestEngine()
+
+	login := httptest.NewRequest(http.MethodPost, "/api/v1/login", strings.NewReader(testLoginBody))
+	login.Header.Set("Content-Type", "application/json")
+	loginRecorder := httptest.NewRecorder()
+	r.ServeHTTP(loginRecorder, login)
+
+	if loginRecorder.Code != http.StatusNoContent {
+		t.Fatalf("login status = %d, want %d", loginRecorder.Code, http.StatusNoContent)
+	}
+	cookies := loginRecorder.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("login cookies = %d, want 1", len(cookies))
+	}
+
+	t.Run("post logs out", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/logout", nil)
+		req.AddCookie(cookies[0])
+		w := httptest.NewRecorder()
+
+		r.ServeHTTP(w, req)
+
+		if w.Code != http.StatusNoContent {
+			t.Errorf("status = %d, want %d", w.Code, http.StatusNoContent)
+		}
+	})
+
+	t.Run("get is not routed", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/logout", nil)
+		req.AddCookie(cookies[0])
+		w := httptest.NewRecorder()
+
+		r.ServeHTTP(w, req)
+
+		if w.Code == http.StatusNoContent {
+			t.Error("status = 204, want logout to be unreachable by GET")
+		}
+	})
+}

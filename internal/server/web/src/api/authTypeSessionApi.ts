@@ -8,8 +8,8 @@ export const authTypeSessionApi = injectEndpoints({
 			login: build.mutation<void, AuthTypeSessionLoginRequest>({
 				query: (body) => ({ url: `${ApiVersion.V1}/login`, method: 'POST', body })
 			}),
-			logout: build.query<void, void>({
-				query: () => ({ url: `${ApiVersion.V1}/logout` })
+			logout: build.mutation<void, void>({
+				query: () => ({ url: `${ApiVersion.V1}/logout`, method: 'POST' })
 			}),
 			profile: build.query<AuthProfileResponse, void>({
 				query: () => ({ url: `${ApiVersion.V1}/profile` })
@@ -18,4 +18,4 @@ export const authTypeSessionApi = injectEndpoints({
 	}
 });
 
-export const { useLoginMutation, useLazyLogoutQuery, useLazyProfileQuery } = authTypeSessionApi;
+export const { useLoginMutation, useLogoutMutation, useLazyProfileQuery } = authTypeSessionApi;

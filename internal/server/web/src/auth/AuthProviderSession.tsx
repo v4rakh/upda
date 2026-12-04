@@ -1,5 +1,5 @@
 import { AuthContext, AuthContextRehydrateArgs, AuthContextLoginArgs, AuthContextLogoutArgs } from './AuthContext';
-import { useLazyLogoutQuery, useLazyProfileQuery, useLoginMutation } from '../api/authTypeSessionApi';
+import { useLazyProfileQuery, useLoginMutation, useLogoutMutation } from '../api/authTypeSessionApi';
 import AppPaths from '../constants/appPaths';
 import { updateAuth } from '../slices/authSlice';
 import { RootState, useAppDispatch } from '../store';
@@ -21,7 +21,7 @@ export const AuthProviderSession: FC<{ children: ReactNode }> = ({ children }) =
 	const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
 	const profileData = useSelector((state: RootState) => state.auth.profile);
 
-	const [triggerLogout] = useLazyLogoutQuery();
+	const [triggerLogout] = useLogoutMutation();
 	const [triggerLogin] = useLoginMutation();
 	const [triggerProfile] = useLazyProfileQuery();
 
@@ -74,17 +74,16 @@ export const AuthProviderSession: FC<{ children: ReactNode }> = ({ children }) =
 	const logout = useCallback(
 		async ({ preLogout = noop, postLogout = noop }: AuthContextLogoutArgs) => {
 			preLogout();
-			const { isSuccess, isError } = await triggerLogout();
+			const { error } = await triggerLogout();
 			postLogout();
 
-			if (isSuccess) {
-				dispatch(updateAuth({ isAuthenticated: false, profile: undefined }));
-				navigate(getPageFullPath(AppPaths.LOGIN));
+			if (error) {
+				simpleError({ title: t('logout_error_title'), message: t('logout_error_description') });
+				return;
 			}
 
-			if (isError) {
-				simpleError({ title: t('logout_error_title'), message: t('logout_error_description') });
-			}
+			dispatch(updateAuth({ isAuthenticated: false, profile: undefined }));
+			navigate(getPageFullPath(AppPaths.LOGIN));
 		},
 		[dispatch, triggerLogout, navigate, simpleError, t]
 	);

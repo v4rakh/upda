@@ -34,7 +34,7 @@ func NewSessionProvider(cookieName string, cookiePath string, validator Validato
 		LogoutPath:      routeLogout,
 		ProfilePath:     routeProfile,
 		LoginMethod:     http.MethodPost,
-		LogoutMethod:    http.MethodGet,
+		LogoutMethod:    http.MethodPost,
 		ProfileMethod:   http.MethodGet,
 	}, cookieName: cookieName, cookiePath: cookiePath, store: store, validator: validator}
 }
