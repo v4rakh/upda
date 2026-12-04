@@ -215,14 +215,15 @@ func (s *ActionInvocationService) Execute(action *model.Action, eventPayloadInfo
 			return service_error.NewServiceError(service_error.ErrCodeGeneral, err)
 		}
 
+		// event data is untrusted: replace variables last, so that markers within event data are never expanded
 		body := s.replaceConstants(payload.Body)
-		body = s.replaceVars(body, eventPayloadInfo)
 		body = s.replaceSecrets(body)
+		body = s.replaceVars(body, eventPayloadInfo)
 
 		for _, url := range payload.Urls {
 			url = s.replaceConstants(url)
-			url = s.replaceVars(url, eventPayloadInfo)
 			url = s.replaceSecrets(url)
+			url = s.replaceVars(url, eventPayloadInfo)
 			if err = shoutrrr.Send(url, body); err != nil {
 				return err
 			}
