@@ -34,15 +34,16 @@ The following tables describe available configuration values.
 
 ### Server
 
-| Env Var              | Default | Description                             |
-|----------------------|---------|-----------------------------------------|
-| SERVER_PORT          | 8080    | Server listening port.                  |
-| SERVER_LISTEN        | -       | Network address to bind (e.g. 0.0.0.0). |
-| SERVER_BASE_PATH     | /       | Base path for API endpoints.            |
-| SERVER_TLS_ENABLED   | false   | Enables TLS/HTTPS.                      |
-| SERVER_TLS_CERT_PATH | -       | Path to TLS certificate file.           |
-| SERVER_TLS_KEY_PATH  | -       | Path to TLS key file.                   |
-| SERVER_TIMEOUT       | 10s     | Request timeout duration.               |
+| Env Var                    | Default | Description                               |
+|----------------------------|---------|-------------------------------------------|
+| SERVER_PORT                | 8080    | Server listening port.                    |
+| SERVER_LISTEN              | -       | Network address to bind (e.g. 0.0.0.0).   |
+| SERVER_BASE_PATH           | /       | Base path for API endpoints.              |
+| SERVER_TLS_ENABLED         | false   | Enables TLS/HTTPS.                        |
+| SERVER_TLS_CERT_PATH       | -       | Path to TLS certificate file.             |
+| SERVER_TLS_KEY_PATH        | -       | Path to TLS key file.                     |
+| SERVER_TIMEOUT             | 10s     | Request timeout duration.                 |
+| SERVER_READ_HEADER_TIMEOUT | 30s     | Time allowed for reading request headers. |
 
 ### Cors
 
@@ -56,18 +57,19 @@ The following tables describe available configuration values.
 
 ### Database
 
-| Env Var                   | Default   | Description                                                                  |
-|---------------------------|-----------|------------------------------------------------------------------------------|
-| DB_TYPE                   | postgres  | Database type (only postgres supported).                                     |
-| DB_MIGRATION_ENABLED      | true      | Whether DB migrations run on startup.                                        |
-| DB_POSTGRES_HOST          | localhost | Postgres host address.                                                       |
-| DB_POSTGRES_PORT          | 5432      | Postgres port.                                                               |
-| DB_POSTGRES_NAME          | -         | Postgres database name.                                                      |
-| DB_POSTGRES_TZ            | Etc/UTC   | Postgres time zone.                                                          |
-| DB_POSTGRES_USER          | -         | Postgres username.                                                           |
-| DB_POSTGRES_PASSWORD      | -         | Postgres password.                                                           |
-| DB_POSTGRES_SSL_MODE      | prefer    | TLS mode: disable, allow, prefer, require, verify-ca or verify-full.         |
-| DB_POSTGRES_SSL_ROOT_CERT | -         | PEM root certificate, only consulted with verify-ca and verify-full.         |
+| Env Var                    | Default   | Description                                                          |
+|----------------------------|-----------|----------------------------------------------------------------------|
+| DB_TYPE                    | postgres  | Database type (only postgres supported).                             |
+| DB_MIGRATION_ENABLED       | true      | Whether DB migrations run on startup.                                |
+| DB_POSTGRES_HOST           | localhost | Postgres host address.                                               |
+| DB_POSTGRES_PORT           | 5432      | Postgres port.                                                       |
+| DB_POSTGRES_NAME           | -         | Postgres database name.                                              |
+| DB_POSTGRES_TZ             | Etc/UTC   | Postgres time zone.                                                  |
+| DB_POSTGRES_USER           | -         | Postgres username.                                                   |
+| DB_POSTGRES_PASSWORD       | -         | Postgres password.                                                   |
+| DB_POSTGRES_SSL_MODE       | prefer    | TLS mode: disable, allow, prefer, require, verify-ca or verify-full. |
+| DB_POSTGRES_SSL_ROOT_CERT  | -         | PEM root certificate, only consulted with verify-ca and verify-full. |
+| DB_POSTGRES_SLOW_THRESHOLD | 500ms     | Queries slower than this are logged as slow.                         |
 
 The default `prefer` encrypts the connection wherever the server offers TLS and falls back to an unencrypted one
 where it does not. Neither `prefer` nor `require` authenticates the server, so only `verify-full` protects against a
@@ -192,3 +194,4 @@ to opt out, which is required if the session has to be shared across subdomains.
 | PROMETHEUS_SECURE_TOKEN_ENABLED | true     | Enables secure token protection for metrics. |
 | PROMETHEUS_SECURE_TOKEN         | -        | Token required for accessing metrics.        |
 | PROMETHEUS_REFRESH_INTERVAL     | 60s      | Refresh interval for metrics collection.     |
+| PROMETHEUS_READ_HEADER_TIMEOUT  | 30s      | Time allowed for reading request headers.    |
