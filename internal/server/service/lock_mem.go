@@ -2,7 +2,7 @@ package service
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"time"
 
 	"git.myservermanager.com/varakh/upda/internal/locker"
@@ -12,10 +12,6 @@ import (
 type LockMemService struct {
 	registry *locker.InMemoryLockRegistry
 }
-
-var (
-	ErrLockMemNotReleased = service_error.NewServiceError(service_error.ErrCodeConflict, errors.New("lock: could not release lock"))
-)
 
 func NewLockMemService() LockService {
 	return &LockMemService{registry: locker.NewInMemoryLockRegistry()}
@@ -44,11 +40,12 @@ func (s *LockMemService) LockWithOptions(_ context.Context, resource string, opt
 		}
 	}
 
-	s.registry.LockWithTTL(resource, expiration)
+	token := s.registry.LockWithTTL(resource, expiration)
 
 	l := &inMemoryLock{
 		registry: s.registry,
 		resource: resource,
+		token:    token,
 	}
 
 	return l, nil
@@ -59,11 +56,12 @@ var _ Lock = (*inMemoryLock)(nil)
 type inMemoryLock struct {
 	registry *locker.InMemoryLockRegistry
 	resource string
+	token    uint64
 }
 
 func (r inMemoryLock) Unlock(_ context.Context) error {
-	if err := r.registry.Unlock(r.resource); err != nil {
-		return ErrLockMemNotReleased
+	if err := r.registry.Unlock(r.resource, r.token); err != nil {
+		return service_error.NewServiceError(service_error.ErrCodeConflict, fmt.Errorf("lock: could not release lock '%s': %w", r.resource, err))
 	}
 	return nil
 }
