@@ -48,14 +48,19 @@ func (s *CommentService) GetById(id string) (*model.Comment, error) {
 	return e, nil
 }
 
-func (s *CommentService) Delete(id string) error {
-	if id == "" {
+func (s *CommentService) Delete(id string, author string) error {
+	if id == "" || author == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
 	e, err := s.GetById(id)
 	if err != nil {
 		return err
+	}
+
+	// a comment may only be removed by the author it is attributed to
+	if e.Author != author {
+		return service_error.ErrResourceAccessDenied
 	}
 
 	if _, err = s.repo.Delete(e.ID.String()); err != nil {
@@ -87,16 +92,21 @@ func (s *CommentService) Create(author string, content string, update *model.Upd
 	return e, nil
 }
 
-func (s *CommentService) UpdateContent(id string, content string) (*model.Comment, error) {
-	if id == "" || content == "" {
+func (s *CommentService) UpdateContent(id string, author string, content string) (*model.Comment, error) {
+	if id == "" || author == "" || content == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
 	var e *model.Comment
 	var err error
 
-	if _, err = s.GetById(id); err != nil {
+	if e, err = s.GetById(id); err != nil {
 		return nil, err
+	}
+
+	// a comment may only be edited by the author it is attributed to
+	if e.Author != author {
+		return nil, service_error.ErrResourceAccessDenied
 	}
 
 	if e, err = s.repo.UpdateContent(id, content); err != nil {

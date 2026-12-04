@@ -120,7 +120,9 @@ func (h *CommentHandler) UpdateContent(c *gin.Context) {
 		AbortWithValidatorPayload(c, err)
 		return
 	}
-	if e, err = h.commentService.UpdateContent(pathParams.ID, req.Content); err != nil {
+	routeContext := c.MustGet(auth.RouteContext).(*auth.Profile)
+
+	if e, err = h.commentService.UpdateContent(pathParams.ID, routeContext.PreferredUsername, req.Content); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -137,7 +139,9 @@ func (h *CommentHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	if err = h.commentService.Delete(pathParams.ID); err != nil {
+	routeContext := c.MustGet(auth.RouteContext).(*auth.Profile)
+
+	if err = h.commentService.Delete(pathParams.ID, routeContext.PreferredUsername); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
