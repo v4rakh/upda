@@ -16,7 +16,8 @@ func NewStaticUserPasswordValidator(permitted map[string]string) Validator {
 func (v *StaticUserPasswordValidator) Validate(credentials Credentials) bool {
 	userPwCredentials, ok := credentials.(*UserCredentials)
 
-	if !ok {
+	// a typed-nil pointer satisfies the assertion, so the nil check is required
+	if !ok || userPwCredentials == nil {
 		return false
 	}
 

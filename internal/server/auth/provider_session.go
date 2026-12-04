@@ -70,12 +70,13 @@ func (p *SessionProvider) IsAuthenticated(c *gin.Context, passThroughFunc ...Pro
 }
 
 func (p *SessionProvider) Login(c *gin.Context) (int, error) {
-	var req *UserCredentials
+	// bind into a value: a pointer target makes a body of "null" bind successfully and panic in the validator
+	var req UserCredentials
 
 	if err := c.ShouldBindJSON(&req); err != nil {
 		return http.StatusBadRequest, errCredentialsBind
 	}
-	if ok := p.validator.Validate(req); !ok {
+	if ok := p.validator.Validate(&req); !ok {
 		return http.StatusForbidden, errForbidden
 	}
 
