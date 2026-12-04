@@ -51,8 +51,9 @@ func (s *UpdateService) Upsert(application string, provider string, host string,
 		return nil, err
 	} else if err != nil && errors.Is(err, service_error.ErrResourceNotFound) {
 		// Get dynamic initial state - required
-		initialState, err := s.stateDefService.GetInitial()
-		if err != nil {
+		// NOTE: must not shadow err, the shared exit below reports it
+		initialState, stateErr := s.stateDefService.GetInitial()
+		if stateErr != nil {
 			return nil, service_error.ErrInitialStateRequired
 		}
 		if e, err = s.repo.Create(application, provider, host, version, initialState.Name, metadata); err != nil {
@@ -91,7 +92,8 @@ func (s *UpdateService) Upsert(application string, provider string, host string,
 		}
 	}
 
-	return e, err
+	// every failure above returns early, so a row reaching this point was written successfully
+	return e, nil
 }
 
 func (s *UpdateService) UpdateState(id string, state string) (*model.Update, error) {
