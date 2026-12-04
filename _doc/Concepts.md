@@ -11,9 +11,15 @@ version attribute has changed).
 
 State management of tracked updates:
 
-* On first creation, state is set to _pending_.
-* When an _update_ is in _approved_ state, an invocation for it resets its state to _pending_.
-* _Ignored_ updates are skipped entirely and no attribute is updated.
+* On first creation, state is set to the _initial_ state (_pending_ by default).
+* When an _update_ is in any other state, an invocation for it resets its state back to the initial one.
+* Updates in a state flagged _skip on new version_ (_ignored_ by default) are skipped entirely and no attribute is
+  updated.
+
+_The reset on invocation is deliberately not subject to the configured state transitions._ An invocation always returns
+a tracked update to the initial state, even where a transition from its current state to the initial state has been
+removed. Transitions constrain the state changes requested through the API and the web interface, not the reset a
+webhook invocation performs.
 
 ##### The `application` attribute
 

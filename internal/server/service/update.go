@@ -80,7 +80,9 @@ func (s *UpdateService) Upsert(application string, provider string, host string,
 		s.eventService.CreateUpdateUpdated(old, e)
 		log.Info().Msgf("Updated update '%v'", e)
 
-		// If current state is NOT the initial state, reset to initial state
+		// If current state is NOT the initial state, reset to initial state.
+		// This reset is deliberately exempt from the transition policy that UpdateState enforces: a new
+		// version must return the update to triage even where the operator removed that transition edge.
 		initialState, initErr := s.stateDefService.GetInitial()
 		if initErr != nil {
 			log.Warn().Msg("Could not find initial state for reset")
