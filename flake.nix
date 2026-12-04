@@ -22,7 +22,7 @@
       perSystem =
         { pkgs, config, ... }:
         let
-          version = "8.3.1";
+          version = "9.0.0";
           frontend = pkgs.stdenv.mkDerivation (finalAttrs: {
             pname = "upda-ui";
             inherit version;
