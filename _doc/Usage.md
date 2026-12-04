@@ -25,6 +25,10 @@ After you've created a new Webhook, you should see
 * a corresponding `token` (write it down somewhere, you won't see it again after initial creation) for the URL which
   must be sent as `X-Webhook-Token` header when calling _upda_'s URL.
 
+The token authenticates the webhook it was issued for, but it does not restrict which tracked updates that webhook may
+write. Read the `provider` attribute in [Concepts](./Concepts.md) before handing a token to a party you do not fully
+trust.
+
 Next step is to make your 3rd party application use this webhook and bring in new updates into _upda_.
 
 A good example is [duin](https://crazymax.dev/diun/), which is able to watch docker images for changes and updates. It

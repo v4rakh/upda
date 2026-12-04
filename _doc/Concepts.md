@@ -30,13 +30,17 @@ For the _generic_ webhook:
 1. If the incoming payload contains a non-blank `provider` attribute, it's taken from the request.
 2. If the incoming payload contains a blank or missing `provider` attribute, the issuing webhook's label is taken.
 
-For the _diun_ webhook:
+For the _diun_ webhook, the issuing webhook's label is always used and a `provider` attribute in the payload is
+ignored.
 
-1. If the issuing webhook's label is blank, then `oci` is used.
-2. In any other case, the webhook's label is used.
+Because a webhook's label is used whenever the payload leaves `provider` blank, setting the _same_ label for all
+webhooks results in a grouping. Also see the _ignore host_ setting for `host` below.
 
-Because the first priority is the issuing webhook's label, setting the _same_ label for all webhooks results in a
-grouping. Also see the _ignore host_ setting for `host` below.
+_A webhook's token authenticates the webhook it belongs to, but it does not confine writes to that webhook's
+namespace._ Since the _generic_ webhook accepts `provider` from the payload and tracked updates are keyed by
+`(application,provider,host)` alone, any webhook token can create or update any tuple, including one another webhook
+produced - which is what makes the grouping described above possible in the first place. Treat every webhook token as a
+credential with write access to all tracked updates, and do not hand them out expecting isolation between webhooks.
 
 _Remember that changing a webhook's label won't be reflected in already created/tracked updates!_
 
