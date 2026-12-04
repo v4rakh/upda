@@ -8,9 +8,7 @@ import (
 	"errors"
 	"fmt"
 	golog "log"
-	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -439,7 +437,16 @@ func validateLock(c *Lock) error {
 // only consulted in the two verify modes, and a path which cannot be read or carries no certificate would
 // otherwise surface as an opaque handshake failure on the first connection.
 func validateDatabase(c *Database) error {
-	if constant.ConfigDatabaseTypePostgres != c.Type || c.PostgresSslRootCert == "" {
+	if constant.ConfigDatabaseTypePostgres != c.Type {
+		return nil
+	}
+
+	// the time zone is the one DSN value which cannot be quoted, and the driver resolves it with LoadLocation
+	if _, err := time.LoadLocation(c.PostgresTimeZone); err != nil {
+		return fmt.Errorf("DB_POSTGRES_TZ %q is not a known time zone: %w", c.PostgresTimeZone, err)
+	}
+
+	if c.PostgresSslRootCert == "" {
 		return nil
 	}
 
@@ -450,27 +457,36 @@ func validateDatabase(c *Database) error {
 	return validateCertificateFile("DB_POSTGRES_SSL_ROOT_CERT", c.PostgresSslRootCert)
 }
 
-// postgresDsn builds the connection string as a URL rather than a keyword list, so that a password
-// holding a space, a quote or something shaped like a keyword can neither malform the string nor, since
-// a later keyword wins over an earlier one, override the parameters after it.
+// quotePostgresDsnValue quotes a value for the keyword form, so that one holding a space cannot truncate the
+// string and one shaped like a keyword cannot set the parameters after it, since a later keyword wins.
+func quotePostgresDsnValue(value string) string {
+	escaped := strings.ReplaceAll(value, `\`, `\\`)
+	escaped = strings.ReplaceAll(escaped, `'`, `\'`)
+
+	return `'` + escaped + `'`
+}
+
+// postgresDsn builds the connection string in the keyword form with every value quoted.
+//
+// A URL is the tidier shape but cannot be used: gorm.io/driver/postgres reads the time zone straight out of
+// the DSN with a regular expression and passes it to time.LoadLocation without decoding it, so a percent
+// encoded separator reaches Postgres verbatim and the connection fails. The time zone is therefore the one
+// value left literal, which is safe because validateDatabase rejects one LoadLocation cannot resolve.
 func postgresDsn(c *Database) string {
-	query := url.Values{}
-	query.Set("sslmode", c.PostgresSslMode)
-	query.Set("TimeZone", c.PostgresTimeZone)
+	settings := []string{
+		"host=" + quotePostgresDsnValue(c.PostgresHost),
+		"port=" + strconv.Itoa(c.PostgresPort),
+		"user=" + quotePostgresDsnValue(c.PostgresUser),
+		"password=" + quotePostgresDsnValue(c.PostgresPassword),
+		"dbname=" + quotePostgresDsnValue(c.PostgresName),
+		"sslmode=" + quotePostgresDsnValue(c.PostgresSslMode),
+	}
 
 	if c.PostgresSslRootCert != "" {
-		query.Set("sslrootcert", c.PostgresSslRootCert)
+		settings = append(settings, "sslrootcert="+quotePostgresDsnValue(c.PostgresSslRootCert))
 	}
 
-	dsn := url.URL{
-		Scheme:   "postgres",
-		User:     url.UserPassword(c.PostgresUser, c.PostgresPassword),
-		Host:     net.JoinHostPort(c.PostgresHost, strconv.Itoa(c.PostgresPort)),
-		Path:     "/" + c.PostgresName,
-		RawQuery: query.Encode(),
-	}
-
-	return dsn.String()
+	return strings.Join(append(settings, "TimeZone="+c.PostgresTimeZone), " ")
 }
 
 // validateCors rejects origin lists which do not mean what they appear to mean. gin-contrib/cors turns

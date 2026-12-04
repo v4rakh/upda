@@ -9,6 +9,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 	"time"
 
@@ -91,8 +92,11 @@ func TestValidateDatabase(t *testing.T) {
 		name     string
 		sslMode  string
 		rootCert string
+		timeZone string
 		wantErr  string
 	}{
+		{name: "known time zone", sslMode: "prefer", timeZone: "Europe/Berlin"},
+		{name: "unknown time zone", sslMode: "prefer", timeZone: "Mars/Olympus", wantErr: "not a known time zone"},
 		{name: "no root certificate", sslMode: "prefer"},
 		{name: "verify-full without a root certificate uses the system trust store", sslMode: postgresSslModeVerifyFull},
 		{name: "verify-full with a root certificate", sslMode: postgresSslModeVerifyFull, rootCert: certPath},
@@ -109,6 +113,7 @@ func TestValidateDatabase(t *testing.T) {
 				Type:                constant.ConfigDatabaseTypePostgres,
 				PostgresSslMode:     tt.sslMode,
 				PostgresSslRootCert: tt.rootCert,
+				PostgresTimeZone:    tt.timeZone,
 			})
 
 			if tt.wantErr != "" {
@@ -148,4 +153,34 @@ func TestPostgresDsnCarriesTheSslConfiguration(t *testing.T) {
 	cfg, err = pgx.ParseConfig(postgresDsn(db))
 	require.NoError(t, err)
 	require.Nil(t, cfg.TLSConfig, "disable must not negotiate TLS")
+}
+
+// TestPostgresDsnKeepsTheTimeZoneLiteral guards the regression which broke every connection: gorm's Postgres
+// driver pulls the time zone out of the raw DSN with this very regular expression and hands what it finds to
+// time.LoadLocation, so a percent encoded or quoted value arrives at Postgres as written and is rejected.
+func TestPostgresDsnKeepsTheTimeZoneLiteral(t *testing.T) {
+	driverMatcher := regexp.MustCompile("(time_zone|TimeZone|timezone)=(.*?)($|&| )")
+
+	for _, zone := range []string{"Etc/UTC", "Europe/Berlin", "UTC"} {
+		t.Run(zone, func(t *testing.T) {
+			dsn := postgresDsn(&Database{
+				PostgresHost:     "db.example.com",
+				PostgresPort:     5432,
+				PostgresName:     "upda",
+				PostgresUser:     "upda-user",
+				PostgresPassword: "secret",
+				PostgresTimeZone: zone,
+				PostgresSslMode:  "prefer",
+			})
+
+			require.NotContains(t, dsn, "%2F", "an encoded separator reaches Postgres verbatim")
+
+			matched := driverMatcher.FindStringSubmatch(dsn)
+			require.Len(t, matched, 4, "the driver must find a time zone in the DSN")
+			require.Equal(t, zone, matched[2])
+
+			_, err := time.LoadLocation(matched[2])
+			require.NoError(t, err, "the driver calls LoadLocation on what it extracted")
+		})
+	}
 }
