@@ -1,10 +1,5 @@
 import UpdateFilterQueryParamNames from '../constants/api/updateFilterQueryParamNames';
-import {
-	UPDATES_CARD_PAGE_DEFAULT,
-	UPDATES_CARD_PAGE_SIZE_DEFAULT,
-	TABLE_PAGE_DEFAULT,
-	TABLE_PAGE_SIZE_DEFAULT
-} from '../constants/pagination';
+import { UPDATES_CARD_PAGE_DEFAULT, UPDATES_CARD_PAGE_SIZE_DEFAULT } from '../constants/pagination';
 import { parseInt } from 'lodash';
 import { useSearchParams } from 'react-router';
 import { replaceEmptyValue, replaceNullValue } from '../utils/queryParamsHelper';
@@ -19,7 +14,9 @@ export interface UseUpdatesFilterQueryParams {
 	pageSize: number;
 }
 
-const useUpdatesFilterQueryParams = (): UseUpdatesFilterQueryParams => {
+const useUpdatesFilterQueryParams = (
+	pageSizeDefault: number = UPDATES_CARD_PAGE_SIZE_DEFAULT
+): UseUpdatesFilterQueryParams => {
 	const [queryParams] = useSearchParams();
 
 	return {
@@ -33,7 +30,7 @@ const useUpdatesFilterQueryParams = (): UseUpdatesFilterQueryParams => {
 			: UPDATES_CARD_PAGE_DEFAULT,
 		pageSize: queryParams.get(UpdateFilterQueryParamNames.PAGE_SIZE)
 			? parseInt(queryParams.get(UpdateFilterQueryParamNames.PAGE_SIZE) as string)
-			: UPDATES_CARD_PAGE_SIZE_DEFAULT
+			: pageSizeDefault
 	};
 };
 

@@ -1,22 +1,27 @@
 import Update from './Update';
 import UpdatePageFilter from './UpdatePageFilter';
+import UpdatesTable from './UpdatesTable';
 import { useGetUpdatesQuery } from '../../api/updatesApi';
 import FilterPreset from '../../components/filter-presets/FilterPresets';
 import UpdateFilterQueryParamNames from '../../constants/api/updateFilterQueryParamNames';
+import LocalStorageKeys from '../../constants/localStorageKeys';
 import {
 	UPDATES_CARD_PAGE_DEFAULT,
 	UPDATES_CARD_PAGE_DEFAULT_OPTIONS,
 	UPDATES_CARD_PAGE_SIZE_DEFAULT
 } from '../../constants/pagination';
+import UpdateViewMode from '../../constants/updateViewMode';
 import { UpdatesRequestParams } from '../../types';
 import { FilterPresetType } from '../../types/filterPreset';
+import { useLocalStorage } from '../../use/useLocalStorage';
 import { useResponsiveGridSize } from '../../use/useResponsiveGridSize';
 import useUpdatesFilterQueryParams from '../../use/useUpdatesFilterQueryParams';
 import useUpdateFiltersActive from '../../use/useUpdatesFiltersActive';
+import { applyUpdateViewToQueryParams, getUpdateViewPagination } from '../../utils/updateHelper';
 import AppBreadcrumb from '../common/AppBreadcrumb';
-import { QuestionCircleOutlined, ReloadOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, QuestionCircleOutlined, ReloadOutlined, TableOutlined } from '@ant-design/icons';
 import { PageHeader } from '@ant-design/pro-layout';
-import { Button, Col, List, Result, Row, Skeleton, Space, Switch, Tooltip, Typography } from 'antd';
+import { Button, Col, List, Result, Row, Segmented, Skeleton, Space, Switch, Tooltip, Typography } from 'antd';
 import parse from 'html-react-parser';
 import { FC, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +38,13 @@ const UpdatesPage: FC = () => {
 
 	const [pollingInterval, setPollingInterval] = useState<number>(0);
 	const [queryParams, setSearchQueryParams] = useSearchParams();
-	const { orderBy, order, page, pageSize, state, searchIn, searchTerm } = useUpdatesFilterQueryParams();
+	const [viewMode, setViewMode] = useLocalStorage<UpdateViewMode>(
+		LocalStorageKeys.UPDATES_VIEW_MODE,
+		UpdateViewMode.TABLE
+	);
+	const { orderBy, order, page, pageSize, state, searchIn, searchTerm } = useUpdatesFilterQueryParams(
+		getUpdateViewPagination(viewMode).pageSize
+	);
 	const { filtersActive } = useUpdateFiltersActive();
 
 	const { isLoading, isError, refetch, isFetching, isSuccess, data } = useGetUpdatesQuery(
@@ -77,6 +88,14 @@ const UpdatesPage: FC = () => {
 		[pageSize, queryParams, setSearchQueryParams]
 	);
 
+	const onViewModeChange = useCallback(
+		(value: UpdateViewMode) => {
+			setViewMode(value);
+			setSearchQueryParams(applyUpdateViewToQueryParams(queryParams, value));
+		},
+		[queryParams, setSearchQueryParams, setViewMode]
+	);
+
 	const onAutoRefreshChange = useCallback(
 		(checked: boolean) => {
 			if (checked) {
@@ -103,6 +122,14 @@ const UpdatesPage: FC = () => {
 				}
 				extra={
 					<Space>
+						<Segmented<UpdateViewMode>
+							value={viewMode}
+							onChange={onViewModeChange}
+							options={[
+								{ value: UpdateViewMode.TABLE, icon: <TableOutlined />, title: t('view_table') },
+								{ value: UpdateViewMode.CARD, icon: <AppstoreOutlined />, title: t('view_card') }
+							]}
+						/>
 						<Space>
 							<Text>{t('auto_refresh')}</Text>
 							<Switch
@@ -129,7 +156,16 @@ const UpdatesPage: FC = () => {
 			{isLoading && <Skeleton loading={isLoading} active={isLoading} />}
 			{isError && <Result status="error" title={t('error_default_loading')} />}
 			{isSuccess && data.data.content.length === 0 && <Result status={404} title={t('no_updates')} />}
-			{isSuccess && data.data.content.length > 0 && (
+			{isSuccess && data.data.content.length > 0 && viewMode === UpdateViewMode.TABLE && (
+				<UpdatesTable
+					content={data.data.content}
+					page={page || getUpdateViewPagination(viewMode).page}
+					pageSize={data.data.pageSize || pageSize}
+					total={data.data.totalElements || 0}
+					loading={isLoading}
+				/>
+			)}
+			{isSuccess && data.data.content.length > 0 && viewMode === UpdateViewMode.CARD && (
 				<Row justify="center" align="middle">
 					<Col xs={24} lg={24}>
 						<List

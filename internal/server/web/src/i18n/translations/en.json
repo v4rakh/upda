@@ -655,6 +655,7 @@
     "help_delete": "Delete",
     "help_details": "Show details",
     "help_ignore": "Ignore",
+    "help_more_actions": "More actions",
     "help_pending": "Reset to pending",
     "host": "Host",
     "metadata": "Metadata",
@@ -667,6 +668,14 @@
   },
   "updates": {
     "auto_refresh": "Auto Refresh",
+    "col_actions": "Actions",
+    "col_application": "Application",
+    "col_created_at": "Created",
+    "col_host": "Host",
+    "col_provider": "Provider",
+    "col_state": "State",
+    "col_updated_at": "Updated",
+    "col_version": "Version",
     "error_default_loading": "Unable to load updates. Please make sure your device has network connection.",
     "help": "<b>Updates</b> track information about externally reported data regarding an application, host, provider and a version attribute. You can manage an <b>Update</b>'s status by transitioning it through different states like pending or ignored. On arrival of new information through <b>Webhooks</b>, an <b>Update</b> changes its version property or attached metadata attribute and creates an <b>Event</b>. In case identical information is submitted, an <b>Event</b> is still produced. When an <b>Update</b>'s state is not pending, such a modification resets the update's state to pending again. If an <b>Update</b> is set to be ignored, no information is updated.",
     "no_updates": "No updates found.",
@@ -674,7 +683,9 @@
     "on": "On",
     "reload": "Reload",
     "reload_tooltip": "Reload all updates",
-    "title": "Updates"
+    "title": "Updates",
+    "view_card": "Show as cards",
+    "view_table": "Show as table"
   },
   "updates_filters": {
     "filters": "Filters",
