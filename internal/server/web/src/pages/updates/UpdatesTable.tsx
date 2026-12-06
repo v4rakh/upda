@@ -156,6 +156,9 @@ const UpdatesTable: FC<UpdatesTableProps> = ({ content, page, pageSize, total })
 	return (
 		<Table
 			onChange={onTableChange}
+			// antd's step after descending is "no sort", which getUpdateSortOrder turns back into descending,
+			// so without this ascending is unreachable on the default column
+			sortDirections={['descend', 'ascend']}
 			pagination={{
 				pageSizeOptions: TABLE_PAGE_DEFAULT_OPTIONS,
 				placement: ['bottomCenter'],
