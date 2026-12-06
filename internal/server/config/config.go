@@ -491,8 +491,13 @@ func postgresDsn(c *Database) string {
 
 // validateCors rejects origin lists which do not mean what they appear to mean. gin-contrib/cors turns
 // any "*" entry into allow-all, matches a slash-delimited entry as an UNANCHORED regular expression, and
-// ignores a "*" inside an entry entirely unless AllowWildcard is set, which upda does not set.
+// ignores a "*" inside an entry entirely unless AllowWildcard is set, which upda does not set. The empty
+// list and a missing scheme are rejected here as well, because gin-contrib/cors panics on both.
 func validateCors(c *Cors) error {
+	if len(c.AllowOrigins) == 0 {
+		return errors.New("CORS_ALLOW_ORIGINS has to list at least one origin")
+	}
+
 	for _, origin := range c.AllowOrigins {
 		if origin == corsOriginAll {
 			if len(c.AllowOrigins) > 1 {
@@ -507,6 +512,10 @@ func validateCors(c *Cors) error {
 
 		if corsOriginRegex.MatchString(origin) {
 			return fmt.Errorf("origin '%s' in CORS_ALLOW_ORIGINS is a regular expression and is matched unanchored, so it also matches any origin merely containing it, list every origin in full", origin)
+		}
+
+		if !strings.HasPrefix(origin, "http://") && !strings.HasPrefix(origin, "https://") {
+			return fmt.Errorf("origin '%s' in CORS_ALLOW_ORIGINS carries no scheme, every entry has to start with 'http://' or 'https://'", origin)
 		}
 	}
 

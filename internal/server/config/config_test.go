@@ -60,6 +60,10 @@ func TestValidateCors(t *testing.T) {
 		{name: "anchored regex", origins: []string{`/^https://app\.example\.com$/`}, wantErr: true},
 		{name: "regex with flag", origins: []string{`/https://app\.example\.com/i`}, wantErr: true},
 		{name: "one invalid among valid entries", origins: []string{"https://app.example.com", "https://*.example.com"}, wantErr: true},
+		// gin-contrib/cors panics on both of these, so they have to be caught here
+		{name: "no origin at all", origins: []string{}, wantErr: true},
+		{name: "origin without a scheme", origins: []string{"app.example.com"}, wantErr: true},
+		{name: "origin with a foreign scheme", origins: []string{"ws://app.example.com"}, wantErr: true},
 	}
 
 	for _, tt := range tests {
