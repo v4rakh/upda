@@ -1,5 +1,7 @@
 package auth
 
+import "crypto/subtle"
+
 type UserCredentials struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
@@ -26,7 +28,8 @@ func (v *StaticUserPasswordValidator) Validate(credentials Credentials) bool {
 		return false
 	}
 
-	return userPwCredentials.Password == value
+	// compared in constant time, so the time an answer takes does not tell how much of the password was right
+	return subtle.ConstantTimeCompare([]byte(userPwCredentials.Password), []byte(value)) == 1
 }
 
 func (v *StaticUserPasswordValidator) IsPermitted(username string) bool {
