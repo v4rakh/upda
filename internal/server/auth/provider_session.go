@@ -117,11 +117,17 @@ func (p *SessionProvider) Login(c *gin.Context) (int, error) {
 }
 
 func (p *SessionProvider) Logout(c *gin.Context) (int, error) {
+	// The delete keeps every attribute of the cookie it replaces, only expiring it. A browser refuses a
+	// Set-Cookie for a name carrying the __Host- prefix unless it is Secure, so bare options here would
+	// leave the cookie in place instead of removing it.
+	deleteOptions := p.sessionOptions
+	deleteOptions.MaxAge = -1
+
 	session := sessions.Default(c)
 	// marks the session as "written"
 	session.Set(sessionKeyAuthenticated, false)
 	session.Set(sessionKeyPreferredUsername, nil)
-	session.Options(sessions.Options{Path: p.cookiePath, MaxAge: -1})
+	session.Options(deleteOptions)
 
 	if err := session.Save(); err != nil {
 		return http.StatusInternalServerError, fmt.Errorf("could not logout session %w", err)

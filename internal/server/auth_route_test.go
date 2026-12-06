@@ -14,6 +14,16 @@ import (
 
 const testLoginBody = `{"username":"alice","password":"secret"}`
 
+// testSessionOptions carries the attributes a deployed session cookie has, which a cookie named with the
+// __Host- prefix requires a browser to accept it
+var testSessionOptions = sessions.Options{
+	Path:     "/",
+	MaxAge:   3600,
+	Secure:   true,
+	HttpOnly: true,
+	SameSite: http.SameSiteStrictMode,
+}
+
 // newAuthTestEngine wires a real session provider through applyAuthProvider, the same call Start makes.
 func newAuthTestEngine() *gin.Engine {
 	return newAuthTestEngineWith(map[string]string{"alice": "secret"})
@@ -30,7 +40,8 @@ func newAuthTestEngineWith(permitted map[string]string) *gin.Engine {
 	public := r.Group("/api/v1")
 	protected := r.Group("/api/v1")
 
-	New().applyAuthProvider(auth.NewSessionProvider("upda", "/", sessions.Options{Path: "/", MaxAge: 3600},
+	// the options mirror a deployed cookie, so that what logout sends can be compared against them
+	New().applyAuthProvider(auth.NewSessionProvider("upda", "/", testSessionOptions,
 		auth.NewStaticUserPasswordValidator(permitted),
 		cookie.NewStore([]byte("test-secret"))), public, protected)
 
@@ -106,6 +117,20 @@ func TestLogoutIsPostOnly(t *testing.T) {
 
 		if w.Code != http.StatusNoContent {
 			t.Errorf("status = %d, want %d", w.Code, http.StatusNoContent)
+		}
+
+		// A browser drops a Set-Cookie for a name carrying the __Host- prefix unless it is Secure with
+		// Path=/, so the expired cookie has to keep the attributes of the one it replaces or the session
+		// cookie simply stays where it is.
+		out := w.Result().Cookies()
+		if len(out) != 1 {
+			t.Fatalf("logout cookies = %d, want 1", len(out))
+		}
+		if out[0].MaxAge > 0 {
+			t.Errorf("MaxAge = %d, want the cookie to be expired", out[0].MaxAge)
+		}
+		if !out[0].Secure || !out[0].HttpOnly || out[0].Path != testSessionOptions.Path {
+			t.Errorf("logout cookie = %+v, want Secure, HttpOnly and Path %q", out[0], testSessionOptions.Path)
 		}
 	})
 
