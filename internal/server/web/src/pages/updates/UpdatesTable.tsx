@@ -2,9 +2,6 @@ import UpdateActions from './UpdateActions';
 import UpdateFilterLink from './UpdateFilterLink';
 import UpdateStateTag from './UpdateStateTag';
 import { useGetUpdateStateDefinitionsQuery } from '../../api/updateStateDefinitionsApi';
-import UpdateFilterQueryParamNames from '../../constants/api/updateFilterQueryParamNames';
-import UpdateOrder from '../../constants/api/updateOrder';
-import UpdateOrderBy from '../../constants/api/updateOrderBy';
 import UpdateSearchIn from '../../constants/api/updateSearchIn';
 import AppPaths from '../../constants/appPaths';
 import DateTimeStyle from '../../constants/dateTimeStyle';
@@ -12,12 +9,16 @@ import { TABLE_PAGE_DEFAULT_OPTIONS } from '../../constants/pagination';
 import { useLocaleProviderContext } from '../../providers/LocaleContextProvider';
 import { UpdateResponse, UpdateStateValue } from '../../types';
 import { useLargestScreenSize } from '../../use/useLargestScreenSize';
-import { convertToLowerCaseUnderscore } from '../../utils/apiHelper';
 import { formatDateTimeWithTimeZone } from '../../utils/datetimeHelper';
+import {
+	applyUpdatePaginationToQueryParams,
+	applyUpdateSortToQueryParams,
+	getUpdateSortOrder
+} from '../../utils/updateHelper';
 import { getPageFullPath } from '../../utils/urlHelper';
 import { Badge, Space, Table, TablePaginationConfig, Tooltip, Typography } from 'antd';
 import { ColumnsType } from 'antd/es/table';
-import { FilterValue, SorterResult, SortOrder } from 'antd/es/table/interface';
+import { FilterValue, SorterResult } from 'antd/es/table/interface';
 import { FC, ReactNode, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -29,10 +30,9 @@ export interface UpdatesTableProps {
 	page: number;
 	pageSize: number;
 	total: number;
-	loading: boolean;
 }
 
-const UpdatesTable: FC<UpdatesTableProps> = ({ content, page, pageSize, total, loading }): ReactNode => {
+const UpdatesTable: FC<UpdatesTableProps> = ({ content, page, pageSize, total }): ReactNode => {
 	const [t] = useTranslation('updates');
 	const [tUpdate] = useTranslation('update');
 	const { locale } = useLocaleProviderContext();
@@ -44,20 +44,7 @@ const UpdatesTable: FC<UpdatesTableProps> = ({ content, page, pageSize, total, l
 	const { data: statesData } = useGetUpdateStateDefinitionsQuery();
 	const stateDefinitions = statesData?.data?.content;
 
-	// The filter panel shows the same two values and falls back to the order the API applies when neither is set,
-	// so the header arrows have to fall back to it as well or the two controls would disagree.
-	const activeOrderBy = queryParams.get(UpdateFilterQueryParamNames.ORDER_BY) ?? UpdateOrderBy.UPDATED_AT;
-	const activeOrder = queryParams.get(UpdateFilterQueryParamNames.ORDER) ?? UpdateOrder.DESC;
-
-	const sortOrderOf = useCallback(
-		(field: string): SortOrder => {
-			if (activeOrderBy !== convertToLowerCaseUnderscore(field)) {
-				return null;
-			}
-			return activeOrder === UpdateOrder.ASC ? 'ascend' : 'descend';
-		},
-		[activeOrder, activeOrderBy]
-	);
+	const sortOrderOf = useCallback((field: string) => getUpdateSortOrder(queryParams, field), [queryParams]);
 
 	const onTableChange = useCallback(
 		(
@@ -65,34 +52,17 @@ const UpdatesTable: FC<UpdatesTableProps> = ({ content, page, pageSize, total, l
 			filters: Record<string, FilterValue | null>,
 			sort: SorterResult<UpdateResponse> | SorterResult<UpdateResponse>[]
 		) => {
-			queryParams.delete(UpdateFilterQueryParamNames.PAGE);
-			if (pagination.pageSize !== pageSize) {
-				queryParams.set(UpdateFilterQueryParamNames.PAGE, '1');
-			} else {
-				queryParams.append(UpdateFilterQueryParamNames.PAGE, `${pagination.current}`);
-			}
-
-			queryParams.delete(UpdateFilterQueryParamNames.PAGE_SIZE);
-			queryParams.append(UpdateFilterQueryParamNames.PAGE_SIZE, `${pagination.pageSize}`);
-
-			queryParams.delete(UpdateFilterQueryParamNames.ORDER);
-			queryParams.delete(UpdateFilterQueryParamNames.ORDER_BY);
-
 			const sorted = sort as SorterResult<UpdateResponse>;
-			if (sorted?.field && sorted?.order) {
-				queryParams.append(
-					UpdateFilterQueryParamNames.ORDER_BY,
-					convertToLowerCaseUnderscore(sorted.field as string)
-				);
-				queryParams.append(
-					UpdateFilterQueryParamNames.ORDER,
-					sorted.order === 'descend' ? UpdateOrder.DESC : UpdateOrder.ASC
-				);
-			}
+			const paged = applyUpdatePaginationToQueryParams(
+				queryParams,
+				pagination.current ?? page,
+				pagination.pageSize ?? pageSize,
+				pageSize
+			);
 
-			setSearchQueryParams(queryParams);
+			setSearchQueryParams(applyUpdateSortToQueryParams(paged, sorted?.field as string, sorted?.order));
 		},
-		[pageSize, queryParams, setSearchQueryParams]
+		[page, pageSize, queryParams, setSearchQueryParams]
 	);
 
 	const columns: ColumnsType<UpdateResponse> = useMemo(() => {
@@ -196,7 +166,6 @@ const UpdatesTable: FC<UpdatesTableProps> = ({ content, page, pageSize, total, l
 			}}
 			rowKey="id"
 			columns={columns}
-			loading={loading}
 			dataSource={content}
 		/>
 	);

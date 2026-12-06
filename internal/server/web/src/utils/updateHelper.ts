@@ -1,4 +1,7 @@
+import { convertToLowerCaseUnderscore } from './apiHelper';
 import UpdateFilterQueryParamNames from '../constants/api/updateFilterQueryParamNames';
+import UpdateOrder from '../constants/api/updateOrder';
+import UpdateOrderBy from '../constants/api/updateOrderBy';
 import {
 	TABLE_PAGE_DEFAULT,
 	TABLE_PAGE_SIZE_DEFAULT,
@@ -7,6 +10,7 @@ import {
 } from '../constants/pagination';
 import UpdateViewMode from '../constants/updateViewMode';
 import { UpdateStateDefinition, UpdateStateValue } from '../types';
+import { SortOrder } from 'antd/es/table/interface';
 
 export interface UpdateViewPagination {
 	page: number;
@@ -24,6 +28,49 @@ export const applyUpdateViewToQueryParams = (queryParams: URLSearchParams, view:
 
 	next.set(UpdateFilterQueryParamNames.PAGE, `${page}`);
 	next.set(UpdateFilterQueryParamNames.PAGE_SIZE, `${pageSize}`);
+
+	return next;
+};
+
+export const applyUpdatePaginationToQueryParams = (
+	queryParams: URLSearchParams,
+	page: number,
+	pageSize: number,
+	currentPageSize: number
+): URLSearchParams => {
+	const next = new URLSearchParams(queryParams);
+
+	next.set(UpdateFilterQueryParamNames.PAGE, `${pageSize === currentPageSize ? page : 1}`);
+	next.set(UpdateFilterQueryParamNames.PAGE_SIZE, `${pageSize}`);
+
+	return next;
+};
+
+export const getUpdateSortOrder = (queryParams: URLSearchParams, field: string): SortOrder => {
+	const orderBy = queryParams.get(UpdateFilterQueryParamNames.ORDER_BY) ?? UpdateOrderBy.UPDATED_AT;
+	const order = queryParams.get(UpdateFilterQueryParamNames.ORDER) ?? UpdateOrder.DESC;
+
+	if (orderBy !== convertToLowerCaseUnderscore(field)) {
+		return null;
+	}
+
+	return order === UpdateOrder.ASC ? 'ascend' : 'descend';
+};
+
+export const applyUpdateSortToQueryParams = (
+	queryParams: URLSearchParams,
+	field?: string,
+	order?: SortOrder
+): URLSearchParams => {
+	const next = new URLSearchParams(queryParams);
+
+	next.delete(UpdateFilterQueryParamNames.ORDER_BY);
+	next.delete(UpdateFilterQueryParamNames.ORDER);
+
+	if (field && order) {
+		next.set(UpdateFilterQueryParamNames.ORDER_BY, convertToLowerCaseUnderscore(field));
+		next.set(UpdateFilterQueryParamNames.ORDER, order === 'descend' ? UpdateOrder.DESC : UpdateOrder.ASC);
+	}
 
 	return next;
 };

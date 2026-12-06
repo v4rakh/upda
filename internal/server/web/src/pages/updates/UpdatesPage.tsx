@@ -3,7 +3,6 @@ import UpdatePageFilter from './UpdatePageFilter';
 import UpdatesTable from './UpdatesTable';
 import { useGetUpdatesQuery } from '../../api/updatesApi';
 import FilterPreset from '../../components/filter-presets/FilterPresets';
-import UpdateFilterQueryParamNames from '../../constants/api/updateFilterQueryParamNames';
 import LocalStorageKeys from '../../constants/localStorageKeys';
 import {
 	UPDATES_CARD_PAGE_DEFAULT,
@@ -17,7 +16,11 @@ import { useLocalStorage } from '../../use/useLocalStorage';
 import { useResponsiveGridSize } from '../../use/useResponsiveGridSize';
 import useUpdatesFilterQueryParams from '../../use/useUpdatesFilterQueryParams';
 import useUpdateFiltersActive from '../../use/useUpdatesFiltersActive';
-import { applyUpdateViewToQueryParams, getUpdateViewPagination } from '../../utils/updateHelper';
+import {
+	applyUpdatePaginationToQueryParams,
+	applyUpdateViewToQueryParams,
+	getUpdateViewPagination
+} from '../../utils/updateHelper';
 import AppBreadcrumb from '../common/AppBreadcrumb';
 import { AppstoreOutlined, QuestionCircleOutlined, ReloadOutlined, TableOutlined } from '@ant-design/icons';
 import { PageHeader } from '@ant-design/pro-layout';
@@ -74,16 +77,9 @@ const UpdatesPage: FC = () => {
 
 	const onPaginationChange = useCallback(
 		(pageSelected: number, pageSizeSelected: number) => {
-			queryParams.delete(UpdateFilterQueryParamNames.PAGE);
-			if (pageSize !== pageSizeSelected) {
-				queryParams.set(UpdateFilterQueryParamNames.PAGE, '1');
-			} else {
-				queryParams.append(UpdateFilterQueryParamNames.PAGE, `${pageSelected}`);
-			}
-			queryParams.delete(UpdateFilterQueryParamNames.PAGE_SIZE);
-			queryParams.append(UpdateFilterQueryParamNames.PAGE_SIZE, `${pageSizeSelected}`);
-
-			setSearchQueryParams(queryParams);
+			setSearchQueryParams(
+				applyUpdatePaginationToQueryParams(queryParams, pageSelected, pageSizeSelected, pageSize)
+			);
 		},
 		[pageSize, queryParams, setSearchQueryParams]
 	);
@@ -162,7 +158,6 @@ const UpdatesPage: FC = () => {
 					page={page || getUpdateViewPagination(viewMode).page}
 					pageSize={data.data.pageSize || pageSize}
 					total={data.data.totalElements || 0}
-					loading={isLoading}
 				/>
 			)}
 			{isSuccess && data.data.content.length > 0 && viewMode === UpdateViewMode.CARD && (
