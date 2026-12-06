@@ -41,6 +41,7 @@ const (
 	ErrCodeMethodNotAllowed ErrorCode = "MethodNotAllowed"
 	ErrCodeConflict         ErrorCode = "Conflict"
 	ErrCodeUnprocessable    ErrorCode = "Unprocessable"
+	ErrCodeTooManyRequests  ErrorCode = "TooManyRequests"
 	ErrCodeGeneral          ErrorCode = "General"
 )
 
@@ -85,6 +86,8 @@ func toErrorCode(status int) ErrorCode {
 		return ErrCodeConflict
 	case http.StatusUnprocessableEntity:
 		return ErrCodeUnprocessable
+	case http.StatusTooManyRequests:
+		return ErrCodeTooManyRequests
 	default:
 		return ErrCodeGeneral
 	}

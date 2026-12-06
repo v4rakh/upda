@@ -9,6 +9,7 @@ export interface NotificationErrorProps {
 		default: ReactNode;
 		conflict?: ReactNode;
 		unprocessable?: ReactNode;
+		tooManyRequests?: ReactNode;
 		badRequest?: ReactNode;
 		notFound?: ReactNode;
 		unAuthorized?: ReactNode;
