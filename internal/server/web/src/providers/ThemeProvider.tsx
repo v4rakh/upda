@@ -15,8 +15,7 @@ interface ThemeProviderProps {
 }
 
 const ThemeProvider: FC<ThemeProviderProps> = ({ children }): ReactNode => {
-	const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-	const [isDarkTheme, setIsDarkTheme] = useLocalStorage<boolean>(LocalStorageKeys.DARK_THEME_ENABLED, prefersDark);
+	const [isDarkTheme, setIsDarkTheme] = useLocalStorage<boolean>(LocalStorageKeys.DARK_THEME_ENABLED, false);
 
 	const toggleTheme = useCallback(() => {
 		setIsDarkTheme((prev) => !prev);
