@@ -205,6 +205,7 @@
   },
   "auth_provider_session": {
     "login_error_default_message": "Error while logging in. Please make sure your device has network connection.",
+    "login_error_too_many_requests": "Too many login attempts. Please wait a moment and try again.",
     "login_error_unauthorized": "Username or password are incorrect.",
     "logout_error_description": "There was an error logging you out. Please make sure your device has network connection.",
     "logout_error_title": "Logout unavailable",

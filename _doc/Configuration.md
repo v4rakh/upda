@@ -44,6 +44,14 @@ The following tables describe available configuration values.
 | SERVER_TLS_KEY_PATH        | -       | Path to TLS key file.                     |
 | SERVER_TIMEOUT             | 10s     | Request timeout duration.                 |
 | SERVER_READ_HEADER_TIMEOUT | 30s     | Time allowed for reading request headers. |
+| SERVER_TRUSTED_PROXIES     | -       | Proxies whose forwarding headers count.   |
+
+`SERVER_TRUSTED_PROXIES` takes addresses or CIDR ranges, comma-separated. Nothing is trusted by default, so a client
+is identified by the address the connection comes from and an `X-Forwarded-For` header is ignored. Name the reverse
+proxy here (for example `10.0.0.0/8`) to have the real client address used instead, which is what the login limit
+tells clients apart by. The header is walked from the right and followed only while each hop is itself trusted, so
+entries a client prepended cannot be mistaken for it. Only name proxies which actually front _upda_: anything listed
+here can claim to be any client.
 
 ### Cors
 
@@ -136,6 +144,21 @@ and when it is set for a mode which ignores it.
 | AUTH_SESSION_COOKIE_HTTP_ONLY | true                | Disallows JavaScript access to cookie.         |
 | AUTH_SESSION_COOKIE_SECURE    | true                | Requires HTTPS for cookies.                    |
 | AUTH_SESSION_COOKIE_SAME_SITE | strict              | SameSite policy (lax or strict).               |
+| AUTH_LOGIN_LIMIT_ENABLED      | true                | Limits failed logins per client.               |
+| AUTH_LOGIN_MAX_FAILURES       | 5                   | Failed logins a client may spend per window.   |
+| AUTH_LOGIN_FAILURE_WINDOW     | 1m                  | Time after which failed logins are forgotten.  |
+| AUTH_LOGIN_MAX_CLIENTS        | 10000               | Clients with failed logins to track.           |
+
+The login route answers to a static credential, so a client gets `AUTH_LOGIN_MAX_FAILURES` of them wrong per
+`AUTH_LOGIN_FAILURE_WINDOW` before further attempts are answered with `429` without the credential being looked at.
+Only a rejected credential counts, so working logins never use the budget up. Once the window passes, every
+recorded failure is forgotten at once.
+
+Clients are told apart by the address `SERVER_TRUSTED_PROXIES` resolves, and an IPv6 client is counted per `/64`,
+since a single client usually owns a whole network there. At most `AUTH_LOGIN_MAX_CLIENTS` of them are tracked;
+beyond that a client which is not tracked already is blocked, so a flood of changing addresses cannot grow the
+tracking without end. Failures are counted per process, so every replica grants its own budget. This is a brake on
+password guessing, not a substitute for one in the reverse proxy.
 
 The default session cookie name carries the `__Host-` prefix. A browser only accepts such a cookie when it is
 `Secure`, scoped to `Path=/` and carries no `Domain` attribute. In exchange, no other host under the same

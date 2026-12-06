@@ -53,6 +53,7 @@ export const AuthProviderSession: FC<{ children: ReactNode }> = ({ children }) =
 				apiError({
 					i18n: {
 						unAuthorized: t('login_error_unauthorized'),
+						tooManyRequests: t('login_error_too_many_requests'),
 						default: t('login_error_default_message')
 					},
 					error: error

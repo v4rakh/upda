@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"git.myservermanager.com/varakh/upda/internal/server/auth"
 	"git.myservermanager.com/varakh/upda/internal/server/constant"
 	"git.myservermanager.com/varakh/upda/internal/validate"
 	"github.com/golang-migrate/migrate/v4"
@@ -83,6 +84,8 @@ type Server struct {
 	TlsKeyPath        string        `env:"SERVER_TLS_KEY_PATH"`
 	Timeout           time.Duration `env:"SERVER_TIMEOUT,default=10s"             validate:"gte=0"`
 	ReadHeaderTimeout time.Duration `env:"SERVER_READ_HEADER_TIMEOUT,default=30s" validate:"gte=0"`
+	// addresses or CIDR ranges whose forwarding headers are believed, empty meaning none of them
+	TrustedProxies []string `env:"SERVER_TRUSTED_PROXIES"`
 }
 
 type Cors struct {
@@ -151,6 +154,10 @@ type Auth struct {
 	SessionPassword        string                             `env:"AUTH_SESSION_PASSWORD"                                validate:"required_if=SessionProvider single"`
 	SessionCredentials     map[string]string                  `env:"AUTH_SESSION_CREDENTIALS,separator=|,delimiter=;"     validate:"required_if=SessionProvider credentials,dive,keys,required,endkeys,required"`
 	SessionCleanupEnabled  bool                               `env:"AUTH_SESSION_CLEANUP_ENABLED,default=true"`
+	LoginLimitEnabled      bool                               `env:"AUTH_LOGIN_LIMIT_ENABLED,default=true"`
+	LoginMaxFailures       int                                `env:"AUTH_LOGIN_MAX_FAILURES,default=5"                    validate:"required_if=LoginLimitEnabled true,gte=1"`
+	LoginFailureWindow     time.Duration                      `env:"AUTH_LOGIN_FAILURE_WINDOW,default=1m"                 validate:"required_if=LoginLimitEnabled true,gt=0"`
+	LoginMaxClients        int                                `env:"AUTH_LOGIN_MAX_CLIENTS,default=10000"                 validate:"required_if=LoginLimitEnabled true,gte=1"`
 	SessionCleanupInterval time.Duration                      `env:"AUTH_SESSION_CLEANUP_INTERVAL,default=1h"             validate:"required_if=Type session,gte=0"`
 	SessionCookieMaxAge    time.Duration                      `env:"AUTH_SESSION_COOKIE_MAX_AGE,default=8h"               validate:"required_if=Type session"`
 	SessionCookieName      string                             `env:"AUTH_SESSION_COOKIE_NAME,default=__Host-UPDA_SESSION" validate:"required_if=Type session"`
@@ -254,6 +261,10 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 	}
 	if err = validate.ValidOrError(c); err != nil {
 		log.Fatal().Err(err).Msg("Cannot validate configuration")
+	}
+
+	if err = validateServer(c.Server); err != nil {
+		log.Fatal().Err(err).Msg("Cannot validate server configuration")
 	}
 
 	if err = validateCors(c.Cors); err != nil {
@@ -372,6 +383,16 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 	log.Info().Msgf("Configuration: WebinterfaceSecurityHeaders %+v", c.WebinterfaceSecurityHeaders)
 
 	return &c, db
+}
+
+// validateServer rejects a trusted proxy list which cannot be parsed, here rather than once the database is
+// up, where the reason is no longer attributable to the setting which carries it.
+func validateServer(c *Server) error {
+	if _, err := auth.ParseTrustedProxies(c.TrustedProxies); err != nil {
+		return fmt.Errorf("SERVER_TRUSTED_PROXIES '%s' cannot be parsed: %w", strings.Join(c.TrustedProxies, ","), err)
+	}
+
+	return nil
 }
 
 // validateAuth rejects a session cookie configuration a browser would silently refuse. The cookie name

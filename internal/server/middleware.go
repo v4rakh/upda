@@ -12,6 +12,7 @@ import (
 
 	"git.myservermanager.com/varakh/upda/api"
 	"git.myservermanager.com/varakh/upda/internal/meta"
+	"git.myservermanager.com/varakh/upda/internal/server/auth"
 	"git.myservermanager.com/varakh/upda/internal/server/config"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
 	"github.com/gin-contrib/cors"
@@ -21,6 +22,31 @@ import (
 	"github.com/rs/zerolog/log"
 	cachecontrol "go.eigsys.de/gin-cachecontrol/v2"
 )
+
+// middlewareLoginLimiter blocks a client which got too many logins wrong. The login route is public and
+// answers to a static credential, so without this it accepts guesses as fast as it can reply.
+//
+// The limiter counts per process, so every replica grants its own budget. That is accepted: this is a
+// brake on guessing, not an exact meter, and a shared counter would put Redis in the login path.
+func middlewareLoginLimiter(limiter *auth.LoginLimiter) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !limiter.Allow(c.Request) {
+			log.Warn().Msgf("Too many login attempts for %s %s", c.Request.Method, c.Request.URL.Path)
+			c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
+			c.AbortWithStatusJSON(http.StatusTooManyRequests,
+				api.NewErrorResponseWithStatusAndMessage(service_error.ErrCodeTooManyRequests.String(), auth.ErrTooManyLogins.Error()))
+
+			return
+		}
+
+		c.Next()
+
+		// only a rejected credential counts, so working logins never use the budget up
+		if c.Writer.Status() == http.StatusForbidden {
+			limiter.Failed(c.Request)
+		}
+	}
+}
 
 // middlewareCors applies CORS configuration
 func middlewareCors(c *config.Cors) gin.HandlerFunc {

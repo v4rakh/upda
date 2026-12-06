@@ -55,14 +55,21 @@ func (s *Server) Start(ctx context.Context) {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
+	// a forwarding header is only believed from an address named here, both by gin's ClientIP and by the
+	// login limiter, which tells clients apart by the address the request really comes from
+	trustedProxies, err := auth.ParseTrustedProxies(cfg.Server.TrustedProxies)
+	if err != nil {
+		log.Fatal().Err(err).Msg("Cannot parse SERVER_TRUSTED_PROXIES")
+	}
+
 	corsMiddleware := middlewareCors(cfg.Cors)
 	loggingMiddleware := middlewareLogging(cfg.Logging)
 	recoveryMiddleware := middlewarePanicRecoveryHandler(cfg.Logging)
 	errorMiddleware := middlewareErrorTransformer()
 
 	// routers init
-	appRouter := s.newEngine(loggingMiddleware, recoveryMiddleware, corsMiddleware, middlewareAppName(), middlewareAppVersion(), errorMiddleware)
-	promRouter := s.newEngine(loggingMiddleware, recoveryMiddleware, errorMiddleware)
+	appRouter := s.newEngine(cfg.Server.TrustedProxies, loggingMiddleware, recoveryMiddleware, corsMiddleware, middlewareAppName(), middlewareAppVersion(), errorMiddleware)
+	promRouter := s.newEngine(cfg.Server.TrustedProxies, loggingMiddleware, recoveryMiddleware, errorMiddleware)
 
 	separatePromServer := cfg.Prometheus.Enabled && cfg.Prometheus.Port != cfg.Server.Port
 
@@ -223,7 +230,24 @@ func (s *Server) Start(ctx context.Context) {
 		authProvider = auth.NewSessionProvider(cfg.Auth.SessionCookieName, cfg.Auth.SessionCookiePath, sessionOptions, auth.NewStaticUserPasswordValidator(validCredentials), sessionStore)
 	}
 
-	s.applyAuthProvider(authProvider, apiPublicGroup, apiProtectedGroup)
+	// the login route answers to a static credential, so a client only gets so many of them wrong
+	var loginMiddleware []gin.HandlerFunc
+	if cfg.Auth.LoginLimitEnabled {
+		limits := auth.LoginLimits{
+			MaxFailures:    cfg.Auth.LoginMaxFailures,
+			Window:         cfg.Auth.LoginFailureWindow,
+			MaxClients:     cfg.Auth.LoginMaxClients,
+			TrustedProxies: trustedProxies,
+		}
+		if err = limits.Validate(); err != nil {
+			log.Fatal().Err(err).Msg("Cannot validate login limits")
+		}
+
+		log.Info().Msgf("Limiting logins to %d failures per %s per client", limits.MaxFailures, limits.Window)
+		loginMiddleware = append(loginMiddleware, middlewareLoginLimiter(auth.NewLoginLimiter(limits)))
+	}
+
+	s.applyAuthProvider(authProvider, apiPublicGroup, apiProtectedGroup, loginMiddleware...)
 
 	apiProtectedGroup.GET("/updates", updateHandler.Paginate)
 	apiProtectedGroup.GET("/updates/:id", updateHandler.Get)
@@ -376,8 +400,14 @@ func (s *Server) stopServer(ctx context.Context, h *http.Server) {
 	log.Info().Msgf("Shutdown for '%s' complete", h.Addr)
 }
 
-func (s *Server) newEngine(middleware ...gin.HandlerFunc) *gin.Engine {
+func (s *Server) newEngine(trustedProxies []string, middleware ...gin.HandlerFunc) *gin.Engine {
 	r := gin.New()
+
+	// gin trusts every proxy by default, which makes a forwarding header enough to pose as any client.
+	// Nothing is trusted unless the operator names it, so ClientIP falls back to the peer address.
+	if err := r.SetTrustedProxies(trustedProxies); err != nil {
+		log.Fatal().Err(err).Msg("Could not apply SERVER_TRUSTED_PROXIES")
+	}
 
 	for _, m := range middleware {
 		r.Use(m)
@@ -389,7 +419,7 @@ func (s *Server) newEngine(middleware ...gin.HandlerFunc) *gin.Engine {
 	return r
 }
 
-func (s *Server) applyAuthProvider(p auth.Provider, public *gin.RouterGroup, protected *gin.RouterGroup) {
+func (s *Server) applyAuthProvider(p auth.Provider, public *gin.RouterGroup, protected *gin.RouterGroup, loginMiddleware ...gin.HandlerFunc) {
 	s.applyGroupMiddleware(public, p.PublicMiddleware()...)
 	s.applyGroupMiddleware(protected, p.ProtectedMiddleware()...)
 
@@ -406,8 +436,7 @@ func (s *Server) applyAuthProvider(p auth.Provider, public *gin.RouterGroup, pro
 	})
 
 	if p.Config().HasLoginRoute {
-		// the route mints a credential, so it carries the same content-type gate as every other body-consuming route
-		public.Handle(p.Config().LoginMethod, p.Config().LoginPath, middlewareEnforceJsonContentType(), func(c *gin.Context) {
+		loginHandler := func(c *gin.Context) {
 			var loginErr error
 			var loginHttpStatus int
 
@@ -420,7 +449,15 @@ func (s *Server) applyAuthProvider(p auth.Provider, public *gin.RouterGroup, pro
 
 			c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
 			c.Status(loginHttpStatus)
-		})
+		}
+
+		// the throttle comes first, so a flood is refused before a body is read, and the route mints a
+		// credential, so it carries the same content-type gate as every other body-consuming route
+		handlers := make([]gin.HandlerFunc, 0, len(loginMiddleware)+2)
+		handlers = append(handlers, loginMiddleware...)
+		handlers = append(handlers, middlewareEnforceJsonContentType(), loginHandler)
+
+		public.Handle(p.Config().LoginMethod, p.Config().LoginPath, handlers...)
 	}
 	if p.Config().HasLogoutRoute {
 		protected.Handle(p.Config().LogoutMethod, p.Config().LogoutPath, func(c *gin.Context) {
