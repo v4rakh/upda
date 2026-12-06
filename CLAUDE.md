@@ -69,8 +69,9 @@ sequential `strings.ReplaceAll`; `action_invocation_test.go` locks the behavior 
 ### Tasks and locking
 
 `TaskService` wraps gocron with singleton mode and event listeners. With `LOCK_REDIS_ENABLED` it adds a
-distributed locker so replicas do not run the same job twice; otherwise it uses the in-memory locker in
-`internal/locker`. Every task is its own `task_*.go` exposing `New…Task(...)` and `Init()`, both called
+distributed locker so replicas do not run the same job twice; without it gocron's in-process singleton mode
+is the only guard, so replicas do run the same job. Every task is its own `task_*.go` exposing
+`New…Task(...)` and `Init()`, both called
 from `server.go`, where a failing `Init()` is fatal.
 
 ### Configuration and schema
