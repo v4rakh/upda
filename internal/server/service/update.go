@@ -37,11 +37,9 @@ func (s *UpdateService) GetAll() ([]*model.Update, error) {
 	return s.repo.FindAll()
 }
 
-// Upsert creates the tracked update for the given triple or updates the existing one.
-//
-// A concurrent caller can win the race between the lookup and the insert. The triple is unique, so the loser
-// is told the row already exists and retries once, landing in the update branch, rather than reporting a
-// conflict for a write which did in fact happen.
+// Upsert inserts or updates an update
+// a concurrent caller can win the race between the lookup and the insert, so the loser retries once and
+// lands in the update branch rather than reporting a conflict
 func (s *UpdateService) Upsert(application string, provider string, host string, version string, metadata interface{}) (*model.Update, error) {
 	e, err := s.upsert(application, provider, host, version, metadata)
 	if err != nil && errors.Is(err, service_error.ErrResourceConflict) {
@@ -95,9 +93,8 @@ func (s *UpdateService) upsert(application string, provider string, host string,
 		s.eventService.CreateUpdateUpdated(old, e)
 		log.Info().Msgf("Updated update '%v'", e)
 
-		// If current state is NOT the initial state, reset to initial state.
-		// This reset is deliberately exempt from the transition policy that UpdateState enforces: a new
-		// version must return the update to triage even where the operator removed that transition edge.
+		// this reset is deliberately exempt from the transition policy UpdateState enforces: a new version
+		// must return the update to triage even where that transition edge was removed
 		initialState, initErr := s.stateDefService.GetInitial()
 		if initErr != nil {
 			log.Warn().Msg("Could not find initial state for reset")
@@ -109,7 +106,6 @@ func (s *UpdateService) upsert(application string, provider string, host string,
 		}
 	}
 
-	// every failure above returns early, so a row reaching this point was written successfully
 	return e, nil
 }
 

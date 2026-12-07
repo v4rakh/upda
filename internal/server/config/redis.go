@@ -13,10 +13,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// NewRedisClient creates and verifies a new Redis client connection.
-//
-// The client options are set directly rather than parsed from a redis:// DSN, so credentials need no URL
-// escaping and can never reach a log through a parse error carrying the whole connection string.
+// NewRedisClient constructs a new redis client with options
 func NewRedisClient(name string, lc *Lock) (*redis.Client, error) {
 	if name == "" {
 		return nil, service_error.ErrValidationNotBlank
@@ -39,7 +36,6 @@ func NewRedisClient(name string, lc *Lock) (*redis.Client, error) {
 	return c, nil
 }
 
-// redisOptions builds the client options, so that what reaches the client can be asserted without a server.
 func redisOptions(name string, lc *Lock) (*redis.Options, error) {
 	options := &redis.Options{
 		Network:    "tcp",
@@ -63,11 +59,6 @@ func redisOptions(name string, lc *Lock) (*redis.Options, error) {
 	return options, nil
 }
 
-// redisTlsConfig builds the TLS configuration for the Redis connection.
-//
-// Redis has no in-protocol upgrade: a connection is either TLS from its first byte or plaintext, so this
-// cannot mirror the opportunistic Postgres default and stays opt-in. The server name is set from the
-// configured host, because go-redis only derives one when the connection comes from a rediss:// URL.
 func redisTlsConfig(lc *Lock) (*tls.Config, error) {
 	config := &tls.Config{
 		ServerName: lc.RedisHost,

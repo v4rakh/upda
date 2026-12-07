@@ -23,11 +23,7 @@ import (
 	cachecontrol "go.eigsys.de/gin-cachecontrol/v2"
 )
 
-// middlewareLoginLimiter blocks a client which got too many logins wrong. The login route is public and
-// answers to a static credential, so without this it accepts guesses as fast as it can reply.
-//
-// The limiter counts per process, so every replica grants its own budget. That is accepted: this is a
-// brake on guessing, not an exact meter, and a shared counter would put Redis in the login path.
+// middlewareLoginLimiter blocks a client which got too many logins wrong per process
 func middlewareLoginLimiter(limiter *auth.LoginLimiter) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !limiter.Allow(c.Request) {

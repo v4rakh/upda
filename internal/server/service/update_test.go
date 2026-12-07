@@ -97,8 +97,7 @@ func newUpsertService() (*UpdateService, *fakeUpdateRepo) {
 	return NewUpdateService(updateRepo, eventService, stateDefService, nil), updateRepo
 }
 
-// TestUpsertReportsSuccessOnCreate guards against the error of the preceding lookup leaking into the create result,
-// which made the webhook routes answer 404 for a row that was written.
+// the error of the preceding lookup used to leak into the create result, answering 404 for a written row
 func TestUpsertReportsSuccessOnCreate(t *testing.T) {
 	s, repo := newUpsertService()
 
@@ -124,7 +123,6 @@ func TestUpsertReportsSuccessOnCreate(t *testing.T) {
 	}
 }
 
-// TestUpsertReportsSuccessOnUpdate pins the pre-existing behaviour of the update branch.
 func TestUpsertReportsSuccessOnUpdate(t *testing.T) {
 	s, _ := newUpsertService()
 
@@ -142,8 +140,7 @@ func TestUpsertReportsSuccessOnUpdate(t *testing.T) {
 	}
 }
 
-// conflictOnceUpdateRepo reports the first insert as a conflict, as the unique index on
-// (application, provider, host) does when a concurrent caller inserted the row first.
+// reports the first insert as a conflict, as the unique index on (application, provider, host) does
 type conflictOnceUpdateRepo struct {
 	*fakeUpdateRepo
 	conflicted bool
@@ -164,8 +161,7 @@ func (r *conflictOnceUpdateRepo) Create(application string, provider string, hos
 	return r.fakeUpdateRepo.Create(application, provider, host, version, state, metadata)
 }
 
-// TestUpsertRetriesAfterLosingTheInsertRace covers two concurrent first ingests of the same triple. The loser
-// used to surface the unique violation as a general database error, which the handler answered with 500.
+// the loser of the insert race used to surface the unique violation as a 500
 func TestUpsertRetriesAfterLosingTheInsertRace(t *testing.T) {
 	s, repo := newUpsertService()
 	conflicting := &conflictOnceUpdateRepo{fakeUpdateRepo: repo}

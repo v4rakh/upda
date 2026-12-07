@@ -13,8 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newLoginTestEngine wires the login route the way Start does, with the limiter in front of it when one is
-// given.
 func newLoginTestEngine(limits *auth.LoginLimits) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 
@@ -64,12 +62,10 @@ func TestLoginIsLimitedAfterFailures(t *testing.T) {
 	// SERVER_TRUSTED_PROXIES is empty here, so a forwarding header buys no fresh budget
 	require.Equal(t, http.StatusTooManyRequests, postLogin(r, "192.0.2.1:1002", "wrong", "198.51.100.1"))
 
-	// another client is unaffected
-	require.Equal(t, http.StatusNoContent, postLogin(r, "192.0.2.2:1000", "secret", ""))
+	require.Equal(t, http.StatusNoContent, postLogin(r, "192.0.2.2:1000", "secret", ""), "another client is unaffected")
 }
 
-// TestLoginSuccessDoesNotSpendTheBudget covers the difference to rating every request: somebody working
-// normally, or a shared address behind a proxy, must not run into the limit.
+// a shared address behind a proxy must not run into the limit by working normally
 func TestLoginSuccessDoesNotSpendTheBudget(t *testing.T) {
 	r := newLoginTestEngine(&auth.LoginLimits{MaxFailures: 2, Window: time.Minute, MaxClients: 10})
 
@@ -77,13 +73,12 @@ func TestLoginSuccessDoesNotSpendTheBudget(t *testing.T) {
 		require.Equal(t, http.StatusNoContent, postLogin(r, "192.0.2.1:1000", "secret", ""))
 	}
 
-	// the budget is untouched, so two failures are still available
 	require.Equal(t, http.StatusForbidden, postLogin(r, "192.0.2.1:1000", "wrong", ""))
 	require.Equal(t, http.StatusForbidden, postLogin(r, "192.0.2.1:1000", "wrong", ""))
 	require.Equal(t, http.StatusTooManyRequests, postLogin(r, "192.0.2.1:1000", "wrong", ""))
 }
 
-// TestLoginWithoutLimiterIsUnlimited covers AUTH_LOGIN_LIMIT_ENABLED=false, where no middleware is added.
+// AUTH_LOGIN_LIMIT_ENABLED=false adds no middleware at all
 func TestLoginWithoutLimiterIsUnlimited(t *testing.T) {
 	r := newLoginTestEngine(nil)
 
@@ -92,8 +87,7 @@ func TestLoginWithoutLimiterIsUnlimited(t *testing.T) {
 	}
 }
 
-// TestLoginLimiterIgnoresABadRequest covers the content-type gate answering before the credential is
-// read: that is not a guess, so it must not count against the client.
+// the content-type gate answers before the credential is read, so that is not a guess
 func TestLoginLimiterIgnoresABadRequest(t *testing.T) {
 	r := newLoginTestEngine(&auth.LoginLimits{MaxFailures: 1, Window: time.Minute, MaxClients: 10})
 

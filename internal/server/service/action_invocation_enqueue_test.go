@@ -21,8 +21,7 @@ type fakeActionInvocationRepo struct {
 	failures int
 }
 
-// Create models the unique constraint on (event_id, action_id), failing the configured number of calls
-// first to stand in for a transient database error
+// models the unique constraint on (event_id, action_id), failing the first calls for a transient error
 func (r *fakeActionInvocationRepo) Create(eventId string, actionId string, state string) (*model.ActionInvocation, error) {
 	if r.failures > 0 {
 		r.failures--
@@ -65,9 +64,8 @@ func (r *fakeEnqueueEventRepo) UpdateState(_ string, state string) (*model.Event
 	return r.event, nil
 }
 
-// TestEnqueueFromEventIsIdempotent covers a run interrupted after the invocations were created but before the
-// event was marked enqueued - a failed update, a restart, a kill. The event stays in created, so the next tick
-// processes it again, and without the unique constraint the actions were enqueued and therefore sent twice.
+// a run interrupted before the event was marked enqueued leaves it claimable, so the next tick processes
+// it again and without the unique constraint sends every action twice
 func TestEnqueueFromEventIsIdempotent(t *testing.T) {
 	payload, err := json.Marshal(api.EventPayloadUpdateCreatedDto{
 		Application: "app",
@@ -108,8 +106,7 @@ func TestEnqueueFromEventIsIdempotent(t *testing.T) {
 	require.Equal(t, constant.EventStateEnqueued.String(), event.State)
 }
 
-// TestEnqueueFromEventKeepsTheEventOnFailure covers a transient failure on one action out of several. The
-// event used to be marked enqueued regardless, so that action was never sent and nothing retried it.
+// the event used to be marked enqueued even when one action failed, so that action was never sent
 func TestEnqueueFromEventKeepsTheEventOnFailure(t *testing.T) {
 	payload, err := json.Marshal(api.EventPayloadUpdateCreatedDto{
 		Application: "app",

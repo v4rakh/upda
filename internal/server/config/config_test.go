@@ -120,8 +120,7 @@ func TestSessionCookieNameDefaultCarriesHostPrefix(t *testing.T) {
 	require.NoError(t, validateAuth(&auth), "the shipped defaults must satisfy the prefix")
 }
 
-// TestDatabaseSslDefaults pins the default SSL mode. "prefer" encrypts wherever the server supports TLS and
-// falls back where it does not, so no existing deployment breaks, and it rejects a mode it cannot honour.
+// "prefer" encrypts where the server supports TLS and falls back where it does not, so nothing breaks
 func TestDatabaseSslDefaults(t *testing.T) {
 	var db Database
 	require.NoError(t, envconfig.Process(t.Context(), &db))

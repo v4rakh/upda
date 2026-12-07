@@ -67,8 +67,7 @@ func (p *SessionProvider) IsAuthenticated(c *gin.Context, passThroughFunc ...Pro
 		return false
 	}
 
-	// Credentials can be removed from the configuration while a session is still live, so the identity the
-	// session carries is re-checked on every request rather than trusted until the cookie expires.
+	// a credential can be removed while a session is live, so the identity is re-checked on every request
 	username, ok := sessionPreferredUsername.(string)
 	if !ok || !p.validator.IsPermitted(username) {
 		return false
@@ -78,7 +77,6 @@ func (p *SessionProvider) IsAuthenticated(c *gin.Context, passThroughFunc ...Pro
 }
 
 func (p *SessionProvider) Login(c *gin.Context) (int, error) {
-	// bind into a value: a pointer target makes a body of "null" bind successfully and panic in the validator
 	var req UserCredentials
 
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -90,9 +88,8 @@ func (p *SessionProvider) Login(c *gin.Context) (int, error) {
 
 	session := sessions.Default(c)
 
-	// Rotate the session rather than authenticating the one the request arrived with. The store resolves
-	// the stored session by the request cookie, so dropping it first makes the save below mint a fresh
-	// identifier. Without this, a session planted before login becomes an authenticated one.
+	// the store resolves the session by the request cookie, so it has to be dropped before the save below
+	// mints a fresh identifier, otherwise a session planted before login becomes an authenticated one
 	if _, err := c.Request.Cookie(p.cookieName); err == nil {
 		deleteOptions := p.sessionOptions
 		deleteOptions.MaxAge = -1
@@ -117,9 +114,8 @@ func (p *SessionProvider) Login(c *gin.Context) (int, error) {
 }
 
 func (p *SessionProvider) Logout(c *gin.Context) (int, error) {
-	// The delete keeps every attribute of the cookie it replaces, only expiring it. A browser refuses a
-	// Set-Cookie for a name carrying the __Host- prefix unless it is Secure, so bare options here would
-	// leave the cookie in place instead of removing it.
+	// a browser refuses a __Host- Set-Cookie which is not Secure with Path=/, so the expired cookie has to
+	// keep the attributes of the one it replaces
 	deleteOptions := p.sessionOptions
 	deleteOptions.MaxAge = -1
 

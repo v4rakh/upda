@@ -36,11 +36,9 @@ const (
 
 	corsOriginAll = "*"
 
-	// cookieHostPrefix is only accepted by a browser for a cookie which is Secure, has Path=/ and carries no
-	// Domain attribute, which is what stops another host under the same domain from planting one
+	// only accepted by a browser on a cookie which is Secure, has Path=/ and carries no Domain
 	cookieHostPrefix = "__Host-"
 
-	// the two SSL modes which consult a root certificate, every other mode ignores one
 	postgresSslModeVerifyCa   = "verify-ca"
 	postgresSslModeVerifyFull = "verify-full"
 )
@@ -84,8 +82,7 @@ type Server struct {
 	TlsKeyPath        string        `env:"SERVER_TLS_KEY_PATH"`
 	Timeout           time.Duration `env:"SERVER_TIMEOUT,default=10s"             validate:"gte=0"`
 	ReadHeaderTimeout time.Duration `env:"SERVER_READ_HEADER_TIMEOUT,default=30s" validate:"gte=0"`
-	// addresses or CIDR ranges whose forwarding headers are believed, empty meaning none of them
-	TrustedProxies []string `env:"SERVER_TRUSTED_PROXIES"`
+	TrustedProxies    []string      `env:"SERVER_TRUSTED_PROXIES"`
 }
 
 type Cors struct {
@@ -385,8 +382,6 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 	return &c, db
 }
 
-// validateServer rejects a trusted proxy list which cannot be parsed, here rather than once the database is
-// up, where the reason is no longer attributable to the setting which carries it.
 func validateServer(c *Server) error {
 	if _, err := auth.ParseTrustedProxies(c.TrustedProxies); err != nil {
 		return fmt.Errorf("SERVER_TRUSTED_PROXIES '%s' cannot be parsed: %w", strings.Join(c.TrustedProxies, ","), err)
@@ -395,9 +390,6 @@ func validateServer(c *Server) error {
 	return nil
 }
 
-// validateAuth rejects a session cookie configuration a browser would silently refuse. The cookie name
-// carries the __Host- prefix by default, which a browser only honours for a Secure, Path=/, Domain-less
-// cookie; in exchange no other host under the same registrable domain can set that cookie name.
 func validateAuth(c *Auth) error {
 	if !strings.HasPrefix(c.SessionCookieName, cookieHostPrefix) {
 		return nil
@@ -418,8 +410,6 @@ func validateAuth(c *Auth) error {
 	return nil
 }
 
-// validateCertificateFile rejects a root certificate path which would fail in the handshake rather than at
-// startup, where the reason is still attributable to the setting which carries it.
 func validateCertificateFile(env string, path string) error {
 	info, err := os.Stat(path)
 	if err != nil {
@@ -440,8 +430,6 @@ func validateCertificateFile(env string, path string) error {
 	return nil
 }
 
-// validateLock rejects a Redis TLS configuration which does not mean what it says. Redis has no in-protocol
-// upgrade, so a root certificate without TLS enabled is never consulted.
 func validateLock(c *Lock) error {
 	if c.RedisTlsRootCert == "" {
 		return nil
@@ -454,9 +442,6 @@ func validateLock(c *Lock) error {
 	return validateCertificateFile("LOCK_REDIS_TLS_ROOT_CERT", c.RedisTlsRootCert)
 }
 
-// validateDatabase rejects an SSL configuration which does not mean what it says. A root certificate is
-// only consulted in the two verify modes, and a path which cannot be read or carries no certificate would
-// otherwise surface as an opaque handshake failure on the first connection.
 func validateDatabase(c *Database) error {
 	if constant.ConfigDatabaseTypePostgres != c.Type {
 		return nil
@@ -478,8 +463,6 @@ func validateDatabase(c *Database) error {
 	return validateCertificateFile("DB_POSTGRES_SSL_ROOT_CERT", c.PostgresSslRootCert)
 }
 
-// quotePostgresDsnValue quotes a value for the keyword form, so that one holding a space cannot truncate the
-// string and one shaped like a keyword cannot set the parameters after it, since a later keyword wins.
 func quotePostgresDsnValue(value string) string {
 	escaped := strings.ReplaceAll(value, `\`, `\\`)
 	escaped = strings.ReplaceAll(escaped, `'`, `\'`)
@@ -487,12 +470,6 @@ func quotePostgresDsnValue(value string) string {
 	return `'` + escaped + `'`
 }
 
-// postgresDsn builds the connection string in the keyword form with every value quoted.
-//
-// A URL is the tidier shape but cannot be used: gorm.io/driver/postgres reads the time zone straight out of
-// the DSN with a regular expression and passes it to time.LoadLocation without decoding it, so a percent
-// encoded separator reaches Postgres verbatim and the connection fails. The time zone is therefore the one
-// value left literal, which is safe because validateDatabase rejects one LoadLocation cannot resolve.
 func postgresDsn(c *Database) string {
 	settings := []string{
 		"host=" + quotePostgresDsnValue(c.PostgresHost),
@@ -510,10 +487,6 @@ func postgresDsn(c *Database) string {
 	return strings.Join(append(settings, "TimeZone="+c.PostgresTimeZone), " ")
 }
 
-// validateCors rejects origin lists which do not mean what they appear to mean. gin-contrib/cors turns
-// any "*" entry into allow-all, matches a slash-delimited entry as an UNANCHORED regular expression, and
-// ignores a "*" inside an entry entirely unless AllowWildcard is set, which upda does not set. The empty
-// list and a missing scheme are rejected here as well, because gin-contrib/cors panics on both.
 func validateCors(c *Cors) error {
 	if len(c.AllowOrigins) == 0 {
 		return errors.New("CORS_ALLOW_ORIGINS has to list at least one origin")

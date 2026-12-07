@@ -12,8 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// newLoginEngine registers Login the way applyAuthProvider does, deliberately without a recovery
-// middleware so a panic in the bind fails the test instead of being turned into a status.
+// deliberately without a recovery middleware, so a panic in the bind fails the test
 func newLoginEngine() *gin.Engine {
 	gin.SetMode(gin.TestMode)
 
@@ -37,8 +36,7 @@ func newLoginEngine() *gin.Engine {
 	return r
 }
 
-// TestLoginBodyShapes pins the status for every body shape. A body of exactly "null" used to bind
-// successfully into a nil pointer and panic, which the recovery middleware turned into a 500.
+// a body of exactly "null" used to bind into a nil pointer and panic, which recovery turned into a 500
 func TestLoginBodyShapes(t *testing.T) {
 	tests := []struct {
 		name string
@@ -75,7 +73,6 @@ func TestLoginBodyShapes(t *testing.T) {
 	}
 }
 
-// TestLoginSetsSessionCookie makes sure the value-typed bind target still produces a session.
 func TestLoginSetsSessionCookie(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(`{"username":"alice","password":"secret"}`))
 	req.Header.Set("Content-Type", "application/json")
@@ -91,11 +88,8 @@ func TestLoginSetsSessionCookie(t *testing.T) {
 	}
 }
 
-// TestLoginRotatesSession covers session fixation: the store resolves the stored session by the request
-// cookie, so authenticating the session a request arrives with would promote one planted before login.
-// This asserts the drop-then-create sequence that forces a new identifier. The identifier change itself
-// belongs to the store - gormstore deletes the row and generates a fresh random id on the next save -
-// and is not observable through the cookie store used here, whose value is the encoded session data.
+// session fixation. Only the drop-then-create sequence is observable here: the new identifier is minted
+// by gormstore on the next save, while the cookie store used in this test carries the session data itself.
 func TestLoginRotatesSession(t *testing.T) {
 	r := newLoginEngine()
 
@@ -142,7 +136,7 @@ func TestLoginRotatesSession(t *testing.T) {
 	}
 }
 
-// TestLoginWithoutSessionCookieIssuesOne pins that the rotation adds no deletion header to a plain login.
+// the rotation must add no deletion header to a plain login
 func TestLoginWithoutSessionCookieIssuesOne(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(`{"username":"alice","password":"secret"}`))
 	req.Header.Set("Content-Type", "application/json")

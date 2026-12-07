@@ -54,8 +54,6 @@ func (r *fakeUpdateRepo) Paginate(_ int, _ int, _ string, _ string, _ string, _ 
 	return matched, nil
 }
 
-// newStateDefinitionService returns the service plus the id of the "approved" definition,
-// optionally with one update parked in that state.
 func newStateDefinitionService(inUse bool) (*UpdateStateDefinitionService, string) {
 	approved := &model.UpdateStateDefinition{ID: uuid.New(), Name: "approved", Label: "Approved"}
 	stateDefRepo := &fakeStateDefinitionRepo{definitions: []*model.UpdateStateDefinition{
@@ -71,8 +69,7 @@ func newStateDefinitionService(inUse bool) (*UpdateStateDefinitionService, strin
 	return NewUpdateStateDefinitionService(stateDefRepo, updateRepo), approved.ID.String()
 }
 
-// TestUpdateStateDefinitionRename covers the in-use check on rename. Updates store the state name as
-// plain text with no cascade, so a rename used to orphan them and both readers of that name fail open.
+// updates store the state name as plain text with no cascade, so a rename used to orphan them
 func TestUpdateStateDefinitionRename(t *testing.T) {
 	const (
 		color = "gray"

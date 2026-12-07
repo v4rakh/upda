@@ -58,7 +58,6 @@ func (s *CommentService) Delete(id string, author string) error {
 		return err
 	}
 
-	// a comment may only be removed by the author it is attributed to
 	if e.Author != author {
 		return service_error.ErrResourceAccessDenied
 	}
@@ -104,7 +103,6 @@ func (s *CommentService) UpdateContent(id string, author string, content string)
 		return nil, err
 	}
 
-	// a comment may only be edited by the author it is attributed to
 	if e.Author != author {
 		return nil, service_error.ErrResourceAccessDenied
 	}

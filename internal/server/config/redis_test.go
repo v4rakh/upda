@@ -10,15 +10,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// testRedisPassword holds the characters that break URL parsing, which is how the previous DSN based
-// construction ended up reporting the whole connection string - credentials included - in its error.
 const (
 	testRedisUsername = "redis-user"
 	testRedisPassword = "p@ss/word?with#specials"
 )
 
 func TestNewRedisClient(t *testing.T) {
-	// nothing listens on port 1, so the ping is refused immediately rather than waiting for a timeout
 	newLock := func() *Lock {
 		return &Lock{
 			RedisHost:     "127.0.0.1",
@@ -95,8 +92,7 @@ func TestRedisTlsConfig(t *testing.T) {
 	})
 }
 
-// TestTlsStaysOffUnlessEnabled pins that a plain connection is still the default, since Redis cannot
-// negotiate TLS within the protocol and enabling it would break every existing deployment.
+// Redis cannot negotiate TLS in the protocol, so enabling it by default would break every deployment
 func TestTlsStaysOffUnlessEnabled(t *testing.T) {
 	var lc Lock
 	require.NoError(t, envconfig.Process(t.Context(), &lc))
@@ -134,8 +130,6 @@ func TestValidateLock(t *testing.T) {
 	}
 }
 
-// TestRedisOptionsCarryTls pins that the TLS configuration reaches the client, and that nothing is negotiated
-// where it is off. The connection is plaintext by default, so this is the line which turns it on.
 func TestRedisOptionsCarryTls(t *testing.T) {
 	newLock := func(tlsEnabled bool) *Lock {
 		return &Lock{RedisHost: "redis.example.com", RedisPort: 6379, RedisTlsEnabled: tlsEnabled}

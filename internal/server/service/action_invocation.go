@@ -16,7 +16,6 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// errEnqueueIncomplete leaves the event claimable, so a transient failure costs a retry and not the action
 var errEnqueueIncomplete = errors.New("could not enqueue every matching action")
 
 type ActionInvocationService struct {
@@ -108,8 +107,8 @@ func (s *ActionInvocationService) EnqueueFromEvent(event *model.Event, actions [
 		}
 	}
 
-	// Leave the event claimable rather than marking it enqueued, so the next run retries the action which
-	// failed instead of dropping it. The unique event and action pair keeps that retry from sending twice.
+	// leave the event claimable so the next run retries the failed action, which the unique event and
+	// action pair keeps from sending twice
 	if enqueueFailed {
 		return service_error.NewServiceError(service_error.ErrCodeGeneral, errEnqueueIncomplete)
 	}

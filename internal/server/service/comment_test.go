@@ -39,7 +39,6 @@ func (r *fakeCommentRepo) Delete(id string) (int64, error) {
 	return 1, nil
 }
 
-// newCommentService returns the service plus the id of one comment authored by "alice".
 func newCommentService() (*CommentService, string, *fakeCommentRepo) {
 	comment := &model.Comment{ID: uuid.New(), Author: "alice", Content: "original", UpdateID: uuid.New().String()}
 	repo := &fakeCommentRepo{comments: map[string]*model.Comment{comment.ID.String(): comment}}
@@ -47,8 +46,7 @@ func newCommentService() (*CommentService, string, *fakeCommentRepo) {
 	return NewCommentService(repo, nil), comment.ID.String(), repo
 }
 
-// TestCommentOwnership covers the author check. Comment.Author is the only identity-bearing column in the
-// schema, and the service used to modify and delete by id alone, so any session user could edit anyone's comment.
+// the service used to modify and delete by id alone, so any session user could edit anyone's comment
 func TestCommentOwnership(t *testing.T) {
 	t.Run("another user cannot edit", func(t *testing.T) {
 		s, id, repo := newCommentService()

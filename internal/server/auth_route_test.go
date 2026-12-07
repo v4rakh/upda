@@ -14,8 +14,7 @@ import (
 
 const testLoginBody = `{"username":"alice","password":"secret"}`
 
-// testSessionOptions carries the attributes a deployed session cookie has, which a cookie named with the
-// __Host- prefix requires a browser to accept it
+// the attributes a browser requires on a __Host- cookie, so logout can be compared against them
 var testSessionOptions = sessions.Options{
 	Path:     "/",
 	MaxAge:   3600,
@@ -24,13 +23,12 @@ var testSessionOptions = sessions.Options{
 	SameSite: http.SameSiteStrictMode,
 }
 
-// newAuthTestEngine wires a real session provider through applyAuthProvider, the same call Start makes.
 func newAuthTestEngine() *gin.Engine {
 	return newAuthTestEngineWith(map[string]string{"alice": "secret"})
 }
 
-// newAuthTestEngineWith builds the same engine over a given credential set. The store keys are fixed, so a
-// cookie minted by one engine is readable by another, which is how a revoked credential can be exercised.
+// the store keys are fixed, so a cookie minted by one engine is readable by another, which is how a
+// revoked credential can be exercised
 func newAuthTestEngineWith(permitted map[string]string) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 
@@ -40,7 +38,6 @@ func newAuthTestEngineWith(permitted map[string]string) *gin.Engine {
 	public := r.Group("/api/v1")
 	protected := r.Group("/api/v1")
 
-	// the options mirror a deployed cookie, so that what logout sends can be compared against them
 	New().applyAuthProvider(auth.NewSessionProvider("upda", "/", testSessionOptions,
 		auth.NewStaticUserPasswordValidator(permitted),
 		cookie.NewStore([]byte("test-secret"))), public, protected)
@@ -48,8 +45,7 @@ func newAuthTestEngineWith(permitted map[string]string) *gin.Engine {
 	return r
 }
 
-// TestLoginRequiresJsonContentType covers the gate that keeps the login route out of reach of a
-// cross-site form, which can only send text/plain, multipart or urlencoded.
+// a cross-site form can only send text/plain, multipart or urlencoded, so the gate puts login out of reach
 func TestLoginRequiresJsonContentType(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -90,8 +86,7 @@ func TestLoginRequiresJsonContentType(t *testing.T) {
 	}
 }
 
-// TestLogoutIsPostOnly covers logout being a POST. As a GET it was reachable by plain navigation, so a
-// cross-site page could log an operator out wherever the session cookie is not SameSite=strict.
+// as a GET, logout was reachable by plain navigation from a cross-site page
 func TestLogoutIsPostOnly(t *testing.T) {
 	r := newAuthTestEngine()
 
@@ -119,9 +114,7 @@ func TestLogoutIsPostOnly(t *testing.T) {
 			t.Errorf("status = %d, want %d", w.Code, http.StatusNoContent)
 		}
 
-		// A browser drops a Set-Cookie for a name carrying the __Host- prefix unless it is Secure with
-		// Path=/, so the expired cookie has to keep the attributes of the one it replaces or the session
-		// cookie simply stays where it is.
+		// a browser drops a __Host- Set-Cookie which is not Secure with Path=/, leaving the session in place
 		out := w.Result().Cookies()
 		if len(out) != 1 {
 			t.Fatalf("logout cookies = %d, want 1", len(out))
@@ -147,8 +140,7 @@ func TestLogoutIsPostOnly(t *testing.T) {
 	})
 }
 
-// TestSessionDoesNotOutliveCredential covers a credential being removed from the configuration while a
-// session is live. The session used to stay valid until the cookie expired, up to AUTH_SESSION_COOKIE_MAX_AGE.
+// a session used to stay valid until the cookie expired, up to AUTH_SESSION_COOKIE_MAX_AGE
 func TestSessionDoesNotOutliveCredential(t *testing.T) {
 	login := httptest.NewRequest(http.MethodPost, "/api/v1/login", strings.NewReader(testLoginBody))
 	login.Header.Set("Content-Type", "application/json")

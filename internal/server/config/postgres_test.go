@@ -19,9 +19,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestPostgresDsnEscapesCredentials pins the escaping the URL form provides. The keyword list it replaced was
-// built with fmt.Sprintf, where a password holding a space or a quote malformed the connection string, and one
-// shaped like a keyword overrode the parameters written after it, because a later keyword wins.
+// the DSN was built with fmt.Sprintf, where a password holding a space malformed the connection string
+// and a keyword-shaped one overrode the parameters after it, because a later keyword wins
 func TestPostgresDsnEscapesCredentials(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -58,7 +57,6 @@ func TestPostgresDsnEscapesCredentials(t *testing.T) {
 	}
 }
 
-// writeCert writes a self-signed certificate to a file in a temporary directory and returns its path.
 func writeCert(t *testing.T) string {
 	t.Helper()
 
@@ -125,8 +123,7 @@ func TestValidateDatabase(t *testing.T) {
 	}
 }
 
-// TestPostgresDsnCarriesTheSslConfiguration pins that the configured mode and root certificate reach the
-// driver, so that an operator asking for a verified connection actually gets one.
+// an operator asking for a verified connection has to actually get one
 func TestPostgresDsnCarriesTheSslConfiguration(t *testing.T) {
 	certPath := writeCert(t)
 
@@ -155,9 +152,8 @@ func TestPostgresDsnCarriesTheSslConfiguration(t *testing.T) {
 	require.Nil(t, cfg.TLSConfig, "disable must not negotiate TLS")
 }
 
-// TestPostgresDsnKeepsTheTimeZoneLiteral guards the regression which broke every connection: gorm's Postgres
-// driver pulls the time zone out of the raw DSN with this very regular expression and hands what it finds to
-// time.LoadLocation, so a percent encoded or quoted value arrives at Postgres as written and is rejected.
+// gorm's driver pulls the time zone out of the raw DSN with this very regular expression and hands it to
+// time.LoadLocation, so a percent encoded or quoted value broke every connection
 func TestPostgresDsnKeepsTheTimeZoneLiteral(t *testing.T) {
 	driverMatcher := regexp.MustCompile("(time_zone|TimeZone|timezone)=(.*?)($|&| )")
 

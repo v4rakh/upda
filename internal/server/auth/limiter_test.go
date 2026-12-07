@@ -22,7 +22,6 @@ func TestLoginLimiterCountsOnlyFailures(t *testing.T) {
 	limiter := NewLoginLimiter(LoginLimits{MaxFailures: 2, Window: time.Minute, MaxClients: 10})
 	client := request("192.0.2.1:1000")
 
-	// a login which works never counts against the client, however often it happens
 	for range 10 {
 		require.True(t, limiter.Allow(client))
 	}
@@ -32,12 +31,9 @@ func TestLoginLimiterCountsOnlyFailures(t *testing.T) {
 	limiter.Failed(client)
 	require.False(t, limiter.Allow(client), "the client has spent its failures")
 
-	// another client is unaffected
-	require.True(t, limiter.Allow(request("192.0.2.2:1000")))
+	require.True(t, limiter.Allow(request("192.0.2.2:1000")), "another client is unaffected")
 }
 
-// TestLoginLimiterIsPerIpv6Network covers an attacker holding a whole IPv6 network, who would otherwise
-// have a fresh budget per address.
 func TestLoginLimiterIsPerIpv6Network(t *testing.T) {
 	limiter := NewLoginLimiter(LoginLimits{MaxFailures: 1, Window: time.Minute, MaxClients: 10})
 

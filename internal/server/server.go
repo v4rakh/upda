@@ -55,8 +55,6 @@ func (s *Server) Start(ctx context.Context) {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	// a forwarding header is only believed from an address named here, both by gin's ClientIP and by the
-	// login limiter, which tells clients apart by the address the request really comes from
 	trustedProxies, err := auth.ParseTrustedProxies(cfg.Server.TrustedProxies)
 	if err != nil {
 		log.Fatal().Err(err).Msg("Cannot parse SERVER_TRUSTED_PROXIES")
@@ -230,7 +228,6 @@ func (s *Server) Start(ctx context.Context) {
 		authProvider = auth.NewSessionProvider(cfg.Auth.SessionCookieName, cfg.Auth.SessionCookiePath, sessionOptions, auth.NewStaticUserPasswordValidator(validCredentials), sessionStore)
 	}
 
-	// the login route answers to a static credential, so a client only gets so many of them wrong
 	var loginMiddleware []gin.HandlerFunc
 	if cfg.Auth.LoginLimitEnabled {
 		limits := auth.LoginLimits{
@@ -403,8 +400,7 @@ func (s *Server) stopServer(ctx context.Context, h *http.Server) {
 func (s *Server) newEngine(trustedProxies []string, middleware ...gin.HandlerFunc) *gin.Engine {
 	r := gin.New()
 
-	// gin trusts every proxy by default, which makes a forwarding header enough to pose as any client.
-	// Nothing is trusted unless the operator names it, so ClientIP falls back to the peer address.
+	// gin trusts every proxy by default, which makes a forwarding header enough to pose as any client
 	if err := r.SetTrustedProxies(trustedProxies); err != nil {
 		log.Fatal().Err(err).Msg("Could not apply SERVER_TRUSTED_PROXIES")
 	}
@@ -451,8 +447,7 @@ func (s *Server) applyAuthProvider(p auth.Provider, public *gin.RouterGroup, pro
 			c.Status(loginHttpStatus)
 		}
 
-		// the throttle comes first, so a flood is refused before a body is read, and the route mints a
-		// credential, so it carries the same content-type gate as every other body-consuming route
+		// the limiter comes first, so a flood is refused before a body is read
 		handlers := make([]gin.HandlerFunc, 0, len(loginMiddleware)+2)
 		handlers = append(handlers, loginMiddleware...)
 		handlers = append(handlers, middlewareEnforceJsonContentType(), loginHandler)
