@@ -251,6 +251,7 @@ func (e *Comment) BeforeCreate(tx *gorm.DB) (err error) {
 // Comment entity holding information for comments
 type Comment struct {
 	ID        uuid.UUID `gorm:"type:uuid;primary_key;unique;not null"`
+	AuthorID  string    `gorm:"not null"`
 	Author    string    `gorm:"not null"`
 	Content   string    `gorm:"not null"`
 	CreatedAt time.Time `gorm:"time;autoCreateTime;not null"`

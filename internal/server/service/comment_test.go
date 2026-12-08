@@ -40,7 +40,7 @@ func (r *fakeCommentRepo) Delete(id string) (int64, error) {
 }
 
 func newCommentService() (*CommentService, string, *fakeCommentRepo) {
-	comment := &model.Comment{ID: uuid.New(), Author: "alice", Content: "original", UpdateID: uuid.New().String()}
+	comment := &model.Comment{ID: uuid.New(), AuthorID: "alice-sub", Author: "alice", Content: "original", UpdateID: uuid.New().String()}
 	repo := &fakeCommentRepo{comments: map[string]*model.Comment{comment.ID.String(): comment}}
 
 	return NewCommentService(repo, nil), comment.ID.String(), repo
@@ -51,7 +51,7 @@ func TestCommentOwnership(t *testing.T) {
 	t.Run("another user cannot edit", func(t *testing.T) {
 		s, id, repo := newCommentService()
 
-		_, err := s.UpdateContent(id, "bob", "rewritten")
+		_, err := s.UpdateContent(id, "bob-sub", "rewritten")
 
 		if !errors.Is(err, service_error.ErrResourceAccessDenied) {
 			t.Errorf("err = %v, want %v", err, service_error.ErrResourceAccessDenied)
@@ -64,7 +64,7 @@ func TestCommentOwnership(t *testing.T) {
 	t.Run("another user cannot delete", func(t *testing.T) {
 		s, id, repo := newCommentService()
 
-		err := s.Delete(id, "bob")
+		err := s.Delete(id, "bob-sub", false)
 
 		if !errors.Is(err, service_error.ErrResourceAccessDenied) {
 			t.Errorf("err = %v, want %v", err, service_error.ErrResourceAccessDenied)
@@ -77,7 +77,7 @@ func TestCommentOwnership(t *testing.T) {
 	t.Run("the author can edit", func(t *testing.T) {
 		s, id, _ := newCommentService()
 
-		e, err := s.UpdateContent(id, "alice", "rewritten")
+		e, err := s.UpdateContent(id, "alice-sub", "rewritten")
 
 		if err != nil {
 			t.Fatalf("UpdateContent() error = %v, want nil", err)
@@ -90,7 +90,7 @@ func TestCommentOwnership(t *testing.T) {
 	t.Run("the author can delete", func(t *testing.T) {
 		s, id, repo := newCommentService()
 
-		if err := s.Delete(id, "alice"); err != nil {
+		if err := s.Delete(id, "alice-sub", false); err != nil {
 			t.Fatalf("Delete() error = %v, want nil", err)
 		}
 		if len(repo.comments) != 0 {
@@ -98,10 +98,33 @@ func TestCommentOwnership(t *testing.T) {
 		}
 	})
 
+	t.Run("an admin can delete but not edit", func(t *testing.T) {
+		s, id, repo := newCommentService()
+
+		if _, err := s.UpdateContent(id, "admin-sub", "rewritten"); !errors.Is(err, service_error.ErrResourceAccessDenied) {
+			t.Errorf("err = %v, want %v", err, service_error.ErrResourceAccessDenied)
+		}
+		if err := s.Delete(id, "admin-sub", true); err != nil {
+			t.Fatalf("Delete() error = %v, want nil", err)
+		}
+		if len(repo.comments) != 0 {
+			t.Error("comment was kept, want it deleted")
+		}
+	})
+
+	// a display name can be taken over by another account at the identity provider
+	t.Run("the same display name is not the author", func(t *testing.T) {
+		s, id, _ := newCommentService()
+
+		if _, err := s.UpdateContent(id, "alice", "rewritten"); !errors.Is(err, service_error.ErrResourceAccessDenied) {
+			t.Errorf("err = %v, want %v", err, service_error.ErrResourceAccessDenied)
+		}
+	})
+
 	t.Run("a blank author is rejected", func(t *testing.T) {
 		s, id, _ := newCommentService()
 
-		if err := s.Delete(id, ""); !errors.Is(err, service_error.ErrValidationNotBlank) {
+		if err := s.Delete(id, "", true); !errors.Is(err, service_error.ErrValidationNotBlank) {
 			t.Errorf("err = %v, want %v", err, service_error.ErrValidationNotBlank)
 		}
 		if _, err := s.UpdateContent(id, "", "rewritten"); !errors.Is(err, service_error.ErrValidationNotBlank) {

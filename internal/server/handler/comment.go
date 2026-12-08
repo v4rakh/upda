@@ -5,6 +5,7 @@ import (
 
 	"git.myservermanager.com/varakh/upda/api"
 	"git.myservermanager.com/varakh/upda/internal/server/auth"
+	"git.myservermanager.com/varakh/upda/internal/server/constant"
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/service"
 	"github.com/gin-gonic/gin"
@@ -52,6 +53,7 @@ func (h *CommentHandler) GetAllByUpdateId(c *gin.Context) {
 	for _, e := range comments {
 		data = append(data, &api.CommentResponse{
 			ID:        e.ID.String(),
+			AuthorID:  e.AuthorID,
 			Author:    e.Author,
 			Content:   e.Content,
 			UpdateID:  e.UpdateID,
@@ -95,12 +97,12 @@ func (h *CommentHandler) Create(c *gin.Context) {
 	routeContext := c.MustGet(auth.RouteContext).(*auth.Profile)
 
 	var e *model.Comment
-	if e, err = h.commentService.Create(routeContext.PreferredUsername, req.Content, update); err != nil {
+	if e, err = h.commentService.Create(routeContext.Subject, routeContext.PreferredUsername, req.Content, update); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
 
-	c.JSON(http.StatusOK, api.NewCommentSingleResponse(e.ID.String(), e.Author, e.Content, e.UpdateID, e.CreatedAt, e.UpdatedAt))
+	c.JSON(http.StatusOK, api.NewCommentSingleResponse(e.ID.String(), e.AuthorID, e.Author, e.Content, e.UpdateID, e.CreatedAt, e.UpdatedAt))
 }
 
 func (h *CommentHandler) UpdateContent(c *gin.Context) {
@@ -122,12 +124,12 @@ func (h *CommentHandler) UpdateContent(c *gin.Context) {
 	}
 	routeContext := c.MustGet(auth.RouteContext).(*auth.Profile)
 
-	if e, err = h.commentService.UpdateContent(pathParams.ID, routeContext.PreferredUsername, req.Content); err != nil {
+	if e, err = h.commentService.UpdateContent(pathParams.ID, routeContext.Subject, req.Content); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
 
-	c.JSON(http.StatusOK, api.NewCommentSingleResponse(e.ID.String(), e.Author, e.Content, e.UpdateID, e.CreatedAt, e.UpdatedAt))
+	c.JSON(http.StatusOK, api.NewCommentSingleResponse(e.ID.String(), e.AuthorID, e.Author, e.Content, e.UpdateID, e.CreatedAt, e.UpdatedAt))
 }
 
 func (h *CommentHandler) Delete(c *gin.Context) {
@@ -141,7 +143,7 @@ func (h *CommentHandler) Delete(c *gin.Context) {
 
 	routeContext := c.MustGet(auth.RouteContext).(*auth.Profile)
 
-	if err = h.commentService.Delete(pathParams.ID, routeContext.PreferredUsername); err != nil {
+	if err = h.commentService.Delete(pathParams.ID, routeContext.Subject, routeContext.HasRole(constant.RoleAdmin)); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}

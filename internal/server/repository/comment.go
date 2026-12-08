@@ -10,7 +10,7 @@ type CommentRepository interface {
 	FindById(id string) (*model.Comment, error)
 	FindAllByUpdateId(updateId string, page int, pageSize int) ([]*model.Comment, error)
 	CountByUpdateId(updateId string) (int64, error)
-	Create(author string, content string, updateId string) (*model.Comment, error)
+	Create(authorId string, author string, content string, updateId string) (*model.Comment, error)
 	UpdateContent(id string, content string) (*model.Comment, error)
 	Delete(id string) (int64, error)
 }
@@ -42,12 +42,13 @@ func (r *CommentDbRepo) FindById(id string) (*model.Comment, error) {
 	return &e, nil
 }
 
-func (r *CommentDbRepo) Create(author string, content string, updateId string) (*model.Comment, error) {
-	if author == "" || content == "" || updateId == "" {
+func (r *CommentDbRepo) Create(authorId string, author string, content string, updateId string) (*model.Comment, error) {
+	if authorId == "" || author == "" || content == "" || updateId == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
 	e := &model.Comment{
+		AuthorID: authorId,
 		Author:   author,
 		Content:  content,
 		UpdateID: updateId,

@@ -684,6 +684,7 @@ func NewFilterPresetPageResponse(content []*FilterPresetResponse) *FilterPresetP
 
 type CommentResponse struct {
 	ID        string    `json:"id"`
+	AuthorID  string    `json:"authorId"`
 	Author    string    `json:"author"`
 	Content   string    `json:"content"`
 	UpdateID  string    `json:"updateId"`
@@ -695,9 +696,10 @@ type CommentSingleResponse struct {
 	Data CommentResponse `json:"data"`
 }
 
-func NewCommentSingleResponse(id string, author string, content string, updateId string, createdAt time.Time, updatedAt time.Time) *CommentSingleResponse {
+func NewCommentSingleResponse(id string, authorId string, author string, content string, updateId string, createdAt time.Time, updatedAt time.Time) *CommentSingleResponse {
 	e := new(CommentSingleResponse)
 	e.Data.ID = id
+	e.Data.AuthorID = authorId
 	e.Data.Author = author
 	e.Data.Content = content
 	e.Data.UpdateID = updateId

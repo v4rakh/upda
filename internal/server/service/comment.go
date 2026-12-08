@@ -48,8 +48,9 @@ func (s *CommentService) GetById(id string) (*model.Comment, error) {
 	return e, nil
 }
 
-func (s *CommentService) Delete(id string, author string) error {
-	if id == "" || author == "" {
+// Delete removes a comment of authorId, or any comment when isAdmin
+func (s *CommentService) Delete(id string, authorId string, isAdmin bool) error {
+	if id == "" || authorId == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
@@ -58,7 +59,7 @@ func (s *CommentService) Delete(id string, author string) error {
 		return err
 	}
 
-	if e.Author != author {
+	if e.AuthorID != authorId && !isAdmin {
 		return service_error.ErrResourceAccessDenied
 	}
 
@@ -71,8 +72,8 @@ func (s *CommentService) Delete(id string, author string) error {
 	return nil
 }
 
-func (s *CommentService) Create(author string, content string, update *model.Update) (*model.Comment, error) {
-	if author == "" || content == "" {
+func (s *CommentService) Create(authorId string, author string, content string, update *model.Update) (*model.Comment, error) {
+	if authorId == "" || author == "" || content == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 	if update == nil {
@@ -81,7 +82,7 @@ func (s *CommentService) Create(author string, content string, update *model.Upd
 
 	var err error
 	var e *model.Comment
-	if e, err = s.repo.Create(author, content, update.ID.String()); err != nil {
+	if e, err = s.repo.Create(authorId, author, content, update.ID.String()); err != nil {
 		return nil, err
 	}
 
@@ -91,8 +92,8 @@ func (s *CommentService) Create(author string, content string, update *model.Upd
 	return e, nil
 }
 
-func (s *CommentService) UpdateContent(id string, author string, content string) (*model.Comment, error) {
-	if id == "" || author == "" || content == "" {
+func (s *CommentService) UpdateContent(id string, authorId string, content string) (*model.Comment, error) {
+	if id == "" || authorId == "" || content == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
@@ -103,7 +104,7 @@ func (s *CommentService) UpdateContent(id string, author string, content string)
 		return nil, err
 	}
 
-	if e.Author != author {
+	if e.AuthorID != authorId {
 		return nil, service_error.ErrResourceAccessDenied
 	}
 
