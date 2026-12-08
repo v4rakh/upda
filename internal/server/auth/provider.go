@@ -2,7 +2,9 @@ package auth
 
 import (
 	"errors"
+	"slices"
 
+	"git.myservermanager.com/varakh/upda/internal/server/constant"
 	"github.com/gin-gonic/gin"
 )
 
@@ -59,5 +61,22 @@ type ProviderConfig struct {
 }
 
 type Profile struct {
-	PreferredUsername string `json:"preferredUsername"`
+	// Subject identifies the user stably, while PreferredUsername is for display and may change
+	Subject           string          `json:"subject"`
+	PreferredUsername string          `json:"preferredUsername"`
+	Roles             []constant.Role `json:"roles"`
+}
+
+func (p *Profile) HasRole(role constant.Role) bool {
+	return slices.Contains(p.Roles, role)
+}
+
+// RolesUpTo returns role together with every role it includes
+func RolesUpTo(role constant.Role) []constant.Role {
+	values := constant.RoleValues()
+	i := slices.Index(values, role)
+	if i < 0 {
+		return []constant.Role{}
+	}
+	return values[:i+1]
 }

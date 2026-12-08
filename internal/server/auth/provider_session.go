@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"git.myservermanager.com/varakh/upda/internal/server/constant"
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-contrib/sessions/cookie"
 	"github.com/gin-gonic/gin"
@@ -134,25 +135,24 @@ func (p *SessionProvider) Logout(c *gin.Context) (int, error) {
 }
 
 func (p *SessionProvider) Profile(c *gin.Context) (*Profile, int, error) {
-	session := sessions.Default(c)
-	sessionPreferredUsername := session.Get(sessionKeyPreferredUsername)
-
-	if sessionPreferredUsername == nil {
-		return nil, http.StatusInternalServerError, errProfileEmpty
+	profile, err := p.RouteContext(c)
+	if err != nil {
+		return nil, http.StatusInternalServerError, err
 	}
 
-	return &Profile{PreferredUsername: sessionPreferredUsername.(string)}, http.StatusOK, nil
+	return profile, http.StatusOK, nil
 }
 
+// RouteContext grants every role, because roles can only be assigned by an identity provider
 func (p *SessionProvider) RouteContext(c *gin.Context) (*Profile, error) {
 	session := sessions.Default(c)
-	sessionPreferredUsername := session.Get(sessionKeyPreferredUsername)
+	username, ok := session.Get(sessionKeyPreferredUsername).(string)
 
-	if sessionPreferredUsername == nil {
+	if !ok || username == "" {
 		return nil, errProfileEmpty
 	}
 
-	return &Profile{PreferredUsername: sessionPreferredUsername.(string)}, nil
+	return &Profile{Subject: username, PreferredUsername: username, Roles: RolesUpTo(constant.RoleAdmin)}, nil
 }
 
 func (p *SessionProvider) sessionMiddleware() gin.HandlerFunc {

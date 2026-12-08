@@ -14,6 +14,8 @@ import (
 	"git.myservermanager.com/varakh/upda/internal/meta"
 	"git.myservermanager.com/varakh/upda/internal/server/auth"
 	"git.myservermanager.com/varakh/upda/internal/server/config"
+	"git.myservermanager.com/varakh/upda/internal/server/constant"
+	"git.myservermanager.com/varakh/upda/internal/server/handler"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
 	"github.com/gin-contrib/cors"
 	ginstatic "github.com/gin-contrib/static"
@@ -183,6 +185,20 @@ func middlewareGlobalNotFound() gin.HandlerFunc {
 func middlewareGlobalMethodNotAllowed() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusMethodNotAllowed, api.NewErrorResponseWithStatusAndMessage(service_error.ErrCodeMethodNotAllowed.String(), "method not allowed"))
+	}
+}
+
+// middlewareRequireRole fails closed, so a request without a resolved profile is denied as well
+func middlewareRequireRole(role constant.Role) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		value, _ := c.Get(auth.RouteContext)
+		profile, ok := value.(*auth.Profile)
+		if !ok || profile == nil || !profile.HasRole(role) {
+			c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
+			_ = c.AbortWithError(handler.ToHttpStatus(service_error.ErrResourceAccessDenied), service_error.ErrResourceAccessDenied)
+			return
+		}
+		c.Next()
 	}
 }
 

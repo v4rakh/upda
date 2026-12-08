@@ -38,6 +38,10 @@ type ActionInvocationState string
 // ENUM(update)
 type FilterPresetType string
 
+// Role is ordered from least to most privileged, and each role includes the ones before it
+// ENUM(viewer, operator, admin)
+type Role string
+
 // FromVariadicToStr converts variadic notation to string array if type is of string
 func FromVariadicToStr[T ~string](s ...T) []string {
 	arr := make([]string, 0, len(s))
