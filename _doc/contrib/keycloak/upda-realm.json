@@ -1,0 +1,78 @@
+{
+  "realm": "upda",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "upda",
+      "name": "upda",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": ["http://localhost:3001/*"],
+      "webOrigins": ["http://localhost:3001"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3001/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "upda audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "upda",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "client": {
+      "upda": [{ "name": "upda-viewer" }, { "name": "upda-operator" }, { "name": "upda-admin" }]
+    }
+  },
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@example.com",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Admin",
+      "credentials": [{ "type": "password", "value": "alice", "temporary": false }],
+      "clientRoles": { "upda": ["upda-admin"] }
+    },
+    {
+      "username": "oscar",
+      "enabled": true,
+      "email": "oscar@example.com",
+      "emailVerified": true,
+      "firstName": "Oscar",
+      "lastName": "Operator",
+      "credentials": [{ "type": "password", "value": "oscar", "temporary": false }],
+      "clientRoles": { "upda": ["upda-operator"] }
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "email": "bob@example.com",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Viewer",
+      "credentials": [{ "type": "password", "value": "bob", "temporary": false }],
+      "clientRoles": { "upda": ["upda-viewer"] }
+    },
+    {
+      "username": "carol",
+      "enabled": true,
+      "email": "carol@example.com",
+      "emailVerified": true,
+      "firstName": "Carol",
+      "lastName": "Nobody",
+      "credentials": [{ "type": "password", "value": "carol", "temporary": false }]
+    }
+  ]
+}
