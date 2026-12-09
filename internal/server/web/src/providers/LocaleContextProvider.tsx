@@ -22,7 +22,9 @@ const LocaleContext = createContext<LocaleProviderContextType | undefined>(undef
 
 const LocaleContextProvider: FC<LocaleProviderProviderProps> = ({ children }): ReactNode => {
 	const { i18n, t } = useTranslation();
-	const [antLocale, setAntLocale] = useState<Locale>();
+	// antd wraps its children in an extra provider once a locale is set, so starting without one would remount the whole
+	// app as soon as it is, and with it processing a sign-in callback a second time
+	const [antLocale, setAntLocale] = useState<Locale>(en_US);
 	const [language, setLanguage] = useState<string>(Languages.DEFAULT);
 	const [locale, setLocale] = useState<string>(Locales.DEFAULT);
 
