@@ -9,6 +9,7 @@ import (
 	"fmt"
 	golog "log"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -134,6 +135,21 @@ type WebinterfaceCacheControl struct {
 // and WEB_INTERFACE_SH_CSP_VALUE is not overridden. Suitable for a single-origin Vite/React SPA.
 const defaultCspValue = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; frame-ancestors 'none'; frame-src 'self'"
 
+// defaultCsp lets the web interface reach the identity provider, which it talks to directly with AUTH_TYPE=oidc:
+// discovery and token requests need connect-src, silent renew without a refresh token an iframe
+func defaultCsp(c *Auth) string {
+	issuer, err := url.Parse(c.OidcIssuerUrl)
+	if c.Type != constant.ConfigAuthTypeOidc || err != nil || issuer.Host == "" {
+		return defaultCspValue
+	}
+
+	origin := issuer.Scheme + "://" + issuer.Host
+	return strings.NewReplacer(
+		"connect-src 'self'", "connect-src 'self' "+origin,
+		"frame-src 'self'", "frame-src 'self' "+origin,
+	).Replace(defaultCspValue)
+}
+
 type WebinterfaceSecurityHeaders struct {
 	CspEnabled            bool          `env:"WEB_INTERFACE_SH_CSP_ENABLED,default=false"`
 	CspValue              string        `env:"WEB_INTERFACE_SH_CSP_VALUE"`
@@ -144,12 +160,12 @@ type WebinterfaceSecurityHeaders struct {
 }
 
 type Auth struct {
-	Type                   constant.ConfigAuthType            `env:"AUTH_TYPE,default=session"                            validate:"required,oneof=session"`
-	SessionSecret          string                             `env:"AUTH_SESSION_SECRET,required"                         validate:"required_if=Type session"`
+	Type                   constant.ConfigAuthType            `env:"AUTH_TYPE,default=session"                            validate:"required,oneof=session oidc"`
+	SessionSecret          string                             `env:"AUTH_SESSION_SECRET"                                  validate:"required_if=Type session"`
 	SessionProvider        constant.ConfigAuthSessionProvider `env:"AUTH_SESSION_PROVIDER,default=single"                 validate:"required_if=Type session,oneof=single credentials"`
-	SessionUser            string                             `env:"AUTH_SESSION_USER"                                    validate:"required_if=SessionProvider single"`
-	SessionPassword        string                             `env:"AUTH_SESSION_PASSWORD"                                validate:"required_if=SessionProvider single"`
-	SessionCredentials     map[string]string                  `env:"AUTH_SESSION_CREDENTIALS,separator=|,delimiter=;"     validate:"required_if=SessionProvider credentials,dive,keys,required,endkeys,required"`
+	SessionUser            string                             `env:"AUTH_SESSION_USER"                                    validate:"required_if=Type session SessionProvider single"`
+	SessionPassword        string                             `env:"AUTH_SESSION_PASSWORD"                                validate:"required_if=Type session SessionProvider single"`
+	SessionCredentials     map[string]string                  `env:"AUTH_SESSION_CREDENTIALS,separator=|,delimiter=;"     validate:"required_if=Type session SessionProvider credentials,dive,keys,required,endkeys,required"`
 	SessionCleanupEnabled  bool                               `env:"AUTH_SESSION_CLEANUP_ENABLED,default=true"`
 	LoginLimitEnabled      bool                               `env:"AUTH_LOGIN_LIMIT_ENABLED,default=true"`
 	LoginMaxFailures       int                                `env:"AUTH_LOGIN_MAX_FAILURES,default=5"                    validate:"required_if=LoginLimitEnabled true,gte=1"`
@@ -169,6 +185,19 @@ type Auth struct {
 	// force mode when browser stores (recommended is strict)
 	SessionCookieSameSite     constant.ConfigAuthSessionSameSite `env:"AUTH_SESSION_COOKIE_SAME_SITE,default=strict" validate:"required_if=Type session,oneof=lax strict"`
 	SessionCookieSameSiteMode http.SameSite
+
+	OidcIssuerUrl string `env:"AUTH_OIDC_ISSUER_URL" validate:"required_if=Type oidc,omitempty,url"`
+	// the web interface signs in with it as a public client
+	OidcClientId string `env:"AUTH_OIDC_CLIENT_ID" validate:"required_if=Type oidc"`
+	// expected in the aud claim of access tokens, falls back to AUTH_OIDC_CLIENT_ID
+	OidcAudience      string `env:"AUTH_OIDC_AUDIENCE"`
+	OidcScopes        string `env:"AUTH_OIDC_SCOPES,default=openid profile email"       validate:"required_if=Type oidc"`
+	OidcUsernameClaim string `env:"AUTH_OIDC_USERNAME_CLAIM,default=preferred_username" validate:"required_if=Type oidc"`
+	// a dotted path is followed into nested claims, e.g. resource_access.upda.roles
+	OidcRolesClaim   string `env:"AUTH_OIDC_ROLES_CLAIM,default=groups"          validate:"required_if=Type oidc"`
+	OidcRoleViewer   string `env:"AUTH_OIDC_ROLE_VIEWER,default=upda-viewer"     validate:"required_if=Type oidc"`
+	OidcRoleOperator string `env:"AUTH_OIDC_ROLE_OPERATOR,default=upda-operator" validate:"required_if=Type oidc"`
+	OidcRoleAdmin    string `env:"AUTH_OIDC_ROLE_ADMIN,default=upda-admin"       validate:"required_if=Type oidc"`
 }
 
 type Task struct {
@@ -361,7 +390,7 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 	c.Auth.SessionCookieSameSiteMode = convertSessionCookieSameSite(c.Auth.SessionCookieSameSite)
 
 	if c.WebinterfaceSecurityHeaders.CspValue == "" {
-		c.WebinterfaceSecurityHeaders.CspValue = defaultCspValue
+		c.WebinterfaceSecurityHeaders.CspValue = defaultCsp(c.Auth)
 	}
 
 	log.Info().Msgf("Configuration: App %+v", c.App)

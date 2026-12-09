@@ -5,6 +5,7 @@ import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 
 const navigate = vi.fn();
+const profile = vi.hoisted(() => ({ preferredUsername: 'tester', roles: ['viewer', 'operator', 'admin'] }));
 
 vi.mock('react-router', () => ({
 	useNavigate: () => navigate
@@ -14,7 +15,7 @@ vi.mock('../auth/AuthContext', () => ({
 	useAuth: () => ({
 		isAuthenticated: true,
 		logout: vi.fn(),
-		profile: { preferredUsername: 'tester' }
+		profile
 	})
 }));
 
@@ -66,6 +67,7 @@ afterEach(() => {
 	container.remove();
 	document.body.innerHTML = '';
 	navigate.mockReset();
+	profile.roles = ['viewer', 'operator', 'admin'];
 });
 
 describe('PrimaryMenu on a phone', () => {
@@ -126,5 +128,39 @@ describe('PrimaryMenu on a desktop', () => {
 		expect(bar?.textContent).toContain('group_configuration');
 		// the children live in a popup, not in the bar
 		expect(bar?.textContent).not.toContain('secrets');
+	});
+});
+
+describe('PrimaryMenu per role', () => {
+	const entries = (): string => {
+		click(container.querySelector('[aria-label="menu_open"]'));
+		return document.querySelector('.ant-drawer-body')?.textContent ?? '';
+	};
+
+	it('shows a viewer updates and events but no automation', () => {
+		profile.roles = ['viewer'];
+		render(375);
+
+		const text = entries();
+		expect(text).toContain('updates');
+		expect(text).toContain('events');
+		expect(text).not.toContain('group_configuration');
+		expect(text).not.toContain('action_invocations');
+	});
+
+	it('shows an operator the same as a viewer', () => {
+		profile.roles = ['viewer', 'operator'];
+		render(375);
+
+		expect(entries()).not.toContain('group_configuration');
+	});
+
+	it('leaves a user without a role only the logout', () => {
+		profile.roles = [];
+		render(375);
+
+		const text = entries();
+		expect(text).toContain('tester');
+		expect(text).not.toContain('updates');
 	});
 });

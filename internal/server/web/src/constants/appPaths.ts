@@ -1,6 +1,7 @@
 enum AppPaths {
 	HOME = '',
 	LOGIN = 'login',
+	SESSION_EXPIRED = 'session-expired',
 	UPDATES = 'updates',
 	WEBHOOKS = 'webhooks',
 	SECRETS = 'secrets',

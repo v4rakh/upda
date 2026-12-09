@@ -39,9 +39,15 @@ hand. There is no DI framework; adding a dependency means threading it through t
 
 Authentication is an `auth.Provider` (`internal/server/auth`) applied by `Server.applyAuthProvider`.
 That function installs the provider's group middleware, the `IsAuthenticated` gate on the protected
-group, and registers login, logout and profile routes based on the flags in `Provider.Config()`. Only
-the session provider exists today. A new mechanism means implementing `auth.Provider` and extending
-`constant.ConfigAuthType`, not adding middleware at the call sites.
+group, and registers login, logout and profile routes based on the flags in `Provider.Config()`. Two
+providers exist: session (static credentials, cookie) and oidc (stateless bearer JWT, the SPA runs the
+login flow itself, so it has no login or logout route). A new mechanism means implementing `auth.Provider`
+and extending `constant.ConfigAuthType`, not adding middleware at the call sites.
+
+Authorization is role based. `auth.Profile.Roles` holds `constant.Role` values up to the highest one the
+user has (`auth.RolesUpTo`), and `server.go` registers every protected route on a `viewer`, `operator` or
+`admin` group guarded by `middlewareRequireRole`. The session provider grants all roles. A new route has to
+pick a group, and the web interface hides the same things through `useHasRole`.
 
 Handlers never write error responses. They call `c.AbortWithError(handler.ToHttpStatus(err), err)` and
 `middlewareErrorTransformer` renders the JSON envelope. Error identity lives in

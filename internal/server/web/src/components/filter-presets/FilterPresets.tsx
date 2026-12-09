@@ -1,5 +1,7 @@
 import FilterResetButton from './FilterResetButton';
 import { useDeleteFilterPresetMutation, useGetFilterPresetsByTypeQuery } from '../../api/filterPresetsApi';
+import { useHasRole } from '../../auth/useHasRole';
+import { Role } from '../../types';
 import { FilterPresetResponse, FilterPresetType } from '../../types/filterPreset';
 import { useNotification } from '../../use/useNotification';
 import { CloseOutlined } from '@ant-design/icons';
@@ -29,6 +31,7 @@ const FilterPresets = ({ type, showFilterReset, filtersActive }: FilterPresetsPr
 		isFetching: isGetFetching
 	} = useGetFilterPresetsByTypeQuery(type);
 
+	const isOperator = useHasRole()(Role.OPERATOR);
 	const [callDelete, { isError: isDeleteError, error: deleteError }] = useDeleteFilterPresetMutation();
 
 	useEffect(() => {
@@ -108,7 +111,7 @@ const FilterPresets = ({ type, showFilterReset, filtersActive }: FilterPresetsPr
 						return (
 							<Tag
 								key={preset.id}
-								closable
+								closable={isOperator}
 								variant="filled"
 								color={preset.color}
 								onClick={() => onClick(preset)}

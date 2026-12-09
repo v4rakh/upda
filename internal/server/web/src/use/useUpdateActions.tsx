@@ -2,8 +2,9 @@ import { useNotification } from './useNotification';
 import { useDeleteUpdateMutation, useModifyUpdateStateMutation } from '../api/updatesApi';
 import { useGetUpdateStateDefinitionsQuery } from '../api/updateStateDefinitionsApi';
 import { useGetUpdateStateTransitionsQuery } from '../api/updateStateTransitionsApi';
+import { useHasRole } from '../auth/useHasRole';
 import AppPaths from '../constants/appPaths';
-import { UpdateResponse, UpdateStateDefinition } from '../types';
+import { Role, UpdateResponse, UpdateStateDefinition } from '../types';
 import { renderIcon } from '../utils/iconHelper';
 import { getPageFullPath } from '../utils/urlHelper';
 import { DeleteOutlined, InfoCircleOutlined, SwapOutlined } from '@ant-design/icons';
@@ -21,6 +22,7 @@ const useUpdateActions = (entity: UpdateResponse): UseUpdateActions => {
 	const [t] = useTranslation('update');
 	const { apiError } = useNotification();
 	const navigate = useNavigate();
+	const isOperator = useHasRole()(Role.OPERATOR);
 
 	const { data: statesData } = useGetUpdateStateDefinitionsQuery();
 	const { data: transitionsData } = useGetUpdateStateTransitionsQuery();
@@ -132,11 +134,12 @@ const useUpdateActions = (entity: UpdateResponse): UseUpdateActions => {
 			</Tooltip>
 		);
 
-		return [...transitionButtons, delAction, detailsAction];
+		return isOperator ? [...transitionButtons, delAction, detailsAction] : [detailsAction];
 	}, [
 		allowedTransitions,
 		deleteUpdate,
 		entity.id,
+		isOperator,
 		isDeleteLoading,
 		isModifyLoading,
 		modifyUpdateState,

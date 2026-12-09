@@ -203,6 +203,11 @@
   "auth": {
     "loading": "Loading..."
   },
+  "auth_provider_oidc": {
+    "error_title": "Sign-in unavailable",
+    "login_error_description": "Cannot reach the identity provider. Please make sure your device has network connection.",
+    "profile_error_description": "You are signed in at the identity provider, but upda rejected the sign-in. Please contact your administrator."
+  },
   "auth_provider_session": {
     "login_error_default_message": "Error while logging in. Please make sure your device has network connection.",
     "login_error_too_many_requests": "Too many login attempts. Please wait a moment and try again.",
@@ -329,8 +334,11 @@
     "title": "Constants"
   },
   "error": {
+    "403_description": "Your account has no role which allows to see this page.",
+    "403_title": "No access.",
     "404_description": "The page you've requested doesn't exist.",
-    "404_title": "Not found."
+    "404_title": "Not found.",
+    "logout": "Sign out"
   },
   "event": {
     "cancel": "Cancel",
@@ -400,6 +408,10 @@
     "generic_error_title": "Services unhealthy",
     "reload": "Reload"
   },
+  "oidc_login": {
+    "submit": "Sign in with single sign-on",
+    "title": "Login"
+  },
   "secret_create": {
     "create": "Create new secret",
     "created_message": "Secret is ready to use. Remember its value, you'll not see it again:<br/><br/>{{value}}",
@@ -450,6 +462,11 @@
     "no_secrets": "No secrets yet. Create one?",
     "reload_tooltip": "Reload all secrets",
     "title": "Secrets"
+  },
+  "session_expired": {
+    "description": "You were signed out because your session ended. Sign in again to continue where you left off.",
+    "submit": "Sign in again",
+    "title": "Session ended"
   },
   "session_login": {
     "password": "Password",

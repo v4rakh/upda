@@ -4,6 +4,7 @@ import UpdateStateTag from './UpdateStateTag';
 import { useGetUpdateByIdQuery, useModifyUpdateStateMutation } from '../../api/updatesApi';
 import { useGetUpdateStateDefinitionsQuery } from '../../api/updateStateDefinitionsApi';
 import { useGetUpdateStateTransitionsQuery } from '../../api/updateStateTransitionsApi';
+import { useHasRole } from '../../auth/useHasRole';
 import Comments from '../../components/comments/Comments';
 import UpdateSearchIn from '../../constants/api/updateSearchIn';
 import UpdateTabQueryParamNames from '../../constants/api/updateTabQueryParamNames';
@@ -13,7 +14,7 @@ import AppPaths from '../../constants/appPaths';
 import DateTimeStyle from '../../constants/dateTimeStyle';
 import UpdateTabNames from '../../constants/updateTabNames';
 import { useLocaleProviderContext } from '../../providers/LocaleContextProvider';
-import { UpdateStateDefinition } from '../../types';
+import { Role, UpdateStateDefinition } from '../../types';
 import { useNotification } from '../../use/useNotification';
 import useUpdateTabQueryParams from '../../use/useUpdateTabQueryParams';
 import { formatDateTimeWithTimeZone } from '../../utils/datetimeHelper';
@@ -44,6 +45,7 @@ const UpdateSinglePage: FC = (): ReactNode => {
 	const [tUpdate] = useTranslation('update');
 	const { locale } = useLocaleProviderContext();
 	const { apiError } = useNotification();
+	const isOperator = useHasRole()(Role.OPERATOR);
 
 	const { [AppPathParamNames.UPDATE_ID]: updateId } = useParams();
 
@@ -245,7 +247,7 @@ const UpdateSinglePage: FC = (): ReactNode => {
 			{isSuccess && (
 				<>
 					<Tabs activeKey={tab} items={tabs} onChange={onTabChange} destroyOnHidden />
-					{!isModifyLoading && floatingActions}
+					{isOperator && !isModifyLoading && floatingActions}
 				</>
 			)}
 		</>

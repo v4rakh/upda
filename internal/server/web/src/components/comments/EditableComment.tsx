@@ -13,12 +13,13 @@ import remarkGfm from 'remark-gfm';
 
 export interface EditableCommentProps {
 	comment: CommentResponse;
+	editable?: boolean;
 	onEditSuccess?: (response: CommentSingleResponse) => void;
 }
 
 const { Text } = Typography;
 
-const EditableComment: FC<EditableCommentProps> = ({ comment, onEditSuccess }): ReactNode => {
+const EditableComment: FC<EditableCommentProps> = ({ comment, editable = false, onEditSuccess }): ReactNode => {
 	const [t] = useTranslation('comment_edit');
 	const { apiError } = useNotification();
 	const { isDarkTheme } = useTheme();
@@ -99,7 +100,7 @@ const EditableComment: FC<EditableCommentProps> = ({ comment, onEditSuccess }): 
 							{comment.content}
 						</ReactMarkdown>
 					</Text>
-					<Button type="link" onClick={handleEdit} icon={<EditOutlined />} />
+					{editable && <Button type="link" onClick={handleEdit} icon={<EditOutlined />} />}
 				</>
 			)}
 		</>

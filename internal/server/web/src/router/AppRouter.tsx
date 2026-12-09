@@ -10,6 +10,8 @@ import ConstantsPage from '../pages/constants/ConstantsPage';
 import ErrorPage404 from '../pages/error-pages/ErrorPage404';
 import EventsPage from '../pages/events/EventsPage';
 import Home from '../pages/home/Home';
+import OidcLogin from '../pages/login/OidcLogin';
+import SessionExpired from '../pages/login/SessionExpired';
 import SessionLogin from '../pages/login/SessionLogin';
 import SecretsPage from '../pages/secrets/SecretsPage';
 import StateDefinitionSinglePage from '../pages/state-definitions/StateDefinitionSinglePage';
@@ -18,6 +20,7 @@ import StateTransitionsPage from '../pages/state-transitions/StateTransitionsPag
 import UpdateSinglePage from '../pages/updates/UpdateSinglePage';
 import UpdatesPage from '../pages/updates/UpdatesPage';
 import WebhooksPage from '../pages/webhooks/WebhooksPage';
+import { Role } from '../types';
 import { getAppBasePath } from '../utils/urlHelper';
 import React from 'react';
 import { Route, Routes } from 'react-router';
@@ -27,9 +30,11 @@ const AppRouter = () => {
 		<Routes>
 			<Route path={getAppBasePath()} element={<AppLayout />}>
 				<Route index element={<Home />} />
-				{getConfiguration().VITE_AUTH_TYPE === AuthType.SESSION && (
-					<Route path={AppPaths.LOGIN} element={<SessionLogin />} />
-				)}
+				<Route
+					path={AppPaths.LOGIN}
+					element={getConfiguration().VITE_AUTH_TYPE === AuthType.OIDC ? <OidcLogin /> : <SessionLogin />}
+				/>
+				<Route path={AppPaths.SESSION_EXPIRED} element={<SessionExpired />} />
 				<Route
 					path={AppPaths.UPDATES}
 					element={
@@ -49,7 +54,7 @@ const AppRouter = () => {
 				<Route
 					path={AppPaths.WEBHOOKS}
 					element={
-						<RequireAuth>
+						<RequireAuth role={Role.ADMIN}>
 							<WebhooksPage />
 						</RequireAuth>
 					}
@@ -57,7 +62,7 @@ const AppRouter = () => {
 				<Route
 					path={AppPaths.ACTIONS}
 					element={
-						<RequireAuth>
+						<RequireAuth role={Role.ADMIN}>
 							<ActionsPage />
 						</RequireAuth>
 					}
@@ -65,7 +70,7 @@ const AppRouter = () => {
 				<Route
 					path={AppPaths.ACTION_INVOCATIONS}
 					element={
-						<RequireAuth>
+						<RequireAuth role={Role.ADMIN}>
 							<ActionInvocationsPage />
 						</RequireAuth>
 					}
@@ -73,7 +78,7 @@ const AppRouter = () => {
 				<Route
 					path={AppPaths.SECRETS}
 					element={
-						<RequireAuth>
+						<RequireAuth role={Role.ADMIN}>
 							<SecretsPage />
 						</RequireAuth>
 					}
@@ -81,7 +86,7 @@ const AppRouter = () => {
 				<Route
 					path={AppPaths.CONSTANTS}
 					element={
-						<RequireAuth>
+						<RequireAuth role={Role.ADMIN}>
 							<ConstantsPage />
 						</RequireAuth>
 					}
@@ -97,7 +102,7 @@ const AppRouter = () => {
 				<Route
 					path={AppPaths.STATE_DEFINITIONS}
 					element={
-						<RequireAuth>
+						<RequireAuth role={Role.ADMIN}>
 							<StateDefinitionsPage />
 						</RequireAuth>
 					}
@@ -105,7 +110,7 @@ const AppRouter = () => {
 				<Route
 					path={`${AppPaths.STATE_DEFINITIONS}/:${AppPathParamNames.STATE_DEFINITION_ID}`}
 					element={
-						<RequireAuth>
+						<RequireAuth role={Role.ADMIN}>
 							<StateDefinitionSinglePage />
 						</RequireAuth>
 					}
@@ -113,7 +118,7 @@ const AppRouter = () => {
 				<Route
 					path={AppPaths.STATE_TRANSITIONS}
 					element={
-						<RequireAuth>
+						<RequireAuth role={Role.ADMIN}>
 							<StateTransitionsPage />
 						</RequireAuth>
 					}

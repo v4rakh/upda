@@ -1,7 +1,9 @@
 import EventText from './EventText';
 import { useDeleteEventMutation } from '../../api/eventsApi';
+import { useHasRole } from '../../auth/useHasRole';
 import DateTimeStyle from '../../constants/dateTimeStyle';
 import { useLocaleProviderContext } from '../../providers/LocaleContextProvider';
+import { Role } from '../../types';
 import { EventResponse } from '../../types/event';
 import { useNotification } from '../../use/useNotification';
 import { formatDateTimeWithTimeZone } from '../../utils/datetimeHelper';
@@ -22,6 +24,7 @@ const Event: FC<EventProps> = ({ entity, onDeleteSuccess }): ReactNode => {
 	const { apiError } = useNotification();
 	const { locale } = useLocaleProviderContext();
 
+	const isOperator = useHasRole()(Role.OPERATOR);
 	const [deleteEvent, { isSuccess, isLoading, isError, error }] = useDeleteEventMutation();
 
 	useEffect(() => {
@@ -50,6 +53,7 @@ const Event: FC<EventProps> = ({ entity, onDeleteSuccess }): ReactNode => {
 				<Text key={`${entity.id}_created`} italic type="secondary">
 					{formatDateTimeWithTimeZone(entity.createdAt, DateTimeStyle.LONG, DateTimeStyle.MEDIUM, locale)}
 				</Text>,
+				isOperator && (
 				<Popconfirm
 					key={`${entity.id}_del_confirm`}
 					title={t('delete_title')}
@@ -62,7 +66,8 @@ const Event: FC<EventProps> = ({ entity, onDeleteSuccess }): ReactNode => {
 						<Button key="del" size="small" icon={<DeleteOutlined />} type="text" danger />
 					</Tooltip>
 				</Popconfirm>
-			]}>
+				)
+			].filter(Boolean)}>
 			<EventText name={entity.name} payload={entity.payload} />
 		</Card>
 	);

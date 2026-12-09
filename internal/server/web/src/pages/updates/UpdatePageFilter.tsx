@@ -1,4 +1,5 @@
 import { useGetUpdateStateDefinitionsQuery } from '../../api/updateStateDefinitionsApi';
+import { useHasRole } from '../../auth/useHasRole';
 import CreateFilterPreset from '../../components/filter-presets/CreateFilterPreset';
 import FilterResetButton from '../../components/filter-presets/FilterResetButton';
 import UpdateFilterQueryParamNames from '../../constants/api/updateFilterQueryParamNames';
@@ -6,7 +7,7 @@ import UpdateOrder from '../../constants/api/updateOrder';
 import UpdateOrderBy from '../../constants/api/updateOrderBy';
 import UpdateSearchIn from '../../constants/api/updateSearchIn';
 import LocalStorageKeys from '../../constants/localStorageKeys';
-import { UpdateStateValue } from '../../types';
+import { Role, UpdateStateValue } from '../../types';
 import { FilterPresetType } from '../../types/filterPreset';
 import { useLocalStorage } from '../../use/useLocalStorage';
 import useUpdatesFilterQueryParams from '../../use/useUpdatesFilterQueryParams';
@@ -28,6 +29,7 @@ export interface UpdatePageFilterProps {
 
 const UpdatePageFilter: FC<UpdatePageFilterProps> = ({ loading }) => {
 	const [t] = useTranslation('updates_filters');
+	const isOperator = useHasRole()(Role.OPERATOR);
 	const [form] = Form.useForm();
 	const [expanded, setExpanded] = useLocalStorage<boolean>(LocalStorageKeys.UPDATES_FILTER_EXPANDED, false);
 
@@ -253,7 +255,7 @@ const UpdatePageFilter: FC<UpdatePageFilterProps> = ({ loading }) => {
 								</Form.Item>
 								<FilterResetButton enabled={filtersActive} />
 							</Form>
-							{filtersActive && (
+							{filtersActive && isOperator && (
 								<>
 									<Divider />
 									<CreateFilterPreset type={FilterPresetType.UPDATE} />

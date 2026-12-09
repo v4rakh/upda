@@ -1,7 +1,9 @@
 import classes from './style/PrimaryMenu.module.less';
 
 import { useAuth } from '../auth/AuthContext';
+import { useHasRole } from '../auth/useHasRole';
 import AppPaths from '../constants/appPaths';
+import { Role } from '../types';
 import { useLargestScreenSize } from '../use/useLargestScreenSize';
 import { getPageFullPath } from '../utils/urlHelper';
 import {
@@ -36,6 +38,7 @@ const { Text } = Typography;
 const PrimaryMenu: FC<PrimaryMenuProps> = ({ t }): ReactNode => {
 	const navigate = useNavigate();
 	const { logout, profile, isAuthenticated } = useAuth();
+	const hasRole = useHasRole();
 	const { largest } = useLargestScreenSize();
 	const [isLoggingOut, setIsLoggingOut] = useState(false);
 	const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -70,6 +73,30 @@ const PrimaryMenu: FC<PrimaryMenuProps> = ({ t }): ReactNode => {
 
 		if (!isAuthenticated) {
 			return [navItem(AppPaths.LOGIN, t('login'), <UserOutlined />)];
+		}
+
+		const logoutItem = {
+			key: 'menu_logout',
+			icon: isLoggingOut ? <LoadingOutlined /> : <LogoutOutlined />,
+			label: (
+				// white in the dark header, dark inside the drawer, so the colour comes from the menu item
+				<Text strong ellipsis style={{ color: 'inherit' }}>
+					{profile?.preferredUsername}
+				</Text>
+			),
+			onClick: isLoggingOut ? noop : onLogoutClicked
+		};
+
+		if (!hasRole(Role.VIEWER)) {
+			return [logoutItem];
+		}
+
+		if (!hasRole(Role.ADMIN)) {
+			return [
+				navItem(AppPaths.UPDATES, t('updates'), <UnorderedListOutlined />),
+				navItem(AppPaths.EVENTS, t('events'), <ClockCircleOutlined />),
+				logoutItem
+			];
 		}
 
 		return [
@@ -110,19 +137,9 @@ const PrimaryMenu: FC<PrimaryMenuProps> = ({ t }): ReactNode => {
 					navItem(AppPaths.EVENTS, t('events'), <ClockCircleOutlined />)
 				]
 			},
-			{
-				key: 'menu_logout',
-				icon: isLoggingOut ? <LoadingOutlined /> : <LogoutOutlined />,
-				label: (
-					// white in the dark header, dark inside the drawer, so the colour comes from the menu item
-					<Text strong ellipsis style={{ color: 'inherit' }}>
-						{profile?.preferredUsername}
-					</Text>
-				),
-				onClick: isLoggingOut ? noop : onLogoutClicked
-			}
+			logoutItem
 		];
-	}, [isAuthenticated, t, navigate, isLoggingOut, profile?.preferredUsername, onLogoutClicked]);
+	}, [isAuthenticated, hasRole, t, navigate, isLoggingOut, profile?.preferredUsername, onLogoutClicked]);
 
 	// antd would push a grouped horizontal menu behind the overflow indicator, nesting a popup in a popup
 	if (largest === 'xs') {

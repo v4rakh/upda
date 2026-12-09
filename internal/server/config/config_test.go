@@ -44,6 +44,40 @@ func TestAuthSessionCredentialsValidation(t *testing.T) {
 	}
 }
 
+func TestAuthTypeValidation(t *testing.T) {
+	tests := []struct {
+		name    string
+		env     map[string]string
+		wantErr bool
+	}{
+		{name: "session", env: map[string]string{"AUTH_SESSION_SECRET": "s", "AUTH_SESSION_USER": "u", "AUTH_SESSION_PASSWORD": "p"}},
+		{name: "session without secret", env: map[string]string{"AUTH_SESSION_USER": "u", "AUTH_SESSION_PASSWORD": "p"}, wantErr: true},
+		{name: "session without user", env: map[string]string{"AUTH_SESSION_SECRET": "s"}, wantErr: true},
+		{name: "oidc needs nothing of session", env: map[string]string{"AUTH_TYPE": "oidc", "AUTH_OIDC_ISSUER_URL": "https://idp.example.com", "AUTH_OIDC_CLIENT_ID": "upda"}},
+		{name: "oidc without issuer", env: map[string]string{"AUTH_TYPE": "oidc", "AUTH_OIDC_CLIENT_ID": "upda"}, wantErr: true},
+		{name: "oidc with issuer not a url", env: map[string]string{"AUTH_TYPE": "oidc", "AUTH_OIDC_ISSUER_URL": "idp", "AUTH_OIDC_CLIENT_ID": "upda"}, wantErr: true},
+		{name: "oidc without client id", env: map[string]string{"AUTH_TYPE": "oidc", "AUTH_OIDC_ISSUER_URL": "https://idp.example.com"}, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for k, v := range tt.env {
+				t.Setenv(k, v)
+			}
+
+			var auth Auth
+			require.NoError(t, envconfig.Process(t.Context(), &auth))
+
+			err := validate.ValidOrError(auth)
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
 func TestValidateCors(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -131,4 +165,14 @@ func TestDatabaseSslDefaults(t *testing.T) {
 	var invalid Database
 	require.NoError(t, envconfig.Process(t.Context(), &invalid))
 	require.Error(t, validate.ValidOrError(invalid))
+}
+
+func TestDefaultCsp(t *testing.T) {
+	require.Equal(t, defaultCspValue, defaultCsp(&Auth{Type: "session", OidcIssuerUrl: "https://idp.example.com"}))
+	require.Equal(t, defaultCspValue, defaultCsp(&Auth{Type: "oidc", OidcIssuerUrl: ""}))
+
+	csp := defaultCsp(&Auth{Type: "oidc", OidcIssuerUrl: "https://idp.example.com/realms/upda"})
+	require.Contains(t, csp, "connect-src 'self' https://idp.example.com;")
+	require.Contains(t, csp, "frame-src 'self' https://idp.example.com")
+	require.Contains(t, csp, "script-src 'self';", "nothing else is widened")
 }

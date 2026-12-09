@@ -1,5 +1,6 @@
 import { useAuth } from '../../auth/AuthContext';
 import AppPaths from '../../constants/appPaths';
+import { useReturnTo } from '../../router/RequireAuth';
 import { AuthTypeSessionLoginRequest } from '../../types';
 import { getPageFullPath } from '../../utils/urlHelper';
 import AppBreadcrumb from '../common/AppBreadcrumb';
@@ -14,12 +15,13 @@ const SessionLogin = () => {
 	const [form] = Form.useForm();
 	const [isLoggingIn, setIsLoggingIn] = useState(false);
 	const navigate = useNavigate();
+	const from = useReturnTo();
 
 	useEffect(() => {
 		if (isAuthenticated) {
-			navigate(getPageFullPath(AppPaths.HOME));
+			navigate(from ?? getPageFullPath(AppPaths.HOME), { replace: true });
 		}
-	}, [isAuthenticated, navigate]);
+	}, [isAuthenticated, navigate, from]);
 
 	const preLogin = useCallback(() => {
 		setIsLoggingIn(true);

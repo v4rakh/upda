@@ -3336,6 +3336,11 @@ components:
     basicAuth:
       type: http
       scheme: basic
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: access token of the identity provider, with AUTH_TYPE=oidc
   schemas:
     # response
     ErrorResponse:
@@ -3439,6 +3444,9 @@ components:
       properties:
         id:
           type: string
+        authorId:
+          type: string
+          description: stable identifier of the author, the subject at the identity provider
         author:
           type: string
         content:

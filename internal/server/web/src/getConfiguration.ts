@@ -12,6 +12,9 @@ interface Configuration {
 	VITE_TITLE: string;
 	VITE_ENABLE_FOOTER: number;
 	VITE_AUTH_TYPE: AuthType;
+	VITE_AUTH_OIDC_AUTHORITY: string;
+	VITE_AUTH_OIDC_CLIENT_ID: string;
+	VITE_AUTH_OIDC_SCOPES: string;
 }
 
 /**

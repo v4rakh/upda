@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -8,7 +9,6 @@ import (
 	"os"
 	"os/signal"
 	"runtime"
-	"slices"
 	"syscall"
 	"time"
 
@@ -22,12 +22,14 @@ import (
 	"git.myservermanager.com/varakh/upda/internal/server/repository"
 	"git.myservermanager.com/varakh/upda/internal/server/service"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
+	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gin-contrib/sessions"
 	ginstatic "github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog/log"
 	"github.com/wader/gormstore/v2"
 	"go.uber.org/automaxprocs/maxprocs"
+	"gorm.io/gorm"
 )
 
 type Server struct{}
@@ -185,48 +187,7 @@ func (s *Server) Start(ctx context.Context) {
 
 	apiProtectedGroup := appRouter.Group(cfg.Server.BasePath + "api/v1")
 
-	// authentication provider
-	if !slices.Contains(constant.ConfigAuthTypeValues(), cfg.Auth.Type) {
-		log.Fatal().Msg("No valid auth type found")
-	}
-
-	var authProvider auth.Provider
-
-	if constant.ConfigAuthTypeSession == cfg.Auth.Type {
-		var validCredentials map[string]string
-		if constant.ConfigAuthSessionProviderSingle == cfg.Auth.SessionProvider {
-			validCredentials = map[string]string{cfg.Auth.SessionUser: cfg.Auth.SessionPassword}
-		} else if constant.ConfigAuthSessionProviderCredentials == cfg.Auth.SessionProvider {
-			validCredentials = cfg.Auth.SessionCredentials
-		}
-
-		authSessionCleanTask := service.NewAuthSessionCleanTask(cfg.Auth, taskService)
-
-		sessionOptions := sessions.Options{
-			MaxAge:   int(cfg.Auth.SessionCookieMaxAge.Seconds()),
-			SameSite: cfg.Auth.SessionCookieSameSiteMode,
-			Path:     cfg.Auth.SessionCookiePath,
-			HttpOnly: cfg.Auth.SessionCookieHttpOnly,
-			Secure:   cfg.Auth.SessionCookieSecure,
-		}
-		if cfg.Auth.SessionCookieDomain != nil {
-			sessionOptions.Domain = *cfg.Auth.SessionCookieDomain
-		}
-
-		gormStoreOptions := gormstore.Options{
-			TableName:       "sessions",
-			SkipCreateTable: true,
-		}
-
-		sessionStore := sessiongormstore.New(db,
-			sessiongormstore.WithKeyPairs([]byte(cfg.Auth.SessionSecret)),
-			sessiongormstore.WithSessionOpts(sessionOptions),
-			sessiongormstore.WithGormStoreOpts(gormStoreOptions),
-			sessiongormstore.WithCleanupFunc(authSessionCleanTask.GetCleanupFn()),
-		)
-
-		authProvider = auth.NewSessionProvider(cfg.Auth.SessionCookieName, cfg.Auth.SessionCookiePath, sessionOptions, auth.NewStaticUserPasswordValidator(validCredentials), sessionStore)
-	}
+	authProvider := newAuthProvider(cfg.Auth, db, taskService)
 
 	var loginMiddleware []gin.HandlerFunc
 	if cfg.Auth.LoginLimitEnabled {
@@ -508,5 +469,64 @@ func (s *Server) applyAuthProvider(p auth.Provider, public *gin.RouterGroup, pro
 func (s *Server) applyGroupMiddleware(g *gin.RouterGroup, middleware ...gin.HandlerFunc) {
 	for _, m := range middleware {
 		g.Use(m)
+	}
+}
+
+// newAuthProvider builds the provider of cfg.Type, both kinds need setup the other must not run
+func newAuthProvider(cfg *config.Auth, db *gorm.DB, taskService *service.TaskService) auth.Provider {
+	switch cfg.Type {
+	case constant.ConfigAuthTypeSession:
+		var validCredentials map[string]string
+		if constant.ConfigAuthSessionProviderSingle == cfg.SessionProvider {
+			validCredentials = map[string]string{cfg.SessionUser: cfg.SessionPassword}
+		} else if constant.ConfigAuthSessionProviderCredentials == cfg.SessionProvider {
+			validCredentials = cfg.SessionCredentials
+		}
+
+		authSessionCleanTask := service.NewAuthSessionCleanTask(cfg, taskService)
+
+		sessionOptions := sessions.Options{
+			MaxAge:   int(cfg.SessionCookieMaxAge.Seconds()),
+			SameSite: cfg.SessionCookieSameSiteMode,
+			Path:     cfg.SessionCookiePath,
+			HttpOnly: cfg.SessionCookieHttpOnly,
+			Secure:   cfg.SessionCookieSecure,
+		}
+		if cfg.SessionCookieDomain != nil {
+			sessionOptions.Domain = *cfg.SessionCookieDomain
+		}
+
+		gormStoreOptions := gormstore.Options{
+			TableName:       "sessions",
+			SkipCreateTable: true,
+		}
+
+		sessionStore := sessiongormstore.New(db,
+			sessiongormstore.WithKeyPairs([]byte(cfg.SessionSecret)),
+			sessiongormstore.WithSessionOpts(sessionOptions),
+			sessiongormstore.WithGormStoreOpts(gormStoreOptions),
+			sessiongormstore.WithCleanupFunc(authSessionCleanTask.GetCleanupFn()),
+		)
+
+		return auth.NewSessionProvider(cfg.SessionCookieName, cfg.SessionCookiePath, sessionOptions, auth.NewStaticUserPasswordValidator(validCredentials), sessionStore)
+	case constant.ConfigAuthTypeOidc:
+		// the key set is fetched lazily with this context, so it must outlive startup
+		oidcProvider, err := oidc.NewProvider(context.Background(), cfg.OidcIssuerUrl)
+		if err != nil {
+			log.Fatal().Err(err).Msg("Cannot discover OpenID Connect issuer")
+		}
+
+		return auth.NewOidcProvider(
+			oidcProvider.Verifier(&oidc.Config{ClientID: cmp.Or(cfg.OidcAudience, cfg.OidcClientId)}),
+			cfg.OidcUsernameClaim,
+			cfg.OidcRolesClaim,
+			auth.OidcRoleValues{
+				constant.RoleViewer:   cfg.OidcRoleViewer,
+				constant.RoleOperator: cfg.OidcRoleOperator,
+				constant.RoleAdmin:    cfg.OidcRoleAdmin,
+			})
+	default:
+		log.Fatal().Msgf("No provider for auth type %s", cfg.Type)
+		return nil
 	}
 }

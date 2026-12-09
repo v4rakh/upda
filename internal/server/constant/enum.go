@@ -11,7 +11,7 @@ type ConfigLogTimeEncoder string
 // ENUM(postgres)
 type ConfigDatabaseType string
 
-// ENUM(session)
+// ENUM(session, oidc)
 type ConfigAuthType string
 
 // ENUM(single, credentials)

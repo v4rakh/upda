@@ -125,12 +125,24 @@ and when it is set for a mode which ignores it.
 | WEB_INTERFACE_SH_HSTS_INCLUDE_SUB_DOMAINS | false       | Appends `; includeSubDomains` to the HSTS header value.                                                                           |
 | WEB_INTERFACE_SH_HSTS_PRELOAD             | false       | Appends `; preload` to the HSTS header value. Requires `WEB_INTERFACE_SH_HSTS_INCLUDE_SUB_DOMAINS=true`.                          |
 
+The default policy is `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self';
+img-src 'self' data:; font-src 'self'; object-src 'none'; frame-ancestors 'none'; frame-src 'self'`. With
+`AUTH_TYPE=oidc` it also allows the identity provider, see [OpenID Connect](#openid-connect).
+
 ### Auth
+
+| Env Var   | Default | Description                            |
+|-----------|---------|----------------------------------------|
+| AUTH_TYPE | session | Authentication type (session or oidc). |
+
+#### Session
+
+With `AUTH_TYPE=session`, _upda_ checks static credentials at its own login route and keeps the session in a cookie.
+Every user is admin. None of the `AUTH_OIDC_*` variables apply.
 
 | Env Var                       | Default             | Description                                    |
 |-------------------------------|---------------------|------------------------------------------------|
-| AUTH_TYPE                     | session             | Authentication type (only session supported).  |
-| AUTH_SESSION_SECRET           | -                   | Session secret key.                            |
+| AUTH_SESSION_SECRET           | -                   | Session secret key, required for session.      |
 | AUTH_SESSION_PROVIDER         | single              | Session provider (single user or credentials). |
 | AUTH_SESSION_USER             | -                   | Username for single provider.                  |
 | AUTH_SESSION_PASSWORD         | -                   | Password for single provider.                  |
@@ -166,6 +178,84 @@ registrable domain can set it, which is what stops a neighbouring subdomain from
 later authenticate. Startup therefore fails when the prefix is combined with `AUTH_SESSION_COOKIE_SECURE=false`, a
 different `AUTH_SESSION_COOKIE_PATH`, or any `AUTH_SESSION_COOKIE_DOMAIN`. Set `AUTH_SESSION_COOKIE_NAME=UPDA_SESSION`
 to opt out, which is required if the session has to be shared across subdomains.
+
+#### OpenID Connect
+
+With `AUTH_TYPE=oidc`, the web interface signs in at an identity provider itself (authorization code flow with PKCE)
+and sends the access token to _upda_ as `Authorization: Bearer`. _upda_ keeps no login state and only verifies the
+token's signature, issuer, audience and expiry. None of the `AUTH_SESSION_*` and `AUTH_LOGIN_*` variables apply.
+
+| Env Var                  | Default              | Description                                                                 |
+|--------------------------|----------------------|-----------------------------------------------------------------------------|
+| AUTH_OIDC_ISSUER_URL     | -                    | Issuer URL, required. Discovered at `/.well-known/openid-configuration`.    |
+| AUTH_OIDC_CLIENT_ID      | -                    | Client ID the web interface signs in with, required.                        |
+| AUTH_OIDC_AUDIENCE       | AUTH_OIDC_CLIENT_ID  | Value expected in the `aud` claim of access tokens.                         |
+| AUTH_OIDC_SCOPES         | openid profile email | Scopes the web interface requests.                                          |
+| AUTH_OIDC_USERNAME_CLAIM | preferred_username   | Claim shown as user name, falls back to `sub`.                              |
+| AUTH_OIDC_ROLES_CLAIM    | groups               | Claim holding roles. A dotted path reaches nested claims.                   |
+| AUTH_OIDC_ROLE_VIEWER    | upda-viewer          | Claim value granting `viewer`.                                              |
+| AUTH_OIDC_ROLE_OPERATOR  | upda-operator        | Claim value granting `operator`.                                            |
+| AUTH_OIDC_ROLE_ADMIN     | upda-admin           | Claim value granting `admin`.                                               |
+
+The issuer is discovered at startup, so _upda_ does not start while the identity provider cannot be reached.
+
+The web interface takes its settings from _upda_, so nothing has to be configured for it separately.
+
+With `WEB_INTERFACE_SH_CSP_ENABLED=true` and no `WEB_INTERFACE_SH_CSP_VALUE` of its own, the issuer's origin is
+added to `connect-src` and `frame-src` of the default policy, since the web interface talks to the identity provider
+directly. A custom `WEB_INTERFACE_SH_CSP_VALUE` has to allow that origin itself.
+
+##### Roles
+
+Each role includes the ones before it. The highest role found in the roles claim wins.
+
+| Role     | Can                                                                                              |
+|----------|--------------------------------------------------------------------------------------------------|
+| viewer   | See updates, events and comments.                                                                |
+| operator | Also change update states, delete updates and events, write comments, manage filter presets.     |
+| admin    | Also manage webhooks, actions, action invocations, secrets, constants, states and transitions.   |
+
+A user without any of the configured values can sign in but reaches nothing. Comments can be edited by their author
+only and deleted by their author or an admin. Authorship is bound to `sub`, so comments written with `AUTH_TYPE=session`
+keep belonging to the session user name and can no longer be edited after switching. With `AUTH_TYPE=session` every
+user is admin.
+
+The roles claim may be a list of strings, a single string or an object whose keys are the roles. Roles change with
+the next access token, not only at the next sign-in.
+
+##### Identity provider setup
+
+Create a public client (no client secret) using the authorization code flow with PKCE (`S256`). The web interface
+uses its own address as redirect and post logout redirect URI, e.g. `https://upda.example.com/ui/`. Allow that
+address as web origin (CORS) as well. Access tokens have to be JWTs, contain the configured audience and carry the
+roles claim.
+
+The web interface renews the access token with the refresh token the identity provider issues alongside it, and
+revokes both on sign out. Without a refresh token it falls back to a hidden frame at the identity provider, which
+browsers often block when the identity provider is on another site; the user is then asked to sign in again once the
+access token expires. Each renewal reads the roles anew, so the access token lifetime bounds how long a removed role
+keeps working. Both tokens are kept in the browser's session storage, so they last as long as the tab.
+
+Do not request `offline_access` where the identity provider issues refresh tokens without it, as Keycloak does: an
+offline token outlives the session at the identity provider, including signing out there.
+
+Ready-made setups for trying this locally are in `contrib/keycloak` and `contrib/zitadel`.
+
+- **Zitadel**: create a project with the roles `upda-viewer`, `upda-operator` and `upda-admin`, enable _Assert Roles
+  on Authentication_ and, to keep users without a role out entirely, _Check authorization on Authentication_. Add a
+  _User Agent_ application with PKCE and the _Refresh Token_ grant, and set its token type to _JWT_, since _upda_
+  cannot verify the default opaque token. Set `AUTH_OIDC_ROLES_CLAIM=urn:zitadel:iam:org:project:roles` and
+  `AUTH_OIDC_SCOPES=openid profile offline_access urn:zitadel:iam:org:projects:roles`; Zitadel only issues a refresh
+  token for `offline_access`, and the client ID is part of the audience already.
+  Zitadel's access token lives 12 hours by default and carries no user name, so `sub` is shown unless an _Action_ on
+  the _Complement Token_ flow's _Pre access token creation_ trigger adds it:
+  `api.v1.claims.setClaim("preferred_username", ctx.v1.getUser().username)`.
+- **Keycloak**: create a public client with _Standard flow_, add the client roles and an _Audience_ mapper adding the
+  client ID to the access token, since its audience is `account` otherwise. Set
+  `AUTH_OIDC_ROLES_CLAIM=resource_access.<client id>.roles`.
+
+Other identity providers, such as Authentik or Authelia, should work as well as long as they issue JWT access tokens
+with the client ID in their audience and the roles in a claim.
 
 ### Task
 

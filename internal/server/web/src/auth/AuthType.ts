@@ -1,5 +1,6 @@
 enum AuthType {
-	SESSION = 'session'
+	SESSION = 'session',
+	OIDC = 'oidc'
 }
 
 export default AuthType;

@@ -8,6 +8,7 @@ export type CommentsResponse = {
 
 export interface CommentResponse {
 	id: string;
+	authorId: string;
 	author: string;
 	content: string;
 	updateId: string;

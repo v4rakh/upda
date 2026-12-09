@@ -2,10 +2,12 @@ import CreateComment from './CreateComment';
 import DeleteComment from './DeleteComment';
 import EditableComment from './EditableComment';
 import { useLazyGetCommentsQuery } from '../../api/commentsApi';
+import { useAuth } from '../../auth/AuthContext';
+import { useHasRole } from '../../auth/useHasRole';
 import DateTimeStyle from '../../constants/dateTimeStyle';
 import { LIST_PAGE_DEFAULT, LIST_PAGE_SIZE_DEFAULT } from '../../constants/pagination';
 import { useLocaleProviderContext } from '../../providers/LocaleContextProvider';
-import { CommentResponse, CommentSingleResponse } from '../../types';
+import { CommentResponse, CommentSingleResponse, Role } from '../../types';
 import { useNotification } from '../../use/useNotification';
 import { formatDateTimeWithTimeZone } from '../../utils/datetimeHelper';
 import { DownOutlined, ReloadOutlined } from '@ant-design/icons';
@@ -28,6 +30,10 @@ const Comments = ({ updateId }: CommentProps): ReactNode => {
 	const [page, setPage] = useState<number>(LIST_PAGE_DEFAULT);
 	const [comments, setComments] = useState<CommentResponse[] | undefined>(undefined);
 	const [hasMore, setHasMore] = useState<boolean>(true);
+	const { profile } = useAuth();
+	const hasRole = useHasRole();
+	const isOperator = hasRole(Role.OPERATOR);
+	const isOwn = (comment: CommentResponse) => isOperator && comment.authorId === profile?.subject;
 
 	const fetchData = useCallback(
 		async (updateId: string, page: number) => {
@@ -103,7 +109,7 @@ const Comments = ({ updateId }: CommentProps): ReactNode => {
 
 	return (
 		<>
-			<CreateComment updateId={updateId} onCreateSuccess={invokeReload} />
+			{isOperator && <CreateComment updateId={updateId} onCreateSuccess={invokeReload} />}
 			<Flex justify="end" align="center">
 				<Tooltip title={t('reload_tooltip')} placement="bottom">
 					<Button
@@ -134,11 +140,13 @@ const Comments = ({ updateId }: CommentProps): ReactNode => {
 					renderItem={(comment) => (
 						<List.Item
 							extra={
+								(isOwn(comment) || (isOperator && hasRole(Role.ADMIN))) && (
 								<DeleteComment
 									onDeleteSuccess={() => removeComment(comment.id)}
 									key={`delete_${comment.id}`}
 									id={comment.id}
 								/>
+								)
 							}>
 							<List.Item.Meta
 								avatar={
@@ -153,7 +161,7 @@ const Comments = ({ updateId }: CommentProps): ReactNode => {
 									locale
 								)}
 							/>
-							<EditableComment comment={comment} onEditSuccess={editComment} />
+							<EditableComment comment={comment} editable={isOwn(comment)} onEditSuccess={editComment} />
 						</List.Item>
 					)}
 				/>

@@ -65,11 +65,11 @@ export const AuthProviderSession: FC<{ children: ReactNode }> = ({ children }) =
 
 			const profileResult = await profile();
 
+			// the login page moves on once authenticated, it knows where the user came from
 			dispatch(updateAuth({ isAuthenticated: true, profile: profileResult ? profileResult.data : undefined }));
-			navigate(getPageFullPath(AppPaths.HOME));
 			postLogin();
 		},
-		[apiError, dispatch, profile, triggerLogin, navigate, t]
+		[apiError, dispatch, profile, triggerLogin, t]
 	);
 
 	const logout = useCallback(

@@ -368,12 +368,15 @@ func (x ConfigAuthSessionSameSite) AppendText(b []byte) ([]byte, error) {
 const (
 	// ConfigAuthTypeSession is a ConfigAuthType of type session.
 	ConfigAuthTypeSession ConfigAuthType = "session"
+	// ConfigAuthTypeOidc is a ConfigAuthType of type oidc.
+	ConfigAuthTypeOidc ConfigAuthType = "oidc"
 )
 
 var ErrInvalidConfigAuthType = fmt.Errorf("not a valid ConfigAuthType, try [%s]", strings.Join(_ConfigAuthTypeNames, ", "))
 
 var _ConfigAuthTypeNames = []string{
 	string(ConfigAuthTypeSession),
+	string(ConfigAuthTypeOidc),
 }
 
 // ConfigAuthTypeNames returns a list of possible string values of ConfigAuthType.
@@ -387,6 +390,7 @@ func ConfigAuthTypeNames() []string {
 func ConfigAuthTypeValues() []ConfigAuthType {
 	return []ConfigAuthType{
 		ConfigAuthTypeSession,
+		ConfigAuthTypeOidc,
 	}
 }
 
@@ -404,6 +408,7 @@ func (x ConfigAuthType) IsValid() bool {
 
 var _ConfigAuthTypeValue = map[string]ConfigAuthType{
 	"session": ConfigAuthTypeSession,
+	"oidc":    ConfigAuthTypeOidc,
 }
 
 // ParseConfigAuthType attempts to convert a string to a ConfigAuthType.
