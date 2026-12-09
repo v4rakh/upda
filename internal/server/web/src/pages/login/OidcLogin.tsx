@@ -29,7 +29,7 @@ const OidcLogin = () => {
 		});
 	}, [login, from]);
 
-	// a user the identity provider knows but upda rejected, or a failed sign-in, would be sent straight back here,
+	// a user the identity provider knows but app rejected, or a failed sign-in, would be sent straight back here,
 	// so only a user without any sign-in attempt is redirected without asking; a failed renewal ended a session instead
 	const canRedirect = !oidc.user && (!oidc.error || oidc.error.source === 'renewSilent');
 

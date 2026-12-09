@@ -42,7 +42,7 @@ const AuthProviderOidcContext: FC<{ children: ReactNode }> = ({ children }) => {
 	// an expired user would stay in storage and be sent with every request
 	useEffect(() => oidc.events.addAccessTokenExpired(() => void oidc.removeUser()), [oidc]);
 
-	// upda ended the session while the library still holds a user, which the login page would take for a rejected
+	// app ended the session while the library still holds a user, which the login page would take for a rejected
 	// sign-in and not redirect
 	useEffect(() => {
 		if (expired && oidc.user) {
@@ -50,7 +50,7 @@ const AuthProviderOidcContext: FC<{ children: ReactNode }> = ({ children }) => {
 		}
 	}, [expired, oidc]);
 
-	// the user is gone without signing out, so the session at upda ended as well
+	// the user is gone without signing out, so the session at app ended as well
 	useEffect(() => {
 		if (!oidc.isLoading && !oidc.user && isAuthenticated) {
 			dispatch(updateAuth({ isAuthenticated: false, expired: true }));
@@ -86,14 +86,14 @@ const AuthProviderOidcContext: FC<{ children: ReactNode }> = ({ children }) => {
 		async ({ preRehydrate = noop, postRehydrate = noop }: AuthContextRehydrateArgs) => {
 			preRehydrate();
 			if (oidc.user?.expired) {
-				// left over from an earlier visit, upda would only reject it
+				// left over from an earlier visit, app would only reject it
 				await oidc.removeUser();
 			} else if (oidc.user) {
 				const { isSuccess, data } = await triggerProfile();
 				if (isSuccess) {
 					dispatch(updateAuth({ isAuthenticated: true, profile: data?.data }));
 				} else {
-					// usually a token upda does not accept, e.g. for a different audience
+					// usually a token app does not accept, e.g. for a different audience
 					simpleError({ title: t('error_title'), message: t('profile_error_description') });
 				}
 			}

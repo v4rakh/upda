@@ -61,7 +61,6 @@ type ProviderConfig struct {
 }
 
 type Profile struct {
-	// Subject identifies the user stably, while PreferredUsername is for display and may change
 	Subject           string          `json:"subject"`
 	PreferredUsername string          `json:"preferredUsername"`
 	Roles             []constant.Role `json:"roles"`

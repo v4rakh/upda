@@ -3,7 +3,6 @@ import { createContext, useContext } from 'react';
 
 export interface AuthContextLoginArgs {
 	credentials: any;
-	// route to show once signed in
 	returnTo?: string;
 	preLogin?: () => void;
 	postLogin?: () => void;

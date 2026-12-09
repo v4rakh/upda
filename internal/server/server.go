@@ -207,7 +207,6 @@ func (s *Server) Start(ctx context.Context) {
 
 	s.applyAuthProvider(authProvider, apiPublicGroup, apiProtectedGroup, loginMiddleware...)
 
-	// each role includes the ones before it, the web interface hides what a role cannot reach
 	viewer := apiProtectedGroup.Group("", middlewareRequireRole(constant.RoleViewer))
 	operator := apiProtectedGroup.Group("", middlewareRequireRole(constant.RoleOperator))
 	admin := apiProtectedGroup.Group("", middlewareRequireRole(constant.RoleAdmin))

@@ -19,7 +19,6 @@ export const RequireAuth: FC<{ role?: Role; children: ReactNode | ReactNode[] }>
 	const location = useLocation();
 
 	if (!isAuthenticated) {
-		// leaving the page also stops its polling, which would only collect more 401s
 		return (
 			<Navigate
 				to={getPageFullPath(expired ? AppPaths.SESSION_EXPIRED : AppPaths.LOGIN)}
@@ -32,5 +31,4 @@ export const RequireAuth: FC<{ role?: Role; children: ReactNode | ReactNode[] }>
 	return hasRole(role) ? <>{children}</> : <ErrorPage403 />;
 };
 
-// the route RequireAuth came from, to return there once signed in
 export const useReturnTo = (): string | undefined => (useLocation().state as { from?: string } | null)?.from;

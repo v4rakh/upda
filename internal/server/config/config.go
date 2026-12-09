@@ -187,8 +187,7 @@ type Auth struct {
 	SessionCookieSameSiteMode http.SameSite
 
 	OidcIssuerUrl string `env:"AUTH_OIDC_ISSUER_URL" validate:"required_if=Type oidc,omitempty,url"`
-	// the web interface signs in with it as a public client
-	OidcClientId string `env:"AUTH_OIDC_CLIENT_ID" validate:"required_if=Type oidc"`
+	OidcClientId  string `env:"AUTH_OIDC_CLIENT_ID"  validate:"required_if=Type oidc"`
 	// expected in the aud claim of access tokens, falls back to AUTH_OIDC_CLIENT_ID
 	OidcAudience      string `env:"AUTH_OIDC_AUDIENCE"`
 	OidcScopes        string `env:"AUTH_OIDC_SCOPES,default=openid profile email"       validate:"required_if=Type oidc"`

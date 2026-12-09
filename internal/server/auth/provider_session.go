@@ -143,7 +143,6 @@ func (p *SessionProvider) Profile(c *gin.Context) (*Profile, int, error) {
 	return profile, http.StatusOK, nil
 }
 
-// RouteContext grants every role, because roles can only be assigned by an identity provider
 func (p *SessionProvider) RouteContext(c *gin.Context) (*Profile, error) {
 	session := sessions.Default(c)
 	username, ok := session.Get(sessionKeyPreferredUsername).(string)

@@ -6,7 +6,6 @@ import { Button, Result } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router';
 
-// a page of its own instead of a dialog over the old one, which would keep requesting and failing in the background
 const SessionExpired = () => {
 	const [t] = useTranslation('session_expired');
 	const { isAuthenticated } = useAuth();

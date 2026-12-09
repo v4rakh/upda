@@ -65,7 +65,6 @@ export const AuthProviderSession: FC<{ children: ReactNode }> = ({ children }) =
 
 			const profileResult = await profile();
 
-			// the login page moves on once authenticated, it knows where the user came from
 			dispatch(updateAuth({ isAuthenticated: true, profile: profileResult ? profileResult.data : undefined }));
 			postLogin();
 		},

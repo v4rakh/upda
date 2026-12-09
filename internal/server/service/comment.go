@@ -48,7 +48,6 @@ func (s *CommentService) GetById(id string) (*model.Comment, error) {
 	return e, nil
 }
 
-// Delete removes a comment of authorId, or any comment when isAdmin
 func (s *CommentService) Delete(id string, authorId string, isAdmin bool) error {
 	if id == "" || authorId == "" {
 		return service_error.ErrValidationNotBlank
