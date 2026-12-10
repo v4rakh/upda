@@ -67,7 +67,7 @@
               src = ./.;
               filter = path: type: !(type == "directory" && builtins.baseNameOf path == "node_modules");
             };
-            go = pkgs.go_1_26;
+            go = pkgs.go_1_27;
             tags = [ "prod" ];
             doCheck = false;
             env.CGO_ENABLED = "0";
@@ -118,7 +118,7 @@
             packages = with pkgs; [
               git-cliff
               gnumake
-              go_1_26
+              go_1_27
               golangci-lint
               govulncheck
               grype
