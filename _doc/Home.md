@@ -35,7 +35,7 @@ Curious about **[Use Cases](./UseCases.md)** or an **[example workflow](./Exampl
 - **Extensibility**: Users can contribute or use scripts to simplify integration from their own systems, you just need
   to call the webhook.
 - **Actions**: When an update is created or changes state, _upda_ can trigger [actions](./Usage.md#actions) that notify
-  or integrate with other systems using tools like [shoutrrr](https://containrrr.dev/shoutrrr/).
+  or integrate with other systems using tools like [shoutrrr](https://shoutrrr.nickfedor.com/).
 - **History of actions**: You can view logs of [past actions](./Usage.md#history-of-actions) triggered by updates.
 - **Events**: _upda_ records [events](./Usage.md#see-what-has-changed), such as when an update changes state or version,
   providing an audit trail of what changed and when.

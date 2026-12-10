@@ -112,7 +112,7 @@ Available **variables** which can be used with the `<VAR>VARIABLE_NAME</VAR>` sy
 
 #### shoutrrr
 
-[shoutrrr](https://github.com/containrrr/shoutrrr?tab=readme-ov-file#documentation) supports multiple services directly
+[shoutrrr](https://shoutrrr.nickfedor.com/) supports multiple services directly
 which can be provided as simple URL, e.g., `gotify://gotify.example.com:443/<token>`, where `<token>`
 can also be provided as secret: `gotify://gotify.example.com:443/<SECRET>GOTIFY_TOKEN</SECRET>`.
 

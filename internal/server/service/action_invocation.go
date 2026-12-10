@@ -13,7 +13,7 @@ import (
 	"git.myservermanager.com/varakh/upda/internal/server/repository"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
 	strutil "git.myservermanager.com/varakh/upda/internal/str"
-	"github.com/containrrr/shoutrrr"
+	"github.com/nicholas-fedor/shoutrrr"
 	"github.com/rs/zerolog/log"
 )
 
@@ -246,7 +246,7 @@ func (s *ActionInvocationService) Execute(ctx context.Context, action *model.Act
 			url = s.replaceConstants(url)
 			url = s.replaceSecrets(url)
 			url = s.replaceVars(url, eventPayloadInfo)
-			if err = shoutrrr.Send(url, body); err != nil {
+			if err = shoutrrr.SendContext(ctx, url, body, nil); err != nil {
 				return err
 			}
 		}
