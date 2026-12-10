@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"time"
@@ -121,7 +122,7 @@ func (s *ActionInvocationService) EnqueueFromEvent(event *model.Event, actions [
 	return nil
 }
 
-func (s *ActionInvocationService) Invoke(batchSize int, maxRetries int) error {
+func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, maxRetries int) error {
 	if batchSize <= 0 {
 		return service_error.NewServiceError(service_error.ErrCodeGeneral, errors.New("cannot invoke actions with invalid configured batch size"))
 	}
@@ -142,6 +143,11 @@ func (s *ActionInvocationService) Invoke(batchSize int, maxRetries int) error {
 	}
 
 	for _, actionInvocation := range actionInvocations {
+		// on shutdown, stop before claiming another invocation so none is left running
+		if err = ctx.Err(); err != nil {
+			return err
+		}
+
 		if _, err = s.UpdateState(actionInvocation.ID.String(), constant.ActionInvocationStateRunning); err != nil {
 			log.Error().Err(err).Msgf("Could not mark action invocation '%v' as running", actionInvocation.ID)
 			continue
@@ -170,7 +176,7 @@ func (s *ActionInvocationService) Invoke(batchSize int, maxRetries int) error {
 			continue
 		}
 
-		if err = s.Execute(action, eventPayload); err != nil {
+		if err = s.Execute(ctx, action, eventPayload); err != nil {
 			var cause = err
 
 			log.Error().Err(err).Msgf("Could not invoke action '%s' (%v) for action invocation '%v'", action.Label, action.ID, actionInvocation.ID)
@@ -212,7 +218,7 @@ func (s *ActionInvocationService) Invoke(batchSize int, maxRetries int) error {
 	return nil
 }
 
-func (s *ActionInvocationService) Execute(action *model.Action, eventPayloadInfo *dto.EventPayloadInformationDto) error {
+func (s *ActionInvocationService) Execute(ctx context.Context, action *model.Action, eventPayloadInfo *dto.EventPayloadInformationDto) error {
 	if action == nil || eventPayloadInfo == nil {
 		return service_error.ErrValidationNotEmpty
 	}

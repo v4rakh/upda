@@ -1,6 +1,8 @@
 package service
 
 import (
+	"context"
+
 	"git.myservermanager.com/varakh/upda/internal/server/config"
 	"github.com/go-co-op/gocron/v2"
 	"github.com/rs/zerolog/log"
@@ -34,8 +36,8 @@ func (s *ActionsInvokeTask) configureActionsInvokeTask() error {
 		return nil
 	}
 
-	runnable := func() {
-		if err := s.actionInvocationService.Invoke(s.taskConfig.ActionsInvokeBatchSize, s.taskConfig.ActionsInvokeMaxRetries); err != nil {
+	runnable := func(ctx context.Context) {
+		if err := s.actionInvocationService.Invoke(ctx, s.taskConfig.ActionsInvokeBatchSize, s.taskConfig.ActionsInvokeMaxRetries); err != nil {
 			log.Error().Err(err).Msg("Could not invoke actions")
 		}
 	}

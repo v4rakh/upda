@@ -41,7 +41,7 @@ func (h *ActionInvocationHandler) Test(c *gin.Context) {
 		return
 	}
 
-	err = h.actionInvocationService.Execute(e, &dto.EventPayloadInformationDto{Application: req.Application, Host: req.Host, Provider: req.Provider, Version: req.Version, State: req.State})
+	err = h.actionInvocationService.Execute(c.Request.Context(), e, &dto.EventPayloadInformationDto{Application: req.Application, Host: req.Host, Provider: req.Provider, Version: req.Version, State: req.State})
 
 	isSuccess := err == nil
 	var message string

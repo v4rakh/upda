@@ -77,7 +77,7 @@ func TestExecuteExpandsMarkers(t *testing.T) {
 			}
 			action := &model.Action{Type: constant.ActionTypeShoutrrr.String(), Payload: payload}
 
-			if err = s.Execute(action, &dto.EventPayloadInformationDto{Application: tt.application, Host: "web01"}); err != nil {
+			if err = s.Execute(t.Context(), action, &dto.EventPayloadInformationDto{Application: tt.application, Host: "web01"}); err != nil {
 				t.Fatalf("Execute() error = %v", err)
 			}
 
