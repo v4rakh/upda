@@ -65,22 +65,27 @@ func (s *ActionService) IsValidPayload(t constant.ActionType, payload interface{
 		return false, service_error.ErrValidationNotEmpty
 	}
 
-	var err error
-	if constant.ActionTypeShoutrrr == t {
-		var pb []byte
-		if pb, err = json.Marshal(payload); err != nil {
-			return false, err
-		}
+	switch t {
+	case constant.ActionTypeShoutrrr:
+		return isValidPayloadOf[dto.ActionPayloadShoutrrrDto](payload)
+	}
 
-		var p dto.ActionPayloadShoutrrrDto
-		if err = json.Unmarshal(pb, &p); err != nil {
-			return false, err
-		}
+	return true, nil
+}
 
-		valid := validator.New()
-		if err = valid.Struct(p); err != nil {
-			return false, err
-		}
+func isValidPayloadOf[T any](payload interface{}) (bool, error) {
+	pb, err := json.Marshal(payload)
+	if err != nil {
+		return false, err
+	}
+
+	var p T
+	if err = json.Unmarshal(pb, &p); err != nil {
+		return false, err
+	}
+
+	if err = validator.New().Struct(p); err != nil {
+		return false, err
 	}
 
 	return true, nil
