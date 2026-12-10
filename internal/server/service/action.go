@@ -68,6 +68,8 @@ func (s *ActionService) IsValidPayload(t constant.ActionType, payload interface{
 	switch t {
 	case constant.ActionTypeShoutrrr:
 		return isValidPayloadOf[dto.ActionPayloadShoutrrrDto](payload)
+	case constant.ActionTypeYafe:
+		return isValidPayloadOf[dto.ActionPayloadYafeDto](payload)
 	}
 
 	return true, nil

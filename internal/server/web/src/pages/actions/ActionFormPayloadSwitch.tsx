@@ -1,4 +1,5 @@
 import ActionFormPayloadShoutrrr from './ActionFormPayloadShoutrrr';
+import ActionFormPayloadYafe from './ActionFormPayloadYafe';
 import { ActionType } from '../../types';
 import { EventName } from '../../types/event';
 import type { FormInstance } from 'antd';
@@ -17,6 +18,7 @@ const ActionFormPayloadSwitch: FC<ActionFormPayloadSwitchProps> = ({ isLoading, 
 			{ActionType.SHOUTRRR == type && (
 				<ActionFormPayloadShoutrrr isLoading={isLoading} form={form} matchEvent={matchEvent} />
 			)}
+			{ActionType.YAFE == type && <ActionFormPayloadYafe isLoading={isLoading} matchEvent={matchEvent} />}
 		</>
 	);
 };

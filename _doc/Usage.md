@@ -63,7 +63,7 @@ host, application, provider) fits the change which happened in _upda_.
 Actions have types. Different types require different payload to set them up. [shoutrrr](#shoutrrr) is supported as
 action type, which can send notifications to a variety of services like Gotify, Ntfy, Teams, OpsGenie and many more.
 It also supports invoking calls to an external URL. This means that you can have a stream of events being triggered
-when an update arrives in _upda_.
+when an update arrives in _upda_. [yafe](#yafe) enqueues jobs in the yafe workflow engine, e.g., to deploy an update.
 
 To create an Action, go to the Actions tab and click on _Create new action_. Enter the necessary information and
 consult the Action's type documentation if necessary.
@@ -160,6 +160,26 @@ _State changed_
 | Body  | `Update's state changed to '<VAR>STATE</VAR>' for '<VAR>APPLICATION</VAR>' (<VAR>VERSION</VAR>) on <VAR>HOST</VAR> and provider <VAR>PROVIDER</VAR>.`                                                                 |
 
 In addition, you can have multiple URL fields, e.g., for sending a mail and a push notification.
+
+#### yafe
+
+[yafe](https://git.myservermanager.com/varakh/yafe) is a workflow engine. A _yafe_ action enqueues a job for a registered
+flow through yafe's REST API. The action succeeds once yafe accepted the job, it does not wait for the job to finish.
+Check the job's outcome in yafe itself.
+
+| Field   | Content                                                                                       |
+|:--------|:----------------------------------------------------------------------------------------------|
+| URL     | Base URL of the yafe daemon, e.g., `https://yafe.example.com`                                 |
+| API key | Optional, only needed when yafe uses authentication, e.g., `<SECRET>YAFE_API_KEY</SECRET>`    |
+| Flow    | Name of the registered flow, e.g., `deploy`                                                   |
+| Inputs  | Key/value pairs, each reaching the flow as `YAFE_INPUT_<KEY>` environment variable            |
+
+The API key needs the `jobs:write` role in yafe.
+
+`<VAR>` tags are only replaced in input values. URL, API key and flow accept `<CONST>` and `<SECRET>` tags only, so that
+event data can never choose which flow runs or where it is sent to. Event data arrives through webhooks, so anyone with a
+webhook token controls the variables: quote `YAFE_INPUT_*` variables in your flow's shell steps and never evaluate them
+as commands.
 
 ### History of actions
 

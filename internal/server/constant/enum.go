@@ -29,7 +29,7 @@ type EventName string
 // ENUM(created, enqueued)
 type EventState string
 
-// ENUM(shoutrrr)
+// ENUM(shoutrrr, yafe)
 type ActionType string
 
 // ENUM(created, running, retrying, success, error)

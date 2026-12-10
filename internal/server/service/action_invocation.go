@@ -250,6 +250,26 @@ func (s *ActionInvocationService) Execute(ctx context.Context, action *model.Act
 				return err
 			}
 		}
+	case constant.ActionTypeYafe.String():
+		var payload dto.ActionPayloadYafeDto
+		if payload, err = json.UnmarshalGenericJSON[dto.ActionPayloadYafeDto](bytes); err != nil {
+			return service_error.NewServiceError(service_error.ErrCodeGeneral, err)
+		}
+
+		// event data is untrusted: variables only reach input values, so an event can never pick the flow or target
+		url := s.replaceSecrets(s.replaceConstants(payload.Url))
+		apiKey := s.replaceSecrets(s.replaceConstants(payload.ApiKey))
+		flow := s.replaceSecrets(s.replaceConstants(payload.Flow))
+		inputs := make(map[string]string, len(payload.Inputs))
+		for k, v := range payload.Inputs {
+			inputs[k] = s.replaceVars(s.replaceSecrets(s.replaceConstants(v)), eventPayloadInfo)
+		}
+
+		var jobID string
+		if jobID, err = enqueueYafeJob(ctx, url, apiKey, flow, inputs); err != nil {
+			return err
+		}
+		log.Info().Str("jobId", jobID).Str("flow", flow).Msg("Enqueued yafe job")
 	default:
 		return service_error.NewServiceError(service_error.ErrCodeGeneral, errors.New("no matching action type found for invocation"))
 	}

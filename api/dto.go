@@ -42,8 +42,8 @@ type CreateConstantRequest struct {
 }
 
 type CreateActionRequest struct {
-	Label            string      `binding:"required,min=1,max=255"  json:"label"`
-	Type             string      `binding:"required,oneof=shoutrrr" json:"type"`
+	Label            string      `binding:"required,min=1,max=255"       json:"label"`
+	Type             string      `binding:"required,oneof=shoutrrr yafe" json:"type"`
 	MatchEvent       *string     `json:"matchEvent"`
 	MatchHost        *string     `json:"matchHost"`
 	MatchApplication *string     `json:"matchApplication"`
@@ -91,8 +91,8 @@ type ModifyActionMatchProviderRequest struct {
 }
 
 type ModifyActionTypeAndPayloadRequest struct {
-	Type    string      `binding:"required,oneof=shoutrrr" json:"type"`
-	Payload interface{} `binding:"required"                json:"payload"`
+	Type    string      `binding:"required,oneof=shoutrrr yafe" json:"type"`
+	Payload interface{} `binding:"required"                     json:"payload"`
 }
 
 type ModifyActionEnabledRequest struct {

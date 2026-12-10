@@ -1,8 +1,9 @@
 import ActionFormPayloadSwitch from './ActionFormPayloadSwitch';
 import ActionFormType from './ActionFormType';
+import { ActionPayloadFormValues, toActionPayload } from './actionPayload';
 import ActionSelectEvent from './ActionSelectEvent';
 import { useCreateActionMutation } from '../../api/actionsApi';
-import { ActionPayloadShoutrrr, ActionType } from '../../types';
+import { ActionType } from '../../types';
 import { useNotification } from '../../use/useNotification';
 import { PlusOutlined } from '@ant-design/icons';
 import { Button, Collapse, Divider, Form, Input, Switch } from 'antd';
@@ -47,7 +48,7 @@ const CreateAction = (): ReactNode => {
 	const onSubmit = useCallback(() => {
 		form.validateFields().then(
 			(
-				values: ActionPayloadShoutrrr & {
+				values: ActionPayloadFormValues & {
 					label: string;
 					type: ActionType;
 					enabled: boolean;
@@ -65,7 +66,7 @@ const CreateAction = (): ReactNode => {
 					matchApplication: values.matchApplication,
 					matchProvider: values.matchProvider,
 					matchHost: values.matchHost,
-					payload: { urls: values.urls, body: values.body }
+					payload: toActionPayload(values.type, values)
 				});
 			}
 		);

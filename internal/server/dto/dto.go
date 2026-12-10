@@ -6,6 +6,14 @@ type ActionPayloadShoutrrrDto struct {
 	Urls []string `binding:"required" json:"urls" validate:"required,min=1"`
 }
 
+// ActionPayloadYafeDto payload for enqueueing a yafe job
+type ActionPayloadYafeDto struct {
+	Url    string            `binding:"required" json:"url"  validate:"required"`
+	ApiKey string            `json:"apiKey"`
+	Flow   string            `binding:"required" json:"flow" validate:"required"`
+	Inputs map[string]string `json:"inputs"`
+}
+
 // EventPayloadInformationDto general event payload
 type EventPayloadInformationDto struct {
 	Host           string

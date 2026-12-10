@@ -19,7 +19,7 @@ const ActionFormType: FC<ActionFormTypeProps> = ({ isLoading, initialValue }): R
 				disabled={isLoading}
 				style={{ width: 150 }}
 				variant="filled"
-				options={[{ value: ActionType.SHOUTRRR, label: `${t(ActionType.SHOUTRRR.toLowerCase())}` }]}
+				options={Object.values(ActionType).map((value) => ({ value, label: t(value) }))}
 			/>
 		</Form.Item>
 	);

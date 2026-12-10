@@ -115,12 +115,15 @@ func (x ActionInvocationState) AppendText(b []byte) ([]byte, error) {
 const (
 	// ActionTypeShoutrrr is a ActionType of type shoutrrr.
 	ActionTypeShoutrrr ActionType = "shoutrrr"
+	// ActionTypeYafe is a ActionType of type yafe.
+	ActionTypeYafe ActionType = "yafe"
 )
 
 var ErrInvalidActionType = fmt.Errorf("not a valid ActionType, try [%s]", strings.Join(_ActionTypeNames, ", "))
 
 var _ActionTypeNames = []string{
 	string(ActionTypeShoutrrr),
+	string(ActionTypeYafe),
 }
 
 // ActionTypeNames returns a list of possible string values of ActionType.
@@ -134,6 +137,7 @@ func ActionTypeNames() []string {
 func ActionTypeValues() []ActionType {
 	return []ActionType{
 		ActionTypeShoutrrr,
+		ActionTypeYafe,
 	}
 }
 
@@ -151,6 +155,7 @@ func (x ActionType) IsValid() bool {
 
 var _ActionTypeValue = map[string]ActionType{
 	"shoutrrr": ActionTypeShoutrrr,
+	"yafe":     ActionTypeYafe,
 }
 
 // ParseActionType attempts to convert a string to a ActionType.

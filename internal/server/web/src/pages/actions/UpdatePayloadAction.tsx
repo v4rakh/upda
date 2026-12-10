@@ -1,7 +1,8 @@
 import ActionFormPayloadSwitch from './ActionFormPayloadSwitch';
 import ActionFormType from './ActionFormType';
+import { ActionPayloadFormValues, toActionFormValues, toActionPayload } from './actionPayload';
 import { useModifyTypeAndPayloadActionMutation } from '../../api/actionsApi';
-import { ActionPayloadShoutrrr, ActionType } from '../../types';
+import { ActionPayload, ActionType } from '../../types';
 import { EventName } from '../../types/event';
 import { useNotification } from '../../use/useNotification';
 import { SettingOutlined } from '@ant-design/icons';
@@ -12,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 export interface UpdatePayloadActionProps {
 	id: string;
 	type: ActionType;
-	payload: ActionPayloadShoutrrr | undefined;
+	payload: ActionPayload | undefined;
 	matchEvent?: EventName;
 }
 
@@ -43,8 +44,8 @@ const UpdateTypeAndPayloadAction: FC<UpdatePayloadActionProps> = ({ id, type, pa
 	}, [isError, error, t, apiError]);
 
 	const onSubmit = useCallback(
-		(values: ActionPayloadShoutrrr & { type: ActionType }) => {
-			modify({ id: id, body: { type: values.type, payload: { urls: values.urls, body: values.body } } });
+		(values: ActionPayloadFormValues & { type: ActionType }) => {
+			modify({ id: id, body: { type: values.type, payload: toActionPayload(values.type, values) } });
 		},
 		[id, modify]
 	);
@@ -68,7 +69,7 @@ const UpdateTypeAndPayloadAction: FC<UpdatePayloadActionProps> = ({ id, type, pa
 							form={form}
 							style={{ maxWidth: '100%' }}
 							onFinish={onSubmit}
-							initialValues={{ type, ...payload }}
+							initialValues={{ type, ...toActionFormValues(payload) }}
 							layout="vertical">
 							<ActionFormType isLoading={isLoading} initialValue={typeValue} />
 							<ActionFormPayloadSwitch isLoading={isLoading} type={typeValue} form={form} matchEvent={matchEvent} />

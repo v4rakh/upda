@@ -54,7 +54,28 @@
   "action_form_type": {
     "shoutrrr": "shoutrrr",
     "type_help": "Changing the action's type also changes the required configuration",
-    "type_label": "Type"
+    "type_label": "Type",
+    "yafe": "yafe"
+  },
+  "action_form_yafe": {
+    "api_key_help": "API key of the yafe daemon, only needed when it uses authentication. Store it as a secret and reference it with the SECRET syntax.",
+    "api_key_label": "API key",
+    "api_key_placeholder": "<SECRET>YAFE_API_KEY</SECRET>",
+    "flow_help": "Name of the registered flow to enqueue a job for.",
+    "flow_label": "Flow",
+    "flow_placeholder": "deploy",
+    "flow_required": "Flow is required",
+    "global_help_banner": "Enqueues a job in <b><a href=\"https://git.myservermanager.com/varakh/yafe\" target=\"_blank\">yafe</a></b>. The action succeeds once yafe accepted the job, not when the job finished.<br/><b>URL</b>, <b>API key</b> and <b>flow</b> accept <code>&lt;CONST&gt;KEY&lt;CONST&gt;</code> and <code>&lt;SECRET&gt;KEY&lt;SECRET&gt;</code>. <b>Input</b> values also accept <code>&lt;VAR&gt;KEY&lt;VAR&gt;</code>.<br/>Event data can be sent by anyone with a webhook token. Quote <code>YAFE_INPUT_*</code> variables in your flow and never run them as commands.",
+    "input_key_placeholder": "version",
+    "input_key_required": "Provide a key or delete this input",
+    "input_value_placeholder": "<VAR>VERSION</VAR>",
+    "inputs_help": "Inputs reach the flow as YAFE_INPUT_<KEY> environment variables.",
+    "inputs_label": "Inputs",
+    "inputs_new": "New input",
+    "url_help": "Base URL of the yafe daemon.",
+    "url_label": "URL",
+    "url_placeholder": "https://yafe.example.com",
+    "url_required": "URL is required"
   },
   "action_invocation_delete": {
     "cancel": "Cancel",
@@ -136,7 +157,8 @@
     "version": "Test Version"
   },
   "action_text_type": {
-    "shoutrrr": "shoutrrr"
+    "shoutrrr": "shoutrrr",
+    "yafe": "yafe"
   },
   "action_update_enabled": {
     "error_default_update_value": "Unable to update enabled flag. Please make sure your device has network connection.",

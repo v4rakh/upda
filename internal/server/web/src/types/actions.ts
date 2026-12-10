@@ -4,7 +4,8 @@ import ActionOrder from '../constants/api/actionOrder';
 import ActionOrderBy from '../constants/api/actionOrderBy';
 
 export enum ActionType {
-	SHOUTRRR = 'shoutrrr'
+	SHOUTRRR = 'shoutrrr',
+	YAFE = 'yafe'
 }
 
 export type ActionsResponse = {
@@ -24,7 +25,7 @@ export interface ActionResponse {
 	id: string;
 	label: string;
 	type: ActionType;
-	payload: ActionPayloadShoutrrr;
+	payload: ActionPayload;
 	matchEvent?: EventName;
 	matchHost?: string;
 	matchApplication?: string;
@@ -47,6 +48,15 @@ export interface ActionPayloadShoutrrr {
 	urls: string[];
 	body: string;
 }
+
+export interface ActionPayloadYafe {
+	url: string;
+	apiKey?: string;
+	flow: string;
+	inputs?: Record<string, string>;
+}
+
+export type ActionPayload = ActionPayloadShoutrrr | ActionPayloadYafe;
 
 export interface ActionSingleResponse {
 	data: ActionResponse;
@@ -74,7 +84,7 @@ export type ModifyActionMatchProviderRequest = {
 
 export type ModifyActionPayloadRequest = {
 	type: ActionType;
-	payload: ActionPayloadShoutrrr;
+	payload: ActionPayload;
 };
 
 export type ModifyActionEnabledRequest = {
@@ -88,7 +98,7 @@ export type CreateActionRequest = {
 	matchApplication?: string;
 	matchHost?: string;
 	matchProvider?: string;
-	payload: ActionPayloadShoutrrr;
+	payload: ActionPayload;
 	enabled: boolean;
 };
 
