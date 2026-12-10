@@ -72,7 +72,12 @@ const UpdateTypeAndPayloadAction: FC<UpdatePayloadActionProps> = ({ id, type, pa
 							initialValues={{ type, ...toActionFormValues(payload) }}
 							layout="vertical">
 							<ActionFormType isLoading={isLoading} initialValue={typeValue} />
-							<ActionFormPayloadSwitch isLoading={isLoading} type={typeValue} form={form} matchEvent={matchEvent} />
+							<ActionFormPayloadSwitch
+								isLoading={isLoading}
+								type={typeValue}
+								form={form}
+								matchEvent={matchEvent}
+							/>
 							<Form.Item>
 								<Button type="primary" htmlType="submit" disabled={isLoading} loading={isLoading}>
 									{t('submit')}

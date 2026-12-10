@@ -141,11 +141,11 @@ const Comments = ({ updateId }: CommentProps): ReactNode => {
 						<List.Item
 							extra={
 								(isOwn(comment) || (isOperator && hasRole(Role.ADMIN))) && (
-								<DeleteComment
-									onDeleteSuccess={() => removeComment(comment.id)}
-									key={`delete_${comment.id}`}
-									id={comment.id}
-								/>
+									<DeleteComment
+										onDeleteSuccess={() => removeComment(comment.id)}
+										key={`delete_${comment.id}`}
+										id={comment.id}
+									/>
 								)
 							}>
 							<List.Item.Meta

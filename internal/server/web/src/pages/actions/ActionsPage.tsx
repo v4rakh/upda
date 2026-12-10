@@ -88,9 +88,7 @@ const ActionsPage = () => {
 				);
 				queryParams.append(
 					ActionFilterQueryParamNames.ORDER,
-					(sort as SorterResult<ActionResponse>).order === 'descend'
-						? ActionOrder.DESC
-						: (ActionOrder.ASC)
+					(sort as SorterResult<ActionResponse>).order === 'descend' ? ActionOrder.DESC : ActionOrder.ASC
 				);
 			}
 			setSearchQueryParams(queryParams);

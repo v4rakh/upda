@@ -9,7 +9,9 @@ export interface UpdateSkipOnNewVersionStateDefinitionProps {
 	entity: UpdateStateDefinition;
 }
 
-const UpdateSkipOnNewVersionStateDefinition: FC<UpdateSkipOnNewVersionStateDefinitionProps> = ({ entity }): ReactNode => {
+const UpdateSkipOnNewVersionStateDefinition: FC<UpdateSkipOnNewVersionStateDefinitionProps> = ({
+	entity
+}): ReactNode => {
 	const [t] = useTranslation('state_definition_update_skip_on_new_version');
 	const { apiError } = useNotification();
 

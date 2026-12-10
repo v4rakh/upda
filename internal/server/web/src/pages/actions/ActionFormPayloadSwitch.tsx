@@ -12,7 +12,12 @@ export interface ActionFormPayloadSwitchProps {
 	matchEvent?: EventName | string;
 }
 
-const ActionFormPayloadSwitch: FC<ActionFormPayloadSwitchProps> = ({ isLoading, type, form, matchEvent }): ReactNode => {
+const ActionFormPayloadSwitch: FC<ActionFormPayloadSwitchProps> = ({
+	isLoading,
+	type,
+	form,
+	matchEvent
+}): ReactNode => {
 	return (
 		<>
 			{ActionType.SHOUTRRR == type && (

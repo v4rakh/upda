@@ -54,18 +54,18 @@ const Event: FC<EventProps> = ({ entity, onDeleteSuccess }): ReactNode => {
 					{formatDateTimeWithTimeZone(entity.createdAt, DateTimeStyle.LONG, DateTimeStyle.MEDIUM, locale)}
 				</Text>,
 				isOperator && (
-				<Popconfirm
-					key={`${entity.id}_del_confirm`}
-					title={t('delete_title')}
-					onConfirm={() => deleteEvent({ id: entity.id })}
-					okText={t('delete')}
-					placement="bottom"
-					cancelText={t('cancel')}
-					okButtonProps={{ icon: <DeleteOutlined />, type: 'primary', danger: true }}>
-					<Tooltip title={t('help_delete')} placement="bottom">
-						<Button key="del" size="small" icon={<DeleteOutlined />} type="text" danger />
-					</Tooltip>
-				</Popconfirm>
+					<Popconfirm
+						key={`${entity.id}_del_confirm`}
+						title={t('delete_title')}
+						onConfirm={() => deleteEvent({ id: entity.id })}
+						okText={t('delete')}
+						placement="bottom"
+						cancelText={t('cancel')}
+						okButtonProps={{ icon: <DeleteOutlined />, type: 'primary', danger: true }}>
+						<Tooltip title={t('help_delete')} placement="bottom">
+							<Button key="del" size="small" icon={<DeleteOutlined />} type="text" danger />
+						</Tooltip>
+					</Popconfirm>
 				)
 			].filter(Boolean)}>
 			<EventText name={entity.name} payload={entity.payload} />

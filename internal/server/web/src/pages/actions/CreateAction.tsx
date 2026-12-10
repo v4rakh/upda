@@ -126,7 +126,12 @@ const CreateAction = (): ReactNode => {
 									<Input placeholder={t('all')} variant="filled" />
 								</Form.Item>
 								<ActionFormType isLoading={isLoading} initialValue={ActionType.SHOUTRRR} />
-								<ActionFormPayloadSwitch isLoading={isLoading} type={type} form={form} matchEvent={matchEvent} />
+								<ActionFormPayloadSwitch
+									isLoading={isLoading}
+									type={type}
+									form={form}
+									matchEvent={matchEvent}
+								/>
 								<Form.Item
 									label={t('enabled_label')}
 									tooltip={t('enabled_help')}
