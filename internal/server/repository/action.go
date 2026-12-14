@@ -113,11 +113,11 @@ func (r *ActionDbRepo) UpdateLabel(id string, label string) (*model.Action, erro
 	e.Label = label
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("label").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -138,11 +138,11 @@ func (r *ActionDbRepo) UpdateType(id string, t string) (*model.Action, error) {
 	e.Type = t
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("type").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -163,11 +163,11 @@ func (r *ActionDbRepo) UpdateMatchEvent(id string, matchEvent *string) (*model.A
 	e.MatchEvent = matchEvent
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("match_event").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -188,11 +188,11 @@ func (r *ActionDbRepo) UpdateMatchApplication(id string, matchApplication *strin
 	e.MatchApplication = matchApplication
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("match_application").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -213,11 +213,11 @@ func (r *ActionDbRepo) UpdateMatchProvider(id string, matchProvider *string) (*m
 	e.MatchProvider = matchProvider
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("match_provider").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -238,11 +238,11 @@ func (r *ActionDbRepo) UpdateMatchHost(id string, matchHost *string) (*model.Act
 	e.MatchHost = matchHost
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("match_host").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -272,11 +272,11 @@ func (r *ActionDbRepo) UpdateTypeAndPayload(id string, t string, payload interfa
 	e.Payload = b
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("type", "payload").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -297,11 +297,11 @@ func (r *ActionDbRepo) UpdateEnabled(id string, enabled bool) (*model.Action, er
 	e.Enabled = enabled
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("enabled").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil

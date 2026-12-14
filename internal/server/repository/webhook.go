@@ -83,11 +83,11 @@ func (r *WebhookDbRepo) UpdateLabel(id string, label string) (*model.Webhook, er
 	e.Label = label
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("label").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -108,11 +108,11 @@ func (r *WebhookDbRepo) UpdateIgnoreHost(id string, ignoreHost bool) (*model.Web
 	e.IgnoreHost = ignoreHost
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("ignore_host").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -133,11 +133,11 @@ func (r *WebhookDbRepo) UpdateIgnoreHostReplacement(id string, ignoreHostReplace
 	e.IgnoreHostReplacement = ignoreHostReplacement
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("ignore_host_replacement").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil

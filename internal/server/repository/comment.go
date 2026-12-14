@@ -80,11 +80,11 @@ func (r *CommentDbRepo) UpdateContent(id string, content string) (*model.Comment
 	e.Content = content
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("content").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil

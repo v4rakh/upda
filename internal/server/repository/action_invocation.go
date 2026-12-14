@@ -93,11 +93,11 @@ func (r *ActionInvocationDbRepo) UpdateRetryCount(id string, retryCount int) (*m
 	e.RetryCount = retryCount
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("retry_count").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -132,11 +132,11 @@ func (r *ActionInvocationDbRepo) UpdateState(id string, state string) (*model.Ac
 	e.State = state
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("state").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -157,11 +157,11 @@ func (r *ActionInvocationDbRepo) UpdateMessage(id string, message *string) (*mod
 	e.Message = message
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("message").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil

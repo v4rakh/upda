@@ -130,11 +130,11 @@ func (r *UpdateDbRepo) UpdateState(id string, state string) (*model.Update, erro
 	e.State = state
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("state").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -163,11 +163,11 @@ func (r *UpdateDbRepo) Update(id string, version string, metadata interface{}) (
 	e.Version = version
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("version", "metadata").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil

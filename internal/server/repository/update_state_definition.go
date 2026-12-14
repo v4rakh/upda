@@ -154,11 +154,11 @@ func (r *UpdateStateDefinitionDbRepo) Update(id string, name string, label strin
 	e.SortOrder = sortOrder
 
 	var res *gorm.DB
-	if res = r.db.Save(&e); res.Error != nil {
+	if res = r.db.Model(e).Select("name", "label", "color", "icon", "description", "is_initial", "skip_on_new_version", "sort_order").Updates(e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
-		return e, service_error.ErrDatabaseRowsExpected
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
