@@ -42,9 +42,9 @@ type CreateConstantRequest struct {
 }
 
 type CreateActionRequest struct {
-	Label            string      `binding:"required,min=1,max=255"       json:"label"`
-	Type             string      `binding:"required,oneof=shoutrrr yafe" json:"type"`
-	MatchEvent       *string     `json:"matchEvent"`
+	Label            string      `binding:"required,min=1,max=255"                                                                                                 json:"label"`
+	Type             string      `binding:"required,oneof=shoutrrr yafe"                                                                                           json:"type"`
+	MatchEvent       *string     `binding:"omitnil,oneof=update_created update_updated update_updated_state update_updated_version update_deleted comment_created" json:"matchEvent"`
 	MatchHost        *string     `json:"matchHost"`
 	MatchApplication *string     `json:"matchApplication"`
 	MatchProvider    *string     `json:"matchProvider"`
@@ -75,7 +75,7 @@ type ModifyActionLabelRequest struct {
 }
 
 type ModifyActionMatchEventRequest struct {
-	MatchEvent *string `json:"matchEvent"`
+	MatchEvent *string `binding:"omitnil,oneof=update_created update_updated update_updated_state update_updated_version update_deleted comment_created" json:"matchEvent"`
 }
 
 type ModifyActionMatchHostRequest struct {

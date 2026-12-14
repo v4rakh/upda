@@ -47,3 +47,18 @@ func TestPaginationBounds(t *testing.T) {
 		t.Error("negative skip accepted")
 	}
 }
+
+// a misspelt event was stored and the action then never fired, without any error
+func TestMatchEventMustBeAnEventName(t *testing.T) {
+	valid, typo := "update_created", "update_create"
+
+	if err := binding.Validator.ValidateStruct(ModifyActionMatchEventRequest{}); err != nil {
+		t.Errorf("no matchEvent, matching every event, rejected: %v", err)
+	}
+	if err := binding.Validator.ValidateStruct(ModifyActionMatchEventRequest{MatchEvent: &valid}); err != nil {
+		t.Errorf("matchEvent %q rejected: %v", valid, err)
+	}
+	if err := binding.Validator.ValidateStruct(ModifyActionMatchEventRequest{MatchEvent: &typo}); err == nil {
+		t.Errorf("matchEvent %q accepted", typo)
+	}
+}
