@@ -79,12 +79,7 @@ func (s *WebhookInvocationService) ExecuteDiun(id string, token string, req api.
 		host = e.IgnoreHostReplacement
 	}
 
-	// assume the "image" attribute has a : separator at the end
-	ss := strings.Split(req.Image, ":")
-	version := ss[len(ss)-1]
-	app := strings.Join(ss, "")
-	app = strings.ReplaceAll(app, version, "")
-
+	app, version := splitImage(req.Image)
 	if version == "" {
 		version = req.Digest
 	}
@@ -95,4 +90,15 @@ func (s *WebhookInvocationService) ExecuteDiun(id string, token string, req api.
 	}
 
 	return nil
+}
+
+// splitImage splits an image reference into name and tag. A colon before the last slash belongs to a
+// registry port, so "localhost:5000/app" has no tag.
+func splitImage(image string) (string, string) {
+	i := strings.LastIndex(image, ":")
+	if i <= strings.LastIndex(image, "/") {
+		return image, ""
+	}
+
+	return image[:i], image[i+1:]
 }
