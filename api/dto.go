@@ -146,7 +146,7 @@ type WebhookDiunRequest struct {
 // query parameters
 
 type PaginateUpdateRequest struct {
-	PageSize   int    `binding:"numeric,gte=1"                                                    form:"pageSize,default=5"`
+	PageSize   int    `binding:"numeric,gte=1,lte=1000"                                           form:"pageSize,default=5"`
 	Page       int    `binding:"numeric,gte=1"                                                    form:"page,default=1"`
 	Order      string `binding:"oneof=asc desc"                                                   form:"order,default=desc"`
 	OrderBy    string `binding:"oneof=id application provider host version created_at updated_at" form:"orderBy,default=updated_at"`
@@ -155,37 +155,37 @@ type PaginateUpdateRequest struct {
 }
 
 type PaginateWebhookRequest struct {
-	PageSize int    `binding:"numeric,gte=1"                             form:"pageSize,default=5"`
+	PageSize int    `binding:"numeric,gte=1,lte=1000"                    form:"pageSize,default=5"`
 	Page     int    `binding:"numeric,gte=1"                             form:"page,default=1"`
 	Order    string `binding:"oneof=asc desc"                            form:"order,default=asc"`
 	OrderBy  string `binding:"oneof=id label type created_at updated_at" form:"orderBy,default=label"`
 }
 
 type PaginateActionRequest struct {
-	PageSize int    `binding:"numeric,gte=1"                             form:"pageSize,default=5"`
+	PageSize int    `binding:"numeric,gte=1,lte=1000"                    form:"pageSize,default=5"`
 	Page     int    `binding:"numeric,gte=1"                             form:"page,default=1"`
 	Order    string `binding:"oneof=asc desc"                            form:"order,default=asc"`
 	OrderBy  string `binding:"oneof=id label type created_at updated_at" form:"orderBy,default=label"`
 }
 
 type PaginateActionInvocationRequest struct {
-	PageSize int    `binding:"numeric,gte=1"                                    form:"pageSize,default=5"`
+	PageSize int    `binding:"numeric,gte=1,lte=1000"                           form:"pageSize,default=5"`
 	Page     int    `binding:"numeric,gte=1"                                    form:"page,default=1"`
 	Order    string `binding:"oneof=asc desc"                                   form:"order,default=desc"`
 	OrderBy  string `binding:"oneof=id state retry_count created_at updated_at" form:"orderBy,default=created_at"`
 }
 
 type EventWindowRequest struct {
-	Size     int     `binding:"numeric,gte=1"                       form:"size,default=10"`
-	Skip     int     `binding:"numeric"                             form:"skip,default=0"`
+	Size     int     `binding:"numeric,gte=1,lte=1000"              form:"size,default=10"`
+	Skip     int     `binding:"numeric,gte=0"                       form:"skip,default=0"`
 	Order    string  `binding:"oneof=asc desc"                      form:"order,default=desc"`
 	OrderBy  string  `binding:"oneof=id name created_at updated_at" form:"orderBy,default=created_at"`
 	UpdateID *string `binding:"omitempty,uuid4"                     form:"updateId"`
 }
 
 type PaginateCommentRequest struct {
-	PageSize int `binding:"numeric,gte=1" form:"pageSize,default=5"`
-	Page     int `binding:"numeric,gte=1" form:"page,default=1"`
+	PageSize int `binding:"numeric,gte=1,lte=1000" form:"pageSize,default=5"`
+	Page     int `binding:"numeric,gte=1"          form:"page,default=1"`
 }
 
 // uri parameters

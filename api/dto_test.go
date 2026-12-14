@@ -27,3 +27,23 @@ func TestEventWindowRequestRejectsInvalidUpdateID(t *testing.T) {
 		t.Errorf("missing updateId rejected: %v", err)
 	}
 }
+
+// an unbounded page size let one request load a whole table, and a negative skip echoed a wrong window
+func TestPaginationBounds(t *testing.T) {
+	page := PaginateUpdateRequest{Page: 1, Order: "desc", OrderBy: "updated_at", SearchIn: "application"}
+	window := EventWindowRequest{Size: 10, Order: "desc", OrderBy: "created_at"}
+
+	page.PageSize = 512 // the largest page size the web interface offers
+	if err := binding.Validator.ValidateStruct(page); err != nil {
+		t.Errorf("pageSize 512 rejected: %v", err)
+	}
+	page.PageSize = 10_000_000
+	if err := binding.Validator.ValidateStruct(page); err == nil {
+		t.Error("pageSize 10000000 accepted")
+	}
+
+	window.Skip = -10
+	if err := binding.Validator.ValidateStruct(window); err == nil {
+		t.Error("negative skip accepted")
+	}
+}
