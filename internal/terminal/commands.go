@@ -19,8 +19,6 @@ const (
 	envWebhookToken = "UPDA_WEBHOOK_TOKEN" //nolint:gosec // env var name, not a credential
 
 	flagUrl                = "url"
-	flagUser               = "user"
-	flagPass               = "pass"
 	flagWebhookId          = "webhook-id"
 	flagWebhookToken       = "webhook-token"
 	flagWebhookApplication = "application"
@@ -213,13 +211,6 @@ func newClient(cmd *cli.Command) *resty.Client {
 	client.SetDisableWarn(true)
 	client.SetTimeout(cmd.Duration(flagTimeout))
 	client.SetBaseURL(cmd.String(flagUrl))
-
-	username := cmd.String(flagUser)
-	pass := cmd.String(flagPass)
-
-	if username != "" && pass != "" {
-		client.SetBasicAuth(cmd.String(flagUser), cmd.String(flagPass))
-	}
 
 	return client
 }
