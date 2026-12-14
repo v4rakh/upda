@@ -258,19 +258,7 @@ func (s *EventService) ExtractPayloadInfo(event *model.Event) (*dto.EventPayload
 			return nil, service_error.NewServiceError(service_error.ErrCodeGeneral, err)
 		}
 		return &dto.EventPayloadInformationDto{Host: p.Host, Application: p.Application, Provider: p.Provider, Version: p.Version, State: p.State, StateLabel: p.StateLabel}, nil
-	case constant.EventNameUpdateUpdatedState.String():
-		var p api.EventPayloadUpdateUpdatedDto
-		if p, err = json.UnmarshalGenericJSON[api.EventPayloadUpdateUpdatedDto](bytes); err != nil {
-			return nil, service_error.NewServiceError(service_error.ErrCodeGeneral, err)
-		}
-		return &dto.EventPayloadInformationDto{Host: p.Host, Application: p.Application, Provider: p.Provider, Version: p.Version, State: p.State, StateLabel: p.StateLabel}, nil
-	case constant.EventNameUpdateUpdatedVersion.String():
-		var p api.EventPayloadUpdateUpdatedDto
-		if p, err = json.UnmarshalGenericJSON[api.EventPayloadUpdateUpdatedDto](bytes); err != nil {
-			return nil, service_error.NewServiceError(service_error.ErrCodeGeneral, err)
-		}
-		return &dto.EventPayloadInformationDto{Host: p.Host, Application: p.Application, Provider: p.Provider, Version: p.Version, State: p.State, StateLabel: p.StateLabel}, nil
-	case constant.EventNameUpdateUpdated.String():
+	case constant.EventNameUpdateUpdatedState.String(), constant.EventNameUpdateUpdatedVersion.String(), constant.EventNameUpdateUpdated.String():
 		var p api.EventPayloadUpdateUpdatedDto
 		if p, err = json.UnmarshalGenericJSON[api.EventPayloadUpdateUpdatedDto](bytes); err != nil {
 			return nil, service_error.NewServiceError(service_error.ErrCodeGeneral, err)
