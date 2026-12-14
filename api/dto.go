@@ -295,10 +295,6 @@ type UpdatePageResponse struct {
 	TotalPages    int64             `json:"totalPages"`
 }
 
-type UpdateDataPageResponse struct {
-	Data *UpdatePageResponse `json:"data"`
-}
-
 func NewUpdatePageResponse(content []*UpdateResponse, page int, pageSize int, orderBy string, order string, totalElements int64, totalPages int64) *UpdatePageResponse {
 	e := new(UpdatePageResponse)
 	e.Content = content
@@ -474,10 +470,6 @@ type SecretPageResponse struct {
 	Content []*SecretResponse `json:"content"`
 }
 
-type SecretDataPageResponse struct {
-	Data *SecretPageResponse `json:"data"`
-}
-
 func NewSecretPageResponse(content []*SecretResponse) *SecretPageResponse {
 	e := new(SecretPageResponse)
 	e.Content = content
@@ -508,10 +500,6 @@ func NewConstantSingleResponse(id string, key string, value string, createdAt ti
 
 type ConstantPageResponse struct {
 	Content []*ConstantResponse `json:"content"`
-}
-
-type ConstantDataPageResponse struct {
-	Data *ConstantPageResponse `json:"data"`
 }
 
 func NewConstantPageResponse(content []*ConstantResponse) *ConstantPageResponse {
@@ -672,10 +660,6 @@ type FilterPresetPageResponse struct {
 	Content []*FilterPresetResponse `json:"content"`
 }
 
-type FilterPresetDataPageResponse struct {
-	Data *FilterPresetDataPageResponse `json:"data"`
-}
-
 func NewFilterPresetPageResponse(content []*FilterPresetResponse) *FilterPresetPageResponse {
 	e := new(FilterPresetPageResponse)
 	e.Content = content
@@ -714,10 +698,6 @@ type CommentPageResponse struct {
 	PageSize      int                `json:"pageSize"`
 	TotalElements int64              `json:"totalElements"`
 	TotalPages    int64              `json:"totalPages"`
-}
-
-type CommentDataPageResponse struct {
-	Data *CommentDataPageResponse `json:"data"`
 }
 
 func NewCommentPageResponse(content []*CommentResponse, page int, pageSize int, totalElements int64, totalPages int64) *CommentPageResponse {
@@ -800,10 +780,6 @@ type UpdateStateDefinitionPageResponse struct {
 	Content []*UpdateStateDefinitionResponse `json:"content"`
 }
 
-type UpdateStateDefinitionDataPageResponse struct {
-	Data *UpdateStateDefinitionPageResponse `json:"data"`
-}
-
 func NewUpdateStateDefinitionPageResponse(content []*UpdateStateDefinitionResponse) *UpdateStateDefinitionPageResponse {
 	e := new(UpdateStateDefinitionPageResponse)
 	e.Content = content
@@ -845,10 +821,6 @@ func NewUpdateStateTransitionSingleResponse(id string, fromState UpdateStateDefi
 
 type UpdateStateTransitionPageResponse struct {
 	Content []*UpdateStateTransitionResponse `json:"content"`
-}
-
-type UpdateStateTransitionDataPageResponse struct {
-	Data *UpdateStateTransitionPageResponse `json:"data"`
 }
 
 func NewUpdateStateTransitionPageResponse(content []*UpdateStateTransitionResponse) *UpdateStateTransitionPageResponse {
