@@ -236,6 +236,10 @@ func criterionUpdateSearch(searchTerm string, searchIn string) func(db *gorm.DB)
 		return func(db *gorm.DB) *gorm.DB {
 			return db.Where("provider LIKE ?", "%"+searchTerm+"%")
 		}
+	case "version":
+		return func(db *gorm.DB) *gorm.DB {
+			return db.Where("version LIKE ?", "%"+searchTerm+"%")
+		}
 	default:
 		return func(db *gorm.DB) *gorm.DB {
 			return db.Where("application LIKE ?", "%"+searchTerm+"%")
