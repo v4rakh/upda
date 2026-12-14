@@ -228,6 +228,7 @@ func middlewareEnforceJsonContentType() gin.HandlerFunc {
 }
 
 // middlewareFSRewrite rewrites a path to a static file system allowing to provide additional gin handlers to be applied on success
+// A directory answers 404, because it opens fine but cannot be copied into the response
 func middlewareFSRewrite(basePath string, fs ginstatic.ServeFileSystem, handlerFuncs ...*gin.HandlerFunc) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		p := c.Request.URL.Path
@@ -248,6 +249,12 @@ func middlewareFSRewrite(basePath string, fs ginstatic.ServeFileSystem, handlerF
 			defer func(f http.File) {
 				_ = f.Close()
 			}(f)
+
+			if st, statErr := f.Stat(); statErr != nil || st.IsDir() {
+				c.Status(http.StatusNotFound)
+				c.Abort()
+				return
+			}
 
 			c.Status(http.StatusOK)
 			c.Header(api.HeaderContentType, mime.TypeByExtension(filepath.Ext(relPath)))
