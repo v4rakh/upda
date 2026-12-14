@@ -202,6 +202,19 @@ func middlewareRequireRole(role constant.Role) gin.HandlerFunc {
 	}
 }
 
+// middlewareLimitBody rejects bodies above limit bytes before a handler reads them into memory. A chunked
+// body has no length up front, so reading past the limit fails instead
+func middlewareLimitBody(limit int64) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.Request.ContentLength > limit {
+			c.AbortWithStatusJSON(http.StatusRequestEntityTooLarge, api.NewErrorResponseWithStatusAndMessage(service_error.ErrCodeIllegalArgument.String(), "request body too large"))
+			return
+		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limit)
+		c.Next()
+	}
+}
+
 // middlewareEnforceJsonContentType enforces JSON content type
 func middlewareEnforceJsonContentType() gin.HandlerFunc {
 	return func(c *gin.Context) {
