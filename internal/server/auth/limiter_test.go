@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -18,17 +20,18 @@ func request(remote string) *http.Request {
 	return req
 }
 
+// an attempt that Allow reserved and Succeeded never returned counts as a failure
 func TestLoginLimiterCountsOnlyFailures(t *testing.T) {
 	limiter := NewLoginLimiter(LoginLimits{MaxFailures: 2, Window: time.Minute, MaxClients: 10})
 	client := request("192.0.2.1:1000")
 
 	for range 10 {
 		require.True(t, limiter.Allow(client))
+		limiter.Succeeded(client)
 	}
 
-	limiter.Failed(client)
 	require.True(t, limiter.Allow(client))
-	limiter.Failed(client)
+	require.True(t, limiter.Allow(client))
 	require.False(t, limiter.Allow(client), "the client has spent its failures")
 
 	require.True(t, limiter.Allow(request("192.0.2.2:1000")), "another client is unaffected")
@@ -37,7 +40,7 @@ func TestLoginLimiterCountsOnlyFailures(t *testing.T) {
 func TestLoginLimiterIsPerIpv6Network(t *testing.T) {
 	limiter := NewLoginLimiter(LoginLimits{MaxFailures: 1, Window: time.Minute, MaxClients: 10})
 
-	limiter.Failed(request("[2001:db8:1:2:3::4]:1000"))
+	require.True(t, limiter.Allow(request("[2001:db8:1:2:3::4]:1000")))
 
 	require.False(t, limiter.Allow(request("[2001:db8:1:2:ffff::9999]:1000")), "the same /64 has to share a budget")
 	require.True(t, limiter.Allow(request("[2001:db8:1:3::1]:1000")), "a different /64 is a different client")
@@ -48,7 +51,6 @@ func TestLoginLimiterDoesNotLimitWithoutAnAddress(t *testing.T) {
 	socket := request("@")
 
 	for range 5 {
-		limiter.Failed(socket)
 		require.True(t, limiter.Allow(socket), "a unix socket client has no address to limit by")
 	}
 }
@@ -68,7 +70,7 @@ func TestLoginLimiterFullAndReset(t *testing.T) {
 
 	limiter.resetAt = time.Now().Add(-time.Second)
 	require.True(t, limiter.Allow(request("192.0.2.1:1000")))
-	assert.Empty(t, limiter.failures, "the window has passed, so every failure is forgotten")
+	assert.Len(t, limiter.failures, 1, "the window has passed, so only the new attempt is tracked")
 }
 
 func TestLoginLimits(t *testing.T) {
@@ -108,4 +110,22 @@ func TestClientAddr(t *testing.T) {
 
 	_, err = ParseTrustedProxies([]string{"proxy.local"})
 	require.Error(t, err)
+}
+
+// failures used to be counted after the response, so parallel requests all passed while the count was 0
+func TestLoginLimiterHoldsUnderParallelAttempts(t *testing.T) {
+	limiter := NewLoginLimiter(LoginLimits{MaxFailures: 5, Window: time.Minute, MaxClients: 10})
+
+	var allowed atomic.Int32
+	var wg sync.WaitGroup
+	for range 100 {
+		wg.Go(func() {
+			if limiter.Allow(request("192.0.2.1:1000")) {
+				allowed.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+
+	require.Equal(t, int32(5), allowed.Load())
 }

@@ -40,8 +40,8 @@ func middlewareLoginLimiter(limiter *auth.LoginLimiter) gin.HandlerFunc {
 		c.Next()
 
 		// only a rejected credential counts, so working logins never use the budget up
-		if c.Writer.Status() == http.StatusForbidden {
-			limiter.Failed(c.Request)
+		if c.Writer.Status() != http.StatusForbidden {
+			limiter.Succeeded(c.Request)
 		}
 	}
 }

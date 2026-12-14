@@ -63,6 +63,8 @@ func NewLoginLimiter(limits LoginLimits) *LoginLimiter {
 	}
 }
 
+// Allow reserves an attempt for the client and reports whether it may try to log in. The attempt counts as
+// failed until Succeeded returns it, so parallel requests cannot all pass while the count is still low.
 func (l *LoginLimiter) Allow(r *http.Request) bool {
 	client := clientAddr(r, l.limits.TrustedProxies)
 
@@ -80,11 +82,17 @@ func (l *LoginLimiter) Allow(r *http.Request) bool {
 	}
 
 	count, tracked := l.failures[client]
+	if count >= l.limits.MaxFailures || (!tracked && len(l.failures) >= l.limits.MaxClients) {
+		return false
+	}
 
-	return count < l.limits.MaxFailures && (tracked || len(l.failures) < l.limits.MaxClients)
+	l.failures[client]++
+	return true
 }
 
-func (l *LoginLimiter) Failed(r *http.Request) {
+// Succeeded returns the attempt Allow reserved, for any outcome other than rejected credentials.
+// It does nothing when a window reset already dropped the reservation.
+func (l *LoginLimiter) Succeeded(r *http.Request) {
 	client := clientAddr(r, l.limits.TrustedProxies)
 	if !client.IsValid() {
 		return
@@ -93,7 +101,13 @@ func (l *LoginLimiter) Failed(r *http.Request) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	l.failures[client]++
+	if count, tracked := l.failures[client]; tracked {
+		if count <= 1 {
+			delete(l.failures, client)
+		} else {
+			l.failures[client] = count - 1
+		}
+	}
 }
 
 // X-Forwarded-For can be forged, so it is only followed as long as the sender is a trusted proxy.
