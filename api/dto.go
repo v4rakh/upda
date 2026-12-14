@@ -180,7 +180,7 @@ type EventWindowRequest struct {
 	Skip     int     `binding:"numeric"                             form:"skip,default=0"`
 	Order    string  `binding:"oneof=asc desc"                      form:"order,default=desc"`
 	OrderBy  string  `binding:"oneof=id name created_at updated_at" form:"orderBy,default=created_at"`
-	UpdateID *string `form:"updateId"`
+	UpdateID *string `binding:"omitempty,uuid4"                     form:"updateId"`
 }
 
 type PaginateCommentRequest struct {
