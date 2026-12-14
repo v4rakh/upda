@@ -40,6 +40,8 @@ func (s *PrometheusTask) Init() error {
 	return s.configurePrometheusRefreshTask()
 }
 
+// configurePrometheusRefreshTask keeps the last gauge values when a read fails, because reporting 0 would fire
+// alerts on a database hiccup
 func (s *PrometheusTask) configurePrometheusRefreshTask() error {
 	if !s.prometheusConfig.Enabled {
 		return nil
@@ -65,10 +67,8 @@ func (s *PrometheusTask) configurePrometheusRefreshTask() error {
 		updates, updatesError := s.updateService.GetAll()
 		if updatesError != nil {
 			log.Error().Err(updatesError).Msg("Could not fetch updates for prometheus metric")
-		}
-
-		if updatesError = s.prometheusService.SetGaugeNoLabels(constant.MetricUpdatesTotal, float64(len(updates))); updatesError != nil {
-			log.Error().Err(updatesError).Msg("Could not refresh updates all prometheus metric")
+		} else if err := s.prometheusService.SetGaugeNoLabels(constant.MetricUpdatesTotal, float64(len(updates))); err != nil {
+			log.Error().Err(err).Msg("Could not refresh updates all prometheus metric")
 		}
 
 		// Count updates by state dynamically
@@ -81,7 +81,7 @@ func (s *PrometheusTask) configurePrometheusRefreshTask() error {
 		stateDefs, stateErr := s.stateDefinitionService.GetAll()
 		if stateErr != nil {
 			log.Error().Err(stateErr).Msg("Could not get state definitions for prometheus metrics")
-		} else {
+		} else if updatesError == nil {
 			for _, stateDef := range stateDefs {
 				count := stateCounters[stateDef.Name]
 				if err := s.prometheusService.SetGauge(constant.MetricUpdatesByState, []string{stateDef.Name}, float64(count)); err != nil {
@@ -94,8 +94,7 @@ func (s *PrometheusTask) configurePrometheusRefreshTask() error {
 		var webhooksError error
 		if webhooksTotal, webhooksError = s.webhookService.Count(); webhooksError != nil {
 			log.Error().Err(webhooksError).Msg("Could not fetch webhooks count for prometheus metric")
-		}
-		if webhooksError = s.prometheusService.SetGaugeNoLabels(constant.MetricWebhooks, float64(webhooksTotal)); webhooksError != nil {
+		} else if webhooksError = s.prometheusService.SetGaugeNoLabels(constant.MetricWebhooks, float64(webhooksTotal)); webhooksError != nil {
 			log.Error().Err(webhooksError).Msg("Could not refresh webhooks prometheus metric")
 		}
 
@@ -103,8 +102,7 @@ func (s *PrometheusTask) configurePrometheusRefreshTask() error {
 		var eventsError error
 		if eventsTotal, eventsError = s.eventService.Count(); eventsError != nil {
 			log.Error().Err(eventsError).Msg("Could not fetch events count for prometheus metric")
-		}
-		if eventsError = s.prometheusService.SetGaugeNoLabels(constant.MetricEvents, float64(eventsTotal)); eventsError != nil {
+		} else if eventsError = s.prometheusService.SetGaugeNoLabels(constant.MetricEvents, float64(eventsTotal)); eventsError != nil {
 			log.Error().Err(eventsError).Msg("Could not refresh events prometheus metric")
 		}
 
@@ -112,8 +110,7 @@ func (s *PrometheusTask) configurePrometheusRefreshTask() error {
 		var actionsError error
 		if actionsTotal, actionsError = s.actionService.Count(); actionsError != nil {
 			log.Error().Err(actionsError).Msg("Could not fetch actions count for prometheus metric")
-		}
-		if actionsError = s.prometheusService.SetGaugeNoLabels(constant.MetricActions, float64(actionsTotal)); actionsError != nil {
+		} else if actionsError = s.prometheusService.SetGaugeNoLabels(constant.MetricActions, float64(actionsTotal)); actionsError != nil {
 			log.Error().Err(actionsError).Msg("Could not refresh actions prometheus metric")
 		}
 	}
