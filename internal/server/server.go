@@ -375,6 +375,7 @@ func (s *Server) newEngine(trustedProxies []string, middleware ...gin.HandlerFun
 	}
 
 	r.NoMethod(middlewareGlobalMethodNotAllowed())
+	r.HandleMethodNotAllowed = true
 	r.NoRoute(middlewareGlobalNotFound())
 
 	return r
