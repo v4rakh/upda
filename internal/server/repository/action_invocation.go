@@ -20,7 +20,7 @@ type ActionInvocationRepository interface {
 	RequeueRunning(before time.Time, maxRetries int) (int64, error)
 	UpdateState(id string, state string) (*model.ActionInvocation, error)
 	UpdateMessage(id string, message *string) (*model.ActionInvocation, error)
-	UpdateRetryCount(id string, retryCount int) (*model.ActionInvocation, error)
+	UpdateFailure(id string, state string, retryCount int, message string) error
 	Delete(id string) (int64, error)
 	DeleteByUpdatedAtBeforeAndStates(time time.Time, retryCount int, state ...string) (int64, error)
 }
@@ -73,31 +73,6 @@ func (r *ActionInvocationDbRepo) Create(eventId string, actionId string, state s
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrDatabaseRowsExpected
-	}
-
-	return e, nil
-}
-
-func (r *ActionInvocationDbRepo) UpdateRetryCount(id string, retryCount int) (*model.ActionInvocation, error) {
-	if id == "" {
-		return nil, service_error.ErrValidationNotBlank
-	}
-
-	var err error
-	var e *model.ActionInvocation
-
-	if e, err = r.Find(id); err != nil {
-		return nil, err
-	}
-
-	e.RetryCount = retryCount
-
-	var res *gorm.DB
-	if res = r.db.Model(e).Select("retry_count").Updates(e); res.Error != nil {
-		return nil, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil
@@ -289,4 +264,26 @@ func (r *ActionInvocationDbRepo) RequeueRunning(before time.Time, maxRetries int
 	}
 
 	return res.RowsAffected, nil
+}
+
+// UpdateFailure writes the outcome of a failed attempt in one statement, so no other process can claim the
+// invocation while its retry count is still the old one
+func (r *ActionInvocationDbRepo) UpdateFailure(id string, state string, retryCount int, message string) error {
+	if id == "" || state == "" {
+		return service_error.ErrValidationNotBlank
+	}
+
+	res := r.db.Model(&model.ActionInvocation{}).Where("id = ?", id).Updates(map[string]any{
+		"state":       state,
+		"retry_count": retryCount,
+		"message":     message,
+	})
+	if res.Error != nil {
+		return service_error.NewServiceDatabaseError(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return service_error.ErrResourceNotFound
+	}
+
+	return nil
 }

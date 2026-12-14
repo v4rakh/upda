@@ -216,8 +216,6 @@ func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, max
 // fail moves a claimed invocation to retrying, or to error once it used up its retries. Every error
 // path after the claim calls it, so an invocation never stays in running
 func (s *ActionInvocationService) fail(actionInvocation *model.ActionInvocation, maxRetries int, cause error) {
-	var err error
-
 	newRetryCount := actionInvocation.RetryCount + 1
 	newState := constant.ActionInvocationStateRetrying
 
@@ -226,17 +224,8 @@ func (s *ActionInvocationService) fail(actionInvocation *model.ActionInvocation,
 		newState = constant.ActionInvocationStateError
 	}
 
-	if _, err = s.UpdateState(actionInvocation.ID.String(), newState); err != nil {
+	if err := s.repo.UpdateFailure(actionInvocation.ID.String(), newState.String(), newRetryCount, cause.Error()); err != nil {
 		log.Error().Err(err).Msgf("Could not mark action invocation '%v' as '%v'", actionInvocation.ID, newState)
-	}
-
-	if _, err = s.UpdateRetryCount(actionInvocation.ID.String(), newRetryCount); err != nil {
-		log.Error().Err(err).Msgf("Could not update action invocation '%v' retry count to '%d'", actionInvocation.ID, newRetryCount)
-	}
-
-	msg := cause.Error()
-	if _, err = s.UpdateMessage(actionInvocation.ID.String(), &msg); err != nil {
-		log.Error().Err(err).Msgf("Could not update action invocation '%v' message", actionInvocation.ID)
 	}
 }
 
@@ -458,26 +447,6 @@ func (s *ActionInvocationService) UpdateMessage(id string, message *string) (*mo
 	}
 
 	if e, err = s.repo.UpdateMessage(id, message); err != nil {
-		return nil, err
-	}
-
-	log.Info().Msgf("Modified action invocation '%v'", id)
-	return e, nil
-}
-
-func (s *ActionInvocationService) UpdateRetryCount(id string, retryCount int) (*model.ActionInvocation, error) {
-	if id == "" {
-		return nil, service_error.ErrValidationNotBlank
-	}
-
-	var e *model.ActionInvocation
-	var err error
-
-	if _, err = s.Get(id); err != nil {
-		return nil, err
-	}
-
-	if e, err = s.repo.UpdateRetryCount(id, retryCount); err != nil {
 		return nil, err
 	}
 

@@ -40,14 +40,11 @@ func (r *fakeInvokeRepo) UpdateState(_ string, state string) (*model.ActionInvoc
 	return r.invocations[0], nil
 }
 
-func (r *fakeInvokeRepo) UpdateRetryCount(_ string, retryCount int) (*model.ActionInvocation, error) {
+func (r *fakeInvokeRepo) UpdateFailure(_ string, state string, retryCount int, message string) error {
+	r.invocations[0].State = state
 	r.invocations[0].RetryCount = retryCount
-	return r.invocations[0], nil
-}
-
-func (r *fakeInvokeRepo) UpdateMessage(_ string, message *string) (*model.ActionInvocation, error) {
-	r.invocations[0].Message = message
-	return r.invocations[0], nil
+	r.invocations[0].Message = &message
+	return nil
 }
 
 // a failure before the action runs used to leave the invocation in running, where it was never retried. The
