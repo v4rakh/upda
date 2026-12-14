@@ -19,7 +19,7 @@ var (
 	ErrResourceNotFound                = NewServiceError(ErrCodeNotFound, errors.New("resource not found"))
 	ErrResourceAccessDenied            = NewServiceError(ErrCodeForbidden, errors.New("resource access denied"))
 	ErrResourceConflict                = NewServiceError(ErrCodeConflict, errors.New("resource already exists"))
-	ErrDatabaseRowsExpected            = NewServiceDatabaseError(errors.New("action failed, expected affected rows, but got none"))
+	ErrDatabaseRowsExpected            = NewServiceError(ErrCodeGeneral, errors.New("action failed, expected affected rows, but got none"))
 	ErrUnauthorized                    = NewServiceError(ErrCodeUnauthorized, errors.New("unauthorized"))
 	ErrStateTransitionNotAllowed       = NewServiceError(ErrCodeIllegalArgument, errors.New("state transition not allowed"))
 	ErrStateNotFound                   = NewServiceError(ErrCodeIllegalArgument, errors.New("state not found"))
