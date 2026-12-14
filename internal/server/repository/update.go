@@ -68,7 +68,7 @@ func (r *UpdateDbRepo) FindBy(application string, provider string, host string) 
 	var e *model.Update
 	var res *gorm.DB
 
-	if res = r.db.Find(&e, &model.Update{Application: application, Provider: provider, Host: host}).Limit(1); res.Error != nil {
+	if res = r.db.Find(&e, &model.Update{Application: application, Provider: provider, Host: host}); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 
