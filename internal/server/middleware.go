@@ -205,7 +205,8 @@ func middlewareRequireRole(role constant.Role) gin.HandlerFunc {
 // middlewareEnforceJsonContentType enforces JSON content type
 func middlewareEnforceJsonContentType() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if c.Request.Method != http.MethodOptions && !strings.HasPrefix(c.GetHeader(api.HeaderContentType), api.HeaderContentTypeApplicationJson) {
+		mt, _, err := mime.ParseMediaType(c.GetHeader(api.HeaderContentType))
+		if c.Request.Method != http.MethodOptions && (err != nil || mt != api.HeaderContentTypeApplicationJson) {
 			c.AbortWithStatusJSON(http.StatusBadRequest, api.NewErrorResponseWithStatusAndMessage(service_error.ErrCodeIllegalArgument.String(), "content-type must be application/json"))
 			return
 		}
