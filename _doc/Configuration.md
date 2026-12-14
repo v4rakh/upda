@@ -28,9 +28,9 @@ The following tables describe available configuration values.
 
 ### Secret
 
-| Env Var | Default | Description                              |
-|---------|---------|------------------------------------------|
-| SECRET  | -       | Secret key for cryptographic operations. |
+| Env Var | Default | Description                                                                                                     |
+|---------|---------|-----------------------------------------------------------------------------------------------------------------|
+| SECRET  | -       | Secret key for cryptographic operations, must be exactly 16, 24 or 32 bytes long (e.g. `openssl rand -hex 16`). |
 
 ### Server
 

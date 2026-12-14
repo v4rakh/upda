@@ -1,6 +1,7 @@
 package config
 
 import (
+	"strings"
 	"testing"
 
 	"git.myservermanager.com/varakh/upda/internal/validate"
@@ -175,4 +176,14 @@ func TestDefaultCsp(t *testing.T) {
 	require.Contains(t, csp, "connect-src 'self' https://idp.example.com;")
 	require.Contains(t, csp, "frame-src 'self' https://idp.example.com")
 	require.Contains(t, csp, "script-src 'self';", "nothing else is widened")
+}
+
+// AES only accepts these key sizes, so any other secret broke the first encrypted write at runtime
+func TestValidateSecret(t *testing.T) {
+	for _, n := range []int{16, 24, 32} {
+		require.NoError(t, validateSecret(&Secret{Secret: strings.Repeat("k", n)}))
+	}
+	for _, n := range []int{1, 30, 64} {
+		require.Error(t, validateSecret(&Secret{Secret: strings.Repeat("k", n)}))
+	}
 }

@@ -288,6 +288,10 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 		log.Fatal().Err(err).Msg("Cannot validate configuration")
 	}
 
+	if err = validateSecret(c.Secret); err != nil {
+		log.Fatal().Err(err).Msg("Cannot validate secret configuration")
+	}
+
 	if err = validateServer(c.Server); err != nil {
 		log.Fatal().Err(err).Msg("Cannot validate server configuration")
 	}
@@ -456,6 +460,16 @@ func validateCertificateFile(env string, path string) error {
 	}
 
 	return nil
+}
+
+// validateSecret fails at startup on a key AES cannot use, instead of on the first encrypted write
+func validateSecret(c *Secret) error {
+	switch len(c.Secret) {
+	case 16, 24, 32:
+		return nil
+	default:
+		return fmt.Errorf("%s must be 16, 24 or 32 bytes long, got %d", EnvSecret, len(c.Secret))
+	}
 }
 
 func validateLock(c *Lock) error {
