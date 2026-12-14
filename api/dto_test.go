@@ -3,6 +3,7 @@ package api
 import (
 	"testing"
 
+	"git.myservermanager.com/varakh/upda/internal/server/constant"
 	"github.com/gin-gonic/gin/binding"
 )
 
@@ -60,5 +61,18 @@ func TestMatchEventMustBeAnEventName(t *testing.T) {
 	}
 	if err := binding.Validator.ValidateStruct(ModifyActionMatchEventRequest{MatchEvent: &typo}); err == nil {
 		t.Errorf("matchEvent %q accepted", typo)
+	}
+}
+
+// the oneof lists copy the EventName enum by hand, so a new event would be rejected until someone updates them
+func TestMatchEventAcceptsEveryEventName(t *testing.T) {
+	for _, name := range constant.EventNameNames() {
+		if err := binding.Validator.ValidateStruct(ModifyActionMatchEventRequest{MatchEvent: &name}); err != nil {
+			t.Errorf("ModifyActionMatchEventRequest rejects event %q: %v", name, err)
+		}
+		create := CreateActionRequest{Label: "label", Type: "shoutrrr", MatchEvent: &name}
+		if err := binding.Validator.ValidateStruct(create); err != nil {
+			t.Errorf("CreateActionRequest rejects event %q: %v", name, err)
+		}
 	}
 }
