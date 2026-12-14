@@ -166,7 +166,7 @@ func (r *EventDbRepo) WindowHasNext(size int, skip int, orderBy string, order st
 
 	var e []*model.Event
 
-	if res := r.db.Model(&model.Event{}).Scopes(CriterionEventUpdateID(updateId)).Order(orderBy + " " + order).Offset(skip + size).Find(&e); res.Error != nil {
+	if res := r.db.Model(&model.Event{}).Scopes(CriterionEventUpdateID(updateId)).Order(orderBy + " " + order).Offset(skip + size).Limit(1).Find(&e); res.Error != nil {
 		return false, service_error.NewServiceDatabaseError(res.Error)
 	}
 
