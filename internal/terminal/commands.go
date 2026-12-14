@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"git.myservermanager.com/varakh/upda/api"
@@ -53,7 +54,7 @@ var (
 	}
 	urlFlag = &cli.StringFlag{
 		Name:        flagUrl,
-		Usage:       "the server url (FQDN without context path)",
+		Usage:       "the server url, including SERVER_BASE_PATH when it is set",
 		Required:    true,
 		Aliases:     []string{"s"},
 		Sources:     cli.EnvVars(envServerUrl),
@@ -205,12 +206,14 @@ func failIfFlagsNotPresent(cmd *cli.Command, flagKeys []string) error {
 	return nil
 }
 
+// newClient trims a trailing slash from the server url, because the API path is appended as is and "//api"
+// misses every route
 func newClient(cmd *cli.Command) *resty.Client {
 	client := resty.New()
 	client.SetHeader("User-Agent", fmt.Sprintf("%s/%s", meta.Name, meta.Version))
 	client.SetDisableWarn(true)
 	client.SetTimeout(cmd.Duration(flagTimeout))
-	client.SetBaseURL(cmd.String(flagUrl))
+	client.SetBaseURL(strings.TrimSuffix(cmd.String(flagUrl), "/"))
 
 	return client
 }
