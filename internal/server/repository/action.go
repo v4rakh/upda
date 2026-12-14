@@ -123,31 +123,6 @@ func (r *ActionDbRepo) UpdateLabel(id string, label string) (*model.Action, erro
 	return e, nil
 }
 
-func (r *ActionDbRepo) UpdateType(id string, t string) (*model.Action, error) {
-	if id == "" || t == "" {
-		return nil, service_error.ErrValidationNotBlank
-	}
-
-	var err error
-	var e *model.Action
-
-	if e, err = r.Find(id); err != nil {
-		return nil, err
-	}
-
-	e.Type = t
-
-	var res *gorm.DB
-	if res = r.db.Model(e).Select("type").Updates(e); res.Error != nil {
-		return nil, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return nil, service_error.ErrResourceNotFound
-	}
-
-	return e, nil
-}
-
 func (r *ActionDbRepo) UpdateMatchEvent(id string, matchEvent *string) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
