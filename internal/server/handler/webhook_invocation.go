@@ -21,6 +21,7 @@ func NewWebhookInvocationHandler(i *service.WebhookInvocationService, w *service
 	return &WebhookInvocationHandler{invocationService: *i, webhookService: *w}
 }
 
+// Execute answers an unknown webhook like a wrong token, so the public endpoint does not reveal which ids exist
 func (h *WebhookInvocationHandler) Execute(c *gin.Context) {
 	tokenHeader := c.GetHeader(api.HeaderWebhookToken)
 
@@ -36,6 +37,9 @@ func (h *WebhookInvocationHandler) Execute(c *gin.Context) {
 	var w *model.Webhook
 
 	if w, err = h.webhookService.Get(webhookId); err != nil {
+		if errors.Is(err, service_error.ErrResourceNotFound) {
+			err = service_error.ErrResourceAccessDenied
+		}
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}

@@ -1,6 +1,8 @@
 package service
 
 import (
+	"crypto/subtle"
+	"errors"
 	"strings"
 
 	"git.myservermanager.com/varakh/upda/api"
@@ -24,19 +26,9 @@ func NewWebhookInvocationService(w *WebhookService, u *UpdateService, c *config.
 }
 
 func (s *WebhookInvocationService) ExecuteGeneric(id string, token string, req api.WebhookGenericRequest) error {
-	if id == "" || token == "" {
-		return service_error.ErrValidationNotBlank
-	}
-
-	var e *model.Webhook
-	var err error
-
-	if e, err = s.webhookService.Get(id); err != nil {
-		return service_error.ErrResourceNotFound
-	}
-
-	if e.Token != token {
-		return service_error.ErrResourceAccessDenied
+	e, err := s.authorize(id, token)
+	if err != nil {
+		return err
 	}
 
 	host := req.Host
@@ -59,19 +51,9 @@ func (s *WebhookInvocationService) ExecuteGeneric(id string, token string, req a
 }
 
 func (s *WebhookInvocationService) ExecuteDiun(id string, token string, req api.WebhookDiunRequest) error {
-	if id == "" || token == "" {
-		return service_error.ErrValidationNotBlank
-	}
-
-	var e *model.Webhook
-	var err error
-
-	if e, err = s.webhookService.Get(id); err != nil {
-		return service_error.ErrResourceNotFound
-	}
-
-	if e.Token != token {
-		return service_error.ErrResourceAccessDenied
+	e, err := s.authorize(id, token)
+	if err != nil {
+		return err
 	}
 
 	host := req.Hostname
@@ -101,4 +83,25 @@ func splitImage(image string) (string, string) {
 	}
 
 	return image[:i], image[i+1:]
+}
+
+// authorize answers an unknown webhook and a wrong token alike, so a caller cannot probe which ids exist
+func (s *WebhookInvocationService) authorize(id string, token string) (*model.Webhook, error) {
+	if id == "" || token == "" {
+		return nil, service_error.ErrValidationNotBlank
+	}
+
+	e, err := s.webhookService.Get(id)
+	if errors.Is(err, service_error.ErrResourceNotFound) {
+		return nil, service_error.ErrResourceAccessDenied
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	if subtle.ConstantTimeCompare([]byte(e.Token), []byte(token)) != 1 {
+		return nil, service_error.ErrResourceAccessDenied
+	}
+
+	return e, nil
 }
