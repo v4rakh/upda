@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 
-	"git.myservermanager.com/varakh/upda/internal/server/service_error"
 	"git.myservermanager.com/varakh/upda/internal/str"
 	"github.com/go-playground/validator/v10"
 )
@@ -13,35 +12,10 @@ var (
 	v = validator.New(validator.WithRequiredStructEnabled())
 )
 
-// ValidOrServiceError validates the input struct and returns a serviceError if there are any validation errors
-func ValidOrServiceError(i interface{}) error {
-	if err := v.Struct(i); err != nil {
-		var errs validator.ValidationErrors
-		errors.As(err, &errs)
-
-		errorMap := make(map[string]string)
-		for _, val := range errs {
-			key, txt := ErrorToText(&val)
-			errorMap[key] = txt
-		}
-		return service_error.NewServiceError(service_error.ErrCodeIllegalArgument, fmt.Errorf("validation error: %v (%w)", str.ValuesString(errorMap), err))
-	}
-
-	return nil
-}
-
 // ValidOrError validates the input struct and returns an err if there are any validation errors
 func ValidOrError(i interface{}) error {
 	if err := v.Struct(i); err != nil {
-		var errs validator.ValidationErrors
-		errors.As(err, &errs)
-
-		errorMap := make(map[string]string)
-		for _, val := range errs {
-			key, txt := ErrorToText(&val)
-			errorMap[key] = txt
-		}
-		return fmt.Errorf("validation error: %v (%w)", str.ValuesString(errorMap), err)
+		return fmt.Errorf("validation error: %v (%w)", str.ValuesString(ValidatorErrorToMap(err)), err)
 	}
 
 	return nil

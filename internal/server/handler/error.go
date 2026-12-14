@@ -10,19 +10,10 @@ import (
 	"git.myservermanager.com/varakh/upda/internal/str"
 	"git.myservermanager.com/varakh/upda/internal/validate"
 	"github.com/gin-gonic/gin"
-	"github.com/go-playground/validator/v10"
 )
 
 func AbortWithValidatorPayload(c *gin.Context, err error) {
-	var errs validator.ValidationErrors
-	errors.As(err, &errs)
-
-	errorMap := make(map[string]string)
-	for _, v := range errs {
-		key, txt := validate.ErrorToText(&v)
-		errorMap[key] = txt
-	}
-
+	errorMap := validate.ValidatorErrorToMap(err)
 	resErr := service_error.NewServiceError(service_error.ErrCodeIllegalArgument, fmt.Errorf("validation error: %v (%w)", str.ValuesString(errorMap), err))
 	c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
 	_ = c.AbortWithError(http.StatusBadRequest, resErr)
