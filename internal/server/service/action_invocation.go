@@ -239,6 +239,8 @@ func (s *ActionInvocationService) fail(actionInvocation *model.ActionInvocation,
 	}
 }
 
+// Execute runs an action for one event. A shoutrrr action sends to every URL before it returns the joined
+// errors, so one failing target does not keep the others from receiving the message
 func (s *ActionInvocationService) Execute(ctx context.Context, action *model.Action, eventPayloadInfo *dto.EventPayloadInformationDto) error {
 	if action == nil || eventPayloadInfo == nil {
 		return service_error.ErrValidationNotEmpty
@@ -263,13 +265,15 @@ func (s *ActionInvocationService) Execute(ctx context.Context, action *model.Act
 		body = s.replaceSecrets(body)
 		body = s.replaceVars(body, eventPayloadInfo)
 
+		var errs []error
 		for _, url := range payload.Urls {
 			url = s.replaceConstants(url)
 			url = s.replaceSecrets(url)
 			url = s.replaceVars(url, eventPayloadInfo)
-			if err = shoutrrr.SendContext(ctx, url, body, nil); err != nil {
-				return err
-			}
+			errs = append(errs, shoutrrr.SendContext(ctx, url, body, nil))
+		}
+		if err = errors.Join(errs...); err != nil {
+			return err
 		}
 	case constant.ActionTypeYafe.String():
 		var payload dto.ActionPayloadYafeDto
