@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"net/url"
 	"strings"
 	"time"
 
@@ -263,13 +264,13 @@ func (s *ActionInvocationService) Execute(ctx context.Context, action *model.Act
 		// event data is untrusted: replace variables last, so that markers within event data are never expanded
 		body := s.replaceConstants(payload.Body)
 		body = s.replaceSecrets(body)
-		body = s.replaceVars(body, eventPayloadInfo)
+		body = s.replaceVars(body, eventPayloadInfo, nil)
 
 		var errs []error
 		for _, url := range payload.Urls {
 			url = s.replaceConstants(url)
 			url = s.replaceSecrets(url)
-			url = s.replaceVars(url, eventPayloadInfo)
+			url = s.replaceVars(url, eventPayloadInfo, escapeURLValue)
 			errs = append(errs, shoutrrr.SendContext(ctx, url, body, nil))
 		}
 		if err = errors.Join(errs...); err != nil {
@@ -287,7 +288,7 @@ func (s *ActionInvocationService) Execute(ctx context.Context, action *model.Act
 		flow := s.replaceSecrets(s.replaceConstants(payload.Flow))
 		inputs := make(map[string]string, len(payload.Inputs))
 		for k, v := range payload.Inputs {
-			inputs[k] = s.replaceVars(s.replaceSecrets(s.replaceConstants(v)), eventPayloadInfo)
+			inputs[k] = s.replaceVars(s.replaceSecrets(s.replaceConstants(v)), eventPayloadInfo, nil)
 		}
 
 		var jobID string
@@ -343,20 +344,30 @@ func (s *ActionInvocationService) replaceConstants(str string) string {
 }
 
 // replaceVars replaces all variables in a single pass, so that markers within replaced values are not expanded
-func (s *ActionInvocationService) replaceVars(str string, eventPayloadInfo *dto.EventPayloadInformationDto) string {
+// escape, when not nil, is applied to every substituted value
+func (s *ActionInvocationService) replaceVars(str string, eventPayloadInfo *dto.EventPayloadInformationDto, escape func(string) string) string {
 	if str == "" || eventPayloadInfo == nil {
 		return str
 	}
+	if escape == nil {
+		escape = func(v string) string { return v }
+	}
 
 	return strings.NewReplacer(
-		"<VAR>APPLICATION</VAR>", eventPayloadInfo.Application,
-		"<VAR>PROVIDER</VAR>", eventPayloadInfo.Provider,
-		"<VAR>HOST</VAR>", eventPayloadInfo.Host,
-		"<VAR>VERSION</VAR>", eventPayloadInfo.Version,
-		"<VAR>STATE</VAR>", eventPayloadInfo.State,
-		"<VAR>COMMENT_AUTHOR</VAR>", eventPayloadInfo.CommentAuthor,
-		"<VAR>COMMENT_CONTENT</VAR>", eventPayloadInfo.CommentContent,
+		"<VAR>APPLICATION</VAR>", escape(eventPayloadInfo.Application),
+		"<VAR>PROVIDER</VAR>", escape(eventPayloadInfo.Provider),
+		"<VAR>HOST</VAR>", escape(eventPayloadInfo.Host),
+		"<VAR>VERSION</VAR>", escape(eventPayloadInfo.Version),
+		"<VAR>STATE</VAR>", escape(eventPayloadInfo.State),
+		"<VAR>COMMENT_AUTHOR</VAR>", escape(eventPayloadInfo.CommentAuthor),
+		"<VAR>COMMENT_CONTENT</VAR>", escape(eventPayloadInfo.CommentContent),
 	).Replace(str)
+}
+
+// escapeURLValue percent-encodes every reserved character, so an event value cannot change the path,
+// query or target of a URL it is substituted into
+func escapeURLValue(v string) string {
+	return strings.ReplaceAll(url.QueryEscape(v), "+", "%20")
 }
 
 func (s *ActionInvocationService) Paginate(page int, pageSize int, orderBy string, order string) ([]*model.ActionInvocation, error) {

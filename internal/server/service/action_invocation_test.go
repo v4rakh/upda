@@ -52,6 +52,7 @@ func TestExecuteExpandsMarkers(t *testing.T) {
 		{"secret marker stays literal", "<SECRET>TOKEN</SECRET>", "<SECRET>TOKEN</SECRET>"},
 		{"constant marker stays literal", "<CONST>TEAM</CONST>", "<CONST>TEAM</CONST>"},
 		{"variable marker stays literal", "<VAR>HOST</VAR>", "<VAR>HOST</VAR>"},
+		{"url characters stay in the path instead of starting a query or fragment", "x?y=z#f", "x?y=z#f"},
 	}
 
 	for _, tt := range tests {

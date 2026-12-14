@@ -115,6 +115,8 @@ Available **variables** which can be used with the `<VAR>VARIABLE_NAME</VAR>` sy
 [shoutrrr](https://shoutrrr.nickfedor.com/) supports multiple services directly
 which can be provided as simple URL, e.g., `gotify://gotify.example.com:443/<token>`, where `<token>`
 can also be provided as secret: `gotify://gotify.example.com:443/<SECRET>GOTIFY_TOKEN</SECRET>`.
+Variables used in a URL are percent-encoded, so a value from an event cannot change the URL beyond the place it
+is inserted at.
 
 ##### shoutrrr: example for sending mails
 
