@@ -35,3 +35,10 @@ func TestEncodeAndDecode(t *testing.T) {
 	a.Equal(s, string(decoded))
 
 }
+
+// a stored value shorter than the nonce used to panic in the GORM AfterFind hook
+func TestDecryptAndDecodeRejectsShortInput(t *testing.T) {
+	if _, err := DecryptAndDecode("YQ==", "0123456789abcdef"); err == nil {
+		t.Fatal("DecryptAndDecode() error = nil, want an error for input shorter than the nonce")
+	}
+}

@@ -78,6 +78,9 @@ func DecryptAndDecode(base64Encoded string, secretKey string) (string, error) {
 	}
 
 	nonceSize := gcm.NonceSize()
+	if len(decodedCipherText) < nonceSize {
+		return "", errors.New("cannot decrypt: input shorter than the nonce")
+	}
 	nonce, decodedCipherText := decodedCipherText[:nonceSize], decodedCipherText[nonceSize:]
 
 	var plaintext []byte
