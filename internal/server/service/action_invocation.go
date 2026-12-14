@@ -122,6 +122,8 @@ func (s *ActionInvocationService) EnqueueFromEvent(event *model.Event, actions [
 	return nil
 }
 
+// Invoke claims each pending invocation before running it, because without a distributed lock another replica
+// can select the same invocation in the same tick
 func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, maxRetries int) error {
 	if batchSize <= 0 {
 		return service_error.NewServiceError(service_error.ErrCodeGeneral, errors.New("cannot invoke actions with invalid configured batch size"))
@@ -148,8 +150,14 @@ func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, max
 			return err
 		}
 
-		if _, err = s.UpdateState(actionInvocation.ID.String(), constant.ActionInvocationStateRunning); err != nil {
+		var claimed bool
+		if claimed, err = s.repo.Claim(actionInvocation.ID.String(), constant.ActionInvocationStateRunning.String(),
+			constant.ActionInvocationStateCreated.String(), constant.ActionInvocationStateRetrying.String()); err != nil {
 			log.Error().Err(err).Msgf("Could not mark action invocation '%v' as running", actionInvocation.ID)
+			continue
+		}
+		if !claimed {
+			log.Debug().Msgf("Action invocation '%v' was claimed by another process", actionInvocation.ID)
 			continue
 		}
 

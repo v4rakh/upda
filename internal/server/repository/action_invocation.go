@@ -15,6 +15,7 @@ type ActionInvocationRepository interface {
 	Find(id string) (*model.ActionInvocation, error)
 	FindAllByState(limit int, maxRetries int, state ...string) ([]*model.ActionInvocation, error)
 	Create(eventId string, actionId string, state string) (*model.ActionInvocation, error)
+	Claim(id string, state string, from ...string) (bool, error)
 	UpdateState(id string, state string) (*model.ActionInvocation, error)
 	UpdateMessage(id string, message *string) (*model.ActionInvocation, error)
 	UpdateRetryCount(id string, retryCount int) (*model.ActionInvocation, error)
@@ -98,6 +99,20 @@ func (r *ActionInvocationDbRepo) UpdateRetryCount(id string, retryCount int) (*m
 	}
 
 	return e, nil
+}
+
+// Claim moves an invocation to state only while it is in one of from, so two processes never both claim it
+func (r *ActionInvocationDbRepo) Claim(id string, state string, from ...string) (bool, error) {
+	if id == "" || state == "" || len(from) == 0 {
+		return false, service_error.ErrValidationNotBlank
+	}
+
+	res := r.db.Model(&model.ActionInvocation{}).Where("id = ? AND state IN ?", id, from).Update("state", state)
+	if res.Error != nil {
+		return false, service_error.NewServiceDatabaseError(res.Error)
+	}
+
+	return res.RowsAffected == 1, nil
 }
 
 func (r *ActionInvocationDbRepo) UpdateState(id string, state string) (*model.ActionInvocation, error) {
