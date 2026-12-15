@@ -38,7 +38,7 @@ The following tables describe available configuration values.
 |----------------------------|---------|-------------------------------------------|
 | SERVER_PORT                | 8080    | Server listening port.                    |
 | SERVER_LISTEN              | -       | Network address to bind (e.g. 0.0.0.0).   |
-| SERVER_BASE_PATH           | /       | Base path for API endpoints.              |
+| SERVER_BASE_PATH           | /       | Base path for API and web interface.      |
 | SERVER_TLS_ENABLED         | false   | Enables TLS/HTTPS.                        |
 | SERVER_TLS_CERT_PATH       | -       | Path to TLS certificate file.             |
 | SERVER_TLS_KEY_PATH        | -       | Path to TLS key file.                     |
@@ -146,7 +146,7 @@ Every user is admin. None of the `AUTH_OIDC_*` variables apply.
 | AUTH_SESSION_PROVIDER         | single              | Session provider (single user or credentials). |
 | AUTH_SESSION_USER             | -                   | Username for single provider.                  |
 | AUTH_SESSION_PASSWORD         | -                   | Password for single provider.                  |
-| AUTH_SESSION_CREDENTIALS      | -                   | Multiple credentials (key-value format).       |
+| AUTH_SESSION_CREDENTIALS      | -                   | Users for the credentials provider, see below. |
 | AUTH_SESSION_CLEANUP_ENABLED  | true                | Enables cleanup of expired sessions.           |
 | AUTH_SESSION_CLEANUP_INTERVAL | 1h                  | Interval for session cleanup.                  |
 | AUTH_SESSION_COOKIE_MAX_AGE   | 8h                  | Session cookie expiration time.                |
@@ -160,6 +160,10 @@ Every user is admin. None of the `AUTH_OIDC_*` variables apply.
 | AUTH_LOGIN_MAX_FAILURES       | 5                   | Failed logins a client may spend per window.   |
 | AUTH_LOGIN_FAILURE_WINDOW     | 1m                  | Time after which failed logins are forgotten.  |
 | AUTH_LOGIN_MAX_CLIENTS        | 10000               | Clients with failed logins to track.           |
+
+With `AUTH_SESSION_PROVIDER=single`, `AUTH_SESSION_USER` and `AUTH_SESSION_PASSWORD` define the only user. With
+`AUTH_SESSION_PROVIDER=credentials`, `AUTH_SESSION_CREDENTIALS` lists users as `user|password` pairs separated by `;`,
+e.g. `alice|secret1;bob|secret2`. Neither a user name nor a password can contain `|` or `;`.
 
 The login route answers to a static credential, so a client gets `AUTH_LOGIN_MAX_FAILURES` of them wrong per
 `AUTH_LOGIN_FAILURE_WINDOW` before further attempts are answered with `429` without the credential being looked at.
