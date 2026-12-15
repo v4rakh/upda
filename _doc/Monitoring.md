@@ -35,9 +35,9 @@ scrape_configs:
 Prometheus can also be spawned independently of the main application server by setting `PROMETHEUS_PORT` to a different
 port than `SERVER_PORT`.
 
-There are two type of [Grafana](https://grafana.com) dashboards:
+There are two types of [Grafana](https://grafana.com) dashboards:
 
-* [upda specific with custom metrics and](./grafana/upda.json)
+* [upda specific with custom metrics](./grafana/upda.json)
 * [general Go resource and HTTP request/response](./grafana/go_ginprom.json)
 
 > Instead of importing the dashboard directly with Grafana, create a new Dashboard from scratch, directly go into

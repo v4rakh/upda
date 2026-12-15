@@ -1,8 +1,8 @@
 # Concepts, a deeper dive
 
-The following section goes into a deeper look into upda's internals.
+This section explains how _upda_ treats incoming updates and their attributes.
 
-_upda_ retrieves new updates when webhooks of _upda_ are invoked, e.g., [duin](https://crazymax.dev/diun/) invokes it or
+_upda_ retrieves new updates when webhooks of _upda_ are invoked, e.g., [diun](https://crazymax.dev/diun/) invokes it or
 any other application/script which can reach the instance. Tracked updates are unique for the
 attributes `(application,provider,host)` which means that subsequent updates for an identical _application_, _provider_
 and _host_ simply updates the `version` and `metadata` attributes for that tracked _update_ (regardless if the version

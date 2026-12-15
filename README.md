@@ -65,7 +65,7 @@ There are multiple test targets defined in the `Makefile`
 
 - Go: Default tests skipping integration tests if certain environment variables not provided, see `make test-server`.
 - Go: Full tests including integration tests, see `make test-server-coverage`.
-- Web: Executed together with Go unit tests.
+- Web: runs together with the Go tests in `make test` and `make test-coverage`.
 
 If you're running on rootless docker or podman, set `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock` (adapt for
 your user and/or docker).
@@ -112,7 +112,7 @@ Major updates undergo manual review.
       ```
     * Use `release/` as branch prefix and `release: prepare XYZ` as commit message
 2. Merge to trunk
-3. Trigger the release job the semantic version which is inside the main trunk
+3. Trigger the release job with the semantic version from the main trunk
 4. Generate changelog and attach it to the release (use `git-cliff`)
 5. Pull changes from trunk, prepare a new MR to trunk to prepare next version
     *  Adjust and align versions to the next semantic _patch_ version

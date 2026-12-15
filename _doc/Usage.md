@@ -31,7 +31,7 @@ trust.
 
 Next step is to make your 3rd party application use this webhook and bring in new updates into _upda_.
 
-A good example is [duin](https://crazymax.dev/diun/), which is able to watch docker images for changes and updates. It
+A good example is [diun](https://crazymax.dev/diun/), which is able to watch docker images for changes and updates. It
 can be configured with a config file
 and [diun's "notif" plugin supports calling external webhooks once a change is observed](https://crazymax.dev/diun/notif/webhook/).
 We just need to configure _upda_ as the receiving application in diun's configuration file.
@@ -141,10 +141,10 @@ Supported events for Actions are the following:
 | `update_deleted`         | An update has been removed                                          |
 | `comment_created`        | A comment has been added to an update                               |
 
-All actions support the usage of `<TAG NAME>KEY<TAG NAME>` in their action specific payload. In general, `<CONST>` tags
+All actions support the usage of `<TAG_NAME>KEY</TAG_NAME>` in their action specific payload. In general, `<CONST>` tags
 are evaluated first, meaning that they can contain other tags as shortcuts.
 
-Available tags, they're defined like `<TAG_NAME>, are
+Available tags are:
 
 * `<CONST>CONST_KEY</CONST>` which can be configured on the _Constants_ page,
 * `<SECRET>SECRET_KEY</SECRET>` which can be configured on the _Secrets_ page, and
