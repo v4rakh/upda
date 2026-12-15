@@ -14,14 +14,14 @@ import (
 
 type WebhookInvocationHandler struct {
 	invocationService service.WebhookInvocationService
-	webhookService    service.WebhookService
 }
 
-func NewWebhookInvocationHandler(i *service.WebhookInvocationService, w *service.WebhookService) *WebhookInvocationHandler {
-	return &WebhookInvocationHandler{invocationService: *i, webhookService: *w}
+func NewWebhookInvocationHandler(i *service.WebhookInvocationService) *WebhookInvocationHandler {
+	return &WebhookInvocationHandler{invocationService: *i}
 }
 
-// Execute answers an unknown webhook like a wrong token, so the public endpoint does not reveal which ids exist
+// Execute checks the token before it reads the body, so neither an unknown id nor a validation error tells a
+// caller which webhook ids exist
 func (h *WebhookInvocationHandler) Execute(c *gin.Context) {
 	tokenHeader := c.GetHeader(api.HeaderWebhookToken)
 
@@ -33,13 +33,8 @@ func (h *WebhookInvocationHandler) Execute(c *gin.Context) {
 		return
 	}
 
-	webhookId := pathParams.ID
 	var w *model.Webhook
-
-	if w, err = h.webhookService.Get(webhookId); err != nil {
-		if errors.Is(err, service_error.ErrResourceNotFound) {
-			err = service_error.ErrResourceAccessDenied
-		}
+	if w, err = h.invocationService.Authorize(pathParams.ID, tokenHeader); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -51,7 +46,7 @@ func (h *WebhookInvocationHandler) Execute(c *gin.Context) {
 			AbortWithValidatorPayload(c, err)
 			return
 		}
-		if err = h.invocationService.ExecuteGeneric(webhookId, tokenHeader, req); err != nil {
+		if err = h.invocationService.ExecuteGeneric(w, req); err != nil {
 			_ = c.AbortWithError(ToHttpStatus(err), err)
 			return
 		}
@@ -61,7 +56,7 @@ func (h *WebhookInvocationHandler) Execute(c *gin.Context) {
 			AbortWithValidatorPayload(c, err)
 			return
 		}
-		if err = h.invocationService.ExecuteDiun(webhookId, tokenHeader, req); err != nil {
+		if err = h.invocationService.ExecuteDiun(w, req); err != nil {
 			_ = c.AbortWithError(ToHttpStatus(err), err)
 			return
 		}

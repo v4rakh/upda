@@ -145,7 +145,7 @@ func (s *Server) Start(ctx context.Context) {
 	// handlers init
 	updateHandler := handler.NewUpdateHandler(updateService, cfg.App)
 	webhookHandler := handler.NewWebhookHandler(webhookService)
-	webhookInvocationHandler := handler.NewWebhookInvocationHandler(webhookInvocationService, webhookService)
+	webhookInvocationHandler := handler.NewWebhookInvocationHandler(webhookInvocationService)
 	eventHandler := handler.NewEventHandler(eventService)
 	secretHandler := handler.NewSecretHandler(secretService)
 	constantHandler := handler.NewConstantHandler(constantService)

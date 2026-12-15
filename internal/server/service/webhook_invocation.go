@@ -25,12 +25,8 @@ func NewWebhookInvocationService(w *WebhookService, u *UpdateService, c *config.
 	}
 }
 
-func (s *WebhookInvocationService) ExecuteGeneric(id string, token string, req api.WebhookGenericRequest) error {
-	e, err := s.authorize(id, token)
-	if err != nil {
-		return err
-	}
-
+// ExecuteGeneric expects a webhook that passed Authorize
+func (s *WebhookInvocationService) ExecuteGeneric(e *model.Webhook, req api.WebhookGenericRequest) error {
 	host := req.Host
 	if e.IgnoreHost {
 		host = e.IgnoreHostReplacement
@@ -43,19 +39,15 @@ func (s *WebhookInvocationService) ExecuteGeneric(id string, token string, req a
 		provider = req.Provider
 	}
 
-	if _, err = s.updateService.Upsert(req.Application, provider, host, req.Version, req); err != nil {
+	if _, err := s.updateService.Upsert(req.Application, provider, host, req.Version, req); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func (s *WebhookInvocationService) ExecuteDiun(id string, token string, req api.WebhookDiunRequest) error {
-	e, err := s.authorize(id, token)
-	if err != nil {
-		return err
-	}
-
+// ExecuteDiun expects a webhook that passed Authorize
+func (s *WebhookInvocationService) ExecuteDiun(e *model.Webhook, req api.WebhookDiunRequest) error {
 	host := req.Hostname
 	if e.IgnoreHost {
 		host = e.IgnoreHostReplacement
@@ -67,7 +59,7 @@ func (s *WebhookInvocationService) ExecuteDiun(id string, token string, req api.
 	}
 	provider := e.Label
 
-	if _, err = s.updateService.Upsert(app, provider, host, version, req); err != nil {
+	if _, err := s.updateService.Upsert(app, provider, host, version, req); err != nil {
 		return err
 	}
 
@@ -85,8 +77,8 @@ func splitImage(image string) (string, string) {
 	return image[:i], image[i+1:]
 }
 
-// authorize answers an unknown webhook and a wrong token alike, so a caller cannot probe which ids exist
-func (s *WebhookInvocationService) authorize(id string, token string) (*model.Webhook, error) {
+// Authorize answers an unknown webhook and a wrong token alike, so a caller cannot probe which ids exist
+func (s *WebhookInvocationService) Authorize(id string, token string) (*model.Webhook, error) {
 	if id == "" || token == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}

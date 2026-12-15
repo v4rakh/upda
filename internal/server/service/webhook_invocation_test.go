@@ -49,13 +49,13 @@ func TestAuthorizeAnswersUnknownWebhookLikeWrongToken(t *testing.T) {
 	webhook := &model.Webhook{ID: uuid.New(), Token: "right"}
 	s := NewWebhookInvocationService(NewWebhookService(&fakeWebhookRepo{webhook: webhook}, nil), nil, nil)
 
-	_, err := s.authorize(uuid.NewString(), "right")
+	_, err := s.Authorize(uuid.NewString(), "right")
 	require.ErrorIs(t, err, service_error.ErrResourceAccessDenied)
 
-	_, err = s.authorize(webhook.ID.String(), "wrong")
+	_, err = s.Authorize(webhook.ID.String(), "wrong")
 	require.ErrorIs(t, err, service_error.ErrResourceAccessDenied)
 
-	got, err := s.authorize(webhook.ID.String(), "right")
+	got, err := s.Authorize(webhook.ID.String(), "right")
 	require.NoError(t, err)
 	require.Equal(t, webhook, got)
 }
