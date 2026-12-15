@@ -13,6 +13,7 @@ import (
 
 	"git.myservermanager.com/varakh/upda/internal/server/constant"
 	"git.myservermanager.com/varakh/upda/internal/server/model"
+	"git.myservermanager.com/varakh/upda/internal/server/service_error"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
@@ -52,20 +53,30 @@ func newTestDB(t *testing.T) *gorm.DB {
 	db, err := gorm.Open(postgres.New(postgres.Config{DSN: dsn, PreferSimpleProtocol: true}), &gorm.Config{TranslateError: true})
 	require.NoError(t, err)
 
-	files, err := filepath.Glob("../config/migrations_postgres/*.up.sql")
+	applyMigrations(t, db, "up")
+
+	return db
+}
+
+// applyMigrations runs every migration file of a direction in version order, down ones newest first
+func applyMigrations(t *testing.T, db *gorm.DB, direction string) {
+	t.Helper()
+
+	files, err := filepath.Glob("../config/migrations_postgres/*." + direction + ".sql")
 	require.NoError(t, err)
 	version := func(f string) int {
 		n, _ := strconv.Atoi(strings.SplitN(filepath.Base(f), "_", 2)[0])
 		return n
 	}
 	slices.SortFunc(files, func(a, b string) int { return version(a) - version(b) })
+	if direction == "down" {
+		slices.Reverse(files)
+	}
 	for _, f := range files {
 		sql, err := os.ReadFile(f)
 		require.NoError(t, err)
 		require.NoError(t, db.Exec(string(sql)).Error, f)
 	}
-
-	return db
 }
 
 // TestActionInvocationStateWrites uses one event per invocation, because an event and action pair is unique. The
@@ -126,6 +137,17 @@ func TestActionInvocationStateWrites(t *testing.T) {
 		claimed, err = repo.Claim(id, running, constant.ActionInvocationStateCreated.String(), retrying)
 		require.NoError(t, err)
 		require.False(t, claimed, "a second process claimed the same invocation")
+	})
+
+	// a second enqueue of the same pair, after a lock handover or an interrupted pass, must not send twice
+	t.Run("Create", func(t *testing.T) {
+		event, err := events.Create(constant.EventNameUpdateCreated.String(), constant.EventStateCreated.String(), map[string]any{})
+		require.NoError(t, err)
+		_, err = repo.Create(event.ID.String(), action.ID.String(), constant.ActionInvocationStateCreated.String())
+		require.NoError(t, err)
+
+		_, err = repo.Create(event.ID.String(), action.ID.String(), constant.ActionInvocationStateCreated.String())
+		require.ErrorIs(t, err, service_error.ErrResourceConflict)
 	})
 
 	t.Run("UpdateFailure", func(t *testing.T) {

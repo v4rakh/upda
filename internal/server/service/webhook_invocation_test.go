@@ -2,12 +2,6 @@ package service
 
 import (
 	"testing"
-
-	"git.myservermanager.com/varakh/upda/internal/server/model"
-	"git.myservermanager.com/varakh/upda/internal/server/repository"
-	"git.myservermanager.com/varakh/upda/internal/server/service_error"
-	"github.com/google/uuid"
-	"github.com/stretchr/testify/require"
 )
 
 // jc21/nginx-proxy-manager:2 guards the old parser, which removed every copy of the tag and returned
@@ -30,32 +24,4 @@ func TestSplitImage(t *testing.T) {
 			}
 		})
 	}
-}
-
-type fakeWebhookRepo struct {
-	repository.WebhookRepository
-	webhook *model.Webhook
-}
-
-func (r *fakeWebhookRepo) Find(id string) (*model.Webhook, error) {
-	if r.webhook.ID.String() != id {
-		return nil, service_error.ErrResourceNotFound
-	}
-	return r.webhook, nil
-}
-
-// an unknown id answered 404 and a wrong token 403, which told callers which webhook ids exist
-func TestAuthorizeAnswersUnknownWebhookLikeWrongToken(t *testing.T) {
-	webhook := &model.Webhook{ID: uuid.New(), Token: "right"}
-	s := NewWebhookInvocationService(NewWebhookService(&fakeWebhookRepo{webhook: webhook}, nil), nil, nil)
-
-	_, err := s.Authorize(uuid.NewString(), "right")
-	require.ErrorIs(t, err, service_error.ErrResourceAccessDenied)
-
-	_, err = s.Authorize(webhook.ID.String(), "wrong")
-	require.ErrorIs(t, err, service_error.ErrResourceAccessDenied)
-
-	got, err := s.Authorize(webhook.ID.String(), "right")
-	require.NoError(t, err)
-	require.Equal(t, webhook, got)
 }

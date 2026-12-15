@@ -1,7 +1,6 @@
 package service
 
 import (
-	"errors"
 	"testing"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
@@ -95,49 +94,6 @@ func newUpsertService() (*UpdateService, *fakeUpdateRepo) {
 
 	// the transition service is unused on the upsert path
 	return NewUpdateService(updateRepo, eventService, stateDefService, nil), updateRepo
-}
-
-// the error of the preceding lookup used to leak into the create result, answering 404 for a written row
-func TestUpsertReportsSuccessOnCreate(t *testing.T) {
-	s, repo := newUpsertService()
-
-	e, err := s.Upsert("app", "provider", "host", "1.0.0", nil)
-
-	if err != nil {
-		t.Fatalf("Upsert() on create error = %v, want nil", err)
-	}
-	if errors.Is(err, service_error.ErrResourceNotFound) {
-		t.Error("Upsert() returned the not-found error of the preceding lookup")
-	}
-	if e == nil {
-		t.Fatal("Upsert() returned no entity")
-	}
-	if e.Version != "1.0.0" {
-		t.Errorf("version = %q, want %q", e.Version, "1.0.0")
-	}
-	if e.State != "pending" {
-		t.Errorf("state = %q, want %q", e.State, "pending")
-	}
-	if len(repo.rows) != 1 {
-		t.Errorf("rows = %d, want 1", len(repo.rows))
-	}
-}
-
-func TestUpsertReportsSuccessOnUpdate(t *testing.T) {
-	s, _ := newUpsertService()
-
-	if _, err := s.Upsert("app", "provider", "host", "1.0.0", nil); err != nil {
-		t.Fatalf("Upsert() on create error = %v, want nil", err)
-	}
-
-	e, err := s.Upsert("app", "provider", "host", "2.0.0", nil)
-
-	if err != nil {
-		t.Fatalf("Upsert() on update error = %v, want nil", err)
-	}
-	if e.Version != "2.0.0" {
-		t.Errorf("version = %q, want %q", e.Version, "2.0.0")
-	}
 }
 
 // reports the first insert as a conflict, as the unique index on (application, provider, host) does

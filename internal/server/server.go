@@ -207,76 +207,19 @@ func (s *Server) Start(ctx context.Context) {
 
 	s.applyAuthProvider(authProvider, apiPublicGroup, apiProtectedGroup, loginMiddleware...)
 
-	viewer := apiProtectedGroup.Group("", middlewareRequireRole(constant.RoleViewer))
-	operator := apiProtectedGroup.Group("", middlewareRequireRole(constant.RoleOperator))
-	admin := apiProtectedGroup.Group("", middlewareRequireRole(constant.RoleAdmin))
-
-	viewer.GET("/updates", updateHandler.Paginate)
-	viewer.GET("/updates/:id", updateHandler.Get)
-	operator.PATCH("/updates/:id/state", middlewareEnforceJsonContentType(), updateHandler.UpdateState)
-	operator.DELETE("/updates/:id", updateHandler.Delete)
-
-	admin.GET("/webhooks", webhookHandler.Paginate)
-	admin.POST("/webhooks", middlewareEnforceJsonContentType(), webhookHandler.Create)
-	admin.GET("/webhooks/:id", webhookHandler.Get)
-	admin.PATCH("/webhooks/:id/label", middlewareEnforceJsonContentType(), webhookHandler.UpdateLabel)
-	admin.PATCH("/webhooks/:id/ignore-host", middlewareEnforceJsonContentType(), webhookHandler.UpdateIgnoreHost)
-	admin.PATCH("/webhooks/:id/ignore-host-replacement", middlewareEnforceJsonContentType(), webhookHandler.UpdateIgnoreHostReplacement)
-	admin.DELETE("/webhooks/:id", webhookHandler.Delete)
-
-	viewer.GET("/events", eventHandler.Window)
-	viewer.GET("/events/:id", eventHandler.Get)
-	operator.DELETE("/events/:id", eventHandler.Delete)
-
-	admin.GET("/secrets", secretHandler.GetAll)
-	admin.GET("/secrets/:id", secretHandler.Get)
-	admin.POST("/secrets", middlewareEnforceJsonContentType(), secretHandler.Create)
-	admin.PATCH("/secrets/:id/value", middlewareEnforceJsonContentType(), secretHandler.UpdateValue)
-	admin.DELETE("/secrets/:id", secretHandler.Delete)
-
-	admin.GET("/constants", constantHandler.GetAll)
-	admin.GET("/constants/:id", constantHandler.Get)
-	admin.POST("/constants", middlewareEnforceJsonContentType(), constantHandler.Create)
-	admin.PATCH("/constants/:id/value", middlewareEnforceJsonContentType(), constantHandler.UpdateValue)
-	admin.DELETE("/constants/:id", constantHandler.Delete)
-
-	admin.GET("/actions", actionHandler.Paginate)
-	admin.POST("/actions", middlewareEnforceJsonContentType(), actionHandler.Create)
-	admin.GET("/actions/:id", actionHandler.Get)
-	admin.PATCH("/actions/:id/label", middlewareEnforceJsonContentType(), actionHandler.UpdateLabel)
-	admin.PATCH("/actions/:id/match-event", middlewareEnforceJsonContentType(), actionHandler.UpdateMatchEvent)
-	admin.PATCH("/actions/:id/match-host", middlewareEnforceJsonContentType(), actionHandler.UpdateMatchHost)
-	admin.PATCH("/actions/:id/match-application", middlewareEnforceJsonContentType(), actionHandler.UpdateMatchApplication)
-	admin.PATCH("/actions/:id/match-provider", middlewareEnforceJsonContentType(), actionHandler.UpdateMatchProvider)
-	admin.PATCH("/actions/:id/payload", middlewareEnforceJsonContentType(), actionHandler.UpdatePayload)
-	admin.PATCH("/actions/:id/enabled", middlewareEnforceJsonContentType(), actionHandler.UpdateEnabled)
-	admin.DELETE("/actions/:id", actionHandler.Delete)
-	admin.POST("/actions/:id/test", middlewareEnforceJsonContentType(), actionInvocationHandler.Test)
-
-	admin.GET("/action-invocations", actionInvocationHandler.Paginate)
-	admin.GET("/action-invocations/:id", actionInvocationHandler.Get)
-	admin.DELETE("/action-invocations/:id", actionInvocationHandler.Delete)
-
-	viewer.GET("/filter-presets/:type", filterPresetHandler.GetByType)
-	operator.POST("/filter-presets", middlewareEnforceJsonContentType(), filterPresetHandler.Create)
-	operator.DELETE("/filter-presets/:id", filterPresetHandler.Delete)
-
-	viewer.GET("/comments/:updateId", commentHandler.GetAllByUpdateId)
-	operator.POST("/comments/:updateId", middlewareEnforceJsonContentType(), commentHandler.Create)
-	operator.PATCH("/comments/:id/content", middlewareEnforceJsonContentType(), commentHandler.UpdateContent)
-	operator.DELETE("/comments/:id", commentHandler.Delete)
-
-	viewer.GET("/update-state-definitions", updateStateDefinitionHandler.GetAll)
-	viewer.GET("/update-state-definitions/:id", updateStateDefinitionHandler.Get)
-	admin.POST("/update-state-definitions", middlewareEnforceJsonContentType(), updateStateDefinitionHandler.Create)
-	admin.PUT("/update-state-definitions/:id", middlewareEnforceJsonContentType(), updateStateDefinitionHandler.Update)
-	admin.DELETE("/update-state-definitions/:id", updateStateDefinitionHandler.Delete)
-	admin.PATCH("/update-state-definitions/reorder", middlewareEnforceJsonContentType(), updateStateDefinitionHandler.Reorder)
-
-	viewer.GET("/update-state-transitions", updateStateTransitionHandler.GetAll)
-	viewer.GET("/update-state-transitions/from/:stateId", updateStateTransitionHandler.GetByFromStateId)
-	admin.POST("/update-state-transitions", middlewareEnforceJsonContentType(), updateStateTransitionHandler.Create)
-	admin.DELETE("/update-state-transitions/:id", updateStateTransitionHandler.Delete)
+	registerProtectedRoutes(apiProtectedGroup, protectedHandlers{
+		update:                updateHandler,
+		webhook:               webhookHandler,
+		event:                 eventHandler,
+		secret:                secretHandler,
+		constant:              constantHandler,
+		action:                actionHandler,
+		actionInvocation:      actionInvocationHandler,
+		filterPreset:          filterPresetHandler,
+		comment:               commentHandler,
+		updateStateDefinition: updateStateDefinitionHandler,
+		updateStateTransition: updateStateTransitionHandler,
+	})
 
 	// start servers (run in separate goroutines)
 	appSrv := s.newServer(appRouter, fmt.Sprintf("%s:%d", cfg.Server.Listen, cfg.Server.Port), cfg.Server.ReadHeaderTimeout)
@@ -529,4 +472,93 @@ func newAuthProvider(cfg *config.Auth, db *gorm.DB, taskService *service.TaskSer
 		log.Fatal().Msgf("No provider for auth type %s", cfg.Type)
 		return nil
 	}
+}
+
+// protectedHandlers are the handlers behind authentication
+type protectedHandlers struct {
+	update                *handler.UpdateHandler
+	webhook               *handler.WebhookHandler
+	event                 *handler.EventHandler
+	secret                *handler.SecretHandler
+	constant              *handler.ConstantHandler
+	action                *handler.ActionHandler
+	actionInvocation      *handler.ActionInvocationHandler
+	filterPreset          *handler.FilterPresetHandler
+	comment               *handler.CommentHandler
+	updateStateDefinition *handler.UpdateStateDefinitionHandler
+	updateStateTransition *handler.UpdateStateTransitionHandler
+}
+
+// registerProtectedRoutes puts every protected route on the group of the least role it needs
+func registerProtectedRoutes(protected *gin.RouterGroup, h protectedHandlers) {
+	viewer := protected.Group("", middlewareRequireRole(constant.RoleViewer))
+	operator := protected.Group("", middlewareRequireRole(constant.RoleOperator))
+	admin := protected.Group("", middlewareRequireRole(constant.RoleAdmin))
+
+	viewer.GET("/updates", h.update.Paginate)
+	viewer.GET("/updates/:id", h.update.Get)
+	operator.PATCH("/updates/:id/state", middlewareEnforceJsonContentType(), h.update.UpdateState)
+	operator.DELETE("/updates/:id", h.update.Delete)
+
+	admin.GET("/webhooks", h.webhook.Paginate)
+	admin.POST("/webhooks", middlewareEnforceJsonContentType(), h.webhook.Create)
+	admin.GET("/webhooks/:id", h.webhook.Get)
+	admin.PATCH("/webhooks/:id/label", middlewareEnforceJsonContentType(), h.webhook.UpdateLabel)
+	admin.PATCH("/webhooks/:id/ignore-host", middlewareEnforceJsonContentType(), h.webhook.UpdateIgnoreHost)
+	admin.PATCH("/webhooks/:id/ignore-host-replacement", middlewareEnforceJsonContentType(), h.webhook.UpdateIgnoreHostReplacement)
+	admin.DELETE("/webhooks/:id", h.webhook.Delete)
+
+	viewer.GET("/events", h.event.Window)
+	viewer.GET("/events/:id", h.event.Get)
+	operator.DELETE("/events/:id", h.event.Delete)
+
+	admin.GET("/secrets", h.secret.GetAll)
+	admin.GET("/secrets/:id", h.secret.Get)
+	admin.POST("/secrets", middlewareEnforceJsonContentType(), h.secret.Create)
+	admin.PATCH("/secrets/:id/value", middlewareEnforceJsonContentType(), h.secret.UpdateValue)
+	admin.DELETE("/secrets/:id", h.secret.Delete)
+
+	admin.GET("/constants", h.constant.GetAll)
+	admin.GET("/constants/:id", h.constant.Get)
+	admin.POST("/constants", middlewareEnforceJsonContentType(), h.constant.Create)
+	admin.PATCH("/constants/:id/value", middlewareEnforceJsonContentType(), h.constant.UpdateValue)
+	admin.DELETE("/constants/:id", h.constant.Delete)
+
+	admin.GET("/actions", h.action.Paginate)
+	admin.POST("/actions", middlewareEnforceJsonContentType(), h.action.Create)
+	admin.GET("/actions/:id", h.action.Get)
+	admin.PATCH("/actions/:id/label", middlewareEnforceJsonContentType(), h.action.UpdateLabel)
+	admin.PATCH("/actions/:id/match-event", middlewareEnforceJsonContentType(), h.action.UpdateMatchEvent)
+	admin.PATCH("/actions/:id/match-host", middlewareEnforceJsonContentType(), h.action.UpdateMatchHost)
+	admin.PATCH("/actions/:id/match-application", middlewareEnforceJsonContentType(), h.action.UpdateMatchApplication)
+	admin.PATCH("/actions/:id/match-provider", middlewareEnforceJsonContentType(), h.action.UpdateMatchProvider)
+	admin.PATCH("/actions/:id/payload", middlewareEnforceJsonContentType(), h.action.UpdatePayload)
+	admin.PATCH("/actions/:id/enabled", middlewareEnforceJsonContentType(), h.action.UpdateEnabled)
+	admin.DELETE("/actions/:id", h.action.Delete)
+	admin.POST("/actions/:id/test", middlewareEnforceJsonContentType(), h.actionInvocation.Test)
+
+	admin.GET("/action-invocations", h.actionInvocation.Paginate)
+	admin.GET("/action-invocations/:id", h.actionInvocation.Get)
+	admin.DELETE("/action-invocations/:id", h.actionInvocation.Delete)
+
+	viewer.GET("/filter-presets/:type", h.filterPreset.GetByType)
+	operator.POST("/filter-presets", middlewareEnforceJsonContentType(), h.filterPreset.Create)
+	operator.DELETE("/filter-presets/:id", h.filterPreset.Delete)
+
+	viewer.GET("/comments/:updateId", h.comment.GetAllByUpdateId)
+	operator.POST("/comments/:updateId", middlewareEnforceJsonContentType(), h.comment.Create)
+	operator.PATCH("/comments/:id/content", middlewareEnforceJsonContentType(), h.comment.UpdateContent)
+	operator.DELETE("/comments/:id", h.comment.Delete)
+
+	viewer.GET("/update-state-definitions", h.updateStateDefinition.GetAll)
+	viewer.GET("/update-state-definitions/:id", h.updateStateDefinition.Get)
+	admin.POST("/update-state-definitions", middlewareEnforceJsonContentType(), h.updateStateDefinition.Create)
+	admin.PUT("/update-state-definitions/:id", middlewareEnforceJsonContentType(), h.updateStateDefinition.Update)
+	admin.DELETE("/update-state-definitions/:id", h.updateStateDefinition.Delete)
+	admin.PATCH("/update-state-definitions/reorder", middlewareEnforceJsonContentType(), h.updateStateDefinition.Reorder)
+
+	viewer.GET("/update-state-transitions", h.updateStateTransition.GetAll)
+	viewer.GET("/update-state-transitions/from/:stateId", h.updateStateTransition.GetByFromStateId)
+	admin.POST("/update-state-transitions", middlewareEnforceJsonContentType(), h.updateStateTransition.Create)
+	admin.DELETE("/update-state-transitions/:id", h.updateStateTransition.Delete)
 }

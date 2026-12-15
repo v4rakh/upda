@@ -9,8 +9,11 @@ import (
 	"git.myservermanager.com/varakh/upda/internal/str"
 	"github.com/moby/moby/api/types/network"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 	"io"
 	"net/http"
 	"os"
@@ -115,9 +118,9 @@ func TestApplication(t *testing.T) {
 	}
 	t.Logf("Using database container '%s:%s'", dbMappedHost, dbMappedPort.Port())
 
-	// setup actual application
-	adminUser, _ := str.GenerateSecureRandomString(8)
-	adminPass, _ := str.GenerateSecureRandomString(8)
+	// setup actual application, with two users so that ownership rules can be exercised
+	alicePass, _ := str.GenerateSecureRandomString(12)
+	bobPass, _ := str.GenerateSecureRandomString(12)
 	secret, _ := str.GenerateSecureRandomString(32)
 	sessionSecret, _ := str.GenerateSecureRandomString(16)
 
@@ -136,17 +139,24 @@ func TestApplication(t *testing.T) {
 			fmt.Sprintf("DB_POSTGRES_USER=%s", postgresUser),
 			fmt.Sprintf("DB_POSTGRES_PASSWORD=%s", postgresPass),
 			fmt.Sprintf("DB_POSTGRES_NAME=%s", postgresDb),
-			fmt.Sprintf("AUTH_SESSION_USER=%s", adminUser),
-			fmt.Sprintf("AUTH_SESSION_PASSWORD=%s", adminPass),
+			"AUTH_SESSION_PROVIDER=credentials",
+			fmt.Sprintf("AUTH_SESSION_CREDENTIALS=alice|%s;bob|%s", alicePass, bobPass),
 			fmt.Sprintf("AUTH_SESSION_SECRET=%s", sessionSecret),
 			fmt.Sprintf("SECRET=%s", secret),
-			"WEB_INTERFACE_ENABLED=false",
+			"WEB_INTERFACE_ENABLED=true",
+			fmt.Sprintf("WEB_INTERFACE_API_URL=%s/api/", appURL),
 			"PROMETHEUS_ENABLED=true",
 			"PROMETHEUS_SECURE_TOKEN_ENABLED=false",
 			fmt.Sprintf("PROMETHEUS_PORT=%d", appPort),
 			"LOGGING_LEVEL=debug",
 			"LOGGING_LEVEL_REQUESTS=debug",
 			"LOGGING_ENCODING=console",
+			// the action pipeline is polled, so short intervals keep the tests quick
+			"TASK_ACTIONS_ENQUEUE_INTERVAL=500ms",
+			"TASK_ACTIONS_INVOKE_INTERVAL=500ms",
+			"TASK_ACTIONS_ENQUEUE_BATCH_SIZE=100",
+			"TASK_ACTIONS_INVOKE_BATCH_SIZE=100",
+			fmt.Sprintf("TASK_ACTIONS_INVOKE_MAX_RETRIES=%d", e2eMaxRetries),
 		},
 		checkReadyFn,
 		"server",
@@ -161,22 +171,31 @@ func TestApplication(t *testing.T) {
 		}
 	}(app)
 
-	// Run tests
-	resp, err := http.Get(fmt.Sprintf("%s/api/v1/info", appURL))
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		t.Fatalf("failed to read response body: %v", err)
-	}
-	i := &api.InfoResponse{}
-	p := &api.DataResponse{Data: i}
-	err = json.Unmarshal(body, p)
-	if err != nil {
-		t.Fatalf("failed to unmarshal JSON: %v", err)
-	}
+	t.Run("info", func(t *testing.T) {
+		resp, err := http.Get(fmt.Sprintf("%s/api/v1/info", appURL))
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		i := &api.InfoResponse{}
+		require.NoError(t, json.Unmarshal(body, &api.DataResponse{Data: i}))
 
-	assert.NoError(t, err)
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
-	assert.Equal(t, meta.Name, i.Name)
-	assert.NotEmpty(t, i.TimeZone)
-	assert.NotNil(t, i.Version)
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+		assert.Equal(t, meta.Name, i.Name)
+		assert.NotEmpty(t, i.TimeZone)
+		assert.NotNil(t, i.Version)
+	})
+
+	// read access to what the binary stored, for assertions the API cannot make
+	db, err := gorm.Open(postgres.Open(fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable",
+		postgresUser, postgresPass, dbMappedHost, stripPortSuffix(dbMappedPort.Port()), postgresDb)), &gorm.Config{})
+	require.NoError(t, err)
+
+	runE2E(t, &e2eEnv{
+		baseURL:     appURL,
+		db:          db,
+		users:       map[string]string{"alice": alicePass, "bob": bobPass},
+		binary:      testBinaryPath,
+		coverageDir: coverageDir,
+	})
 }

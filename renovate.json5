@@ -48,6 +48,13 @@
   },
   packageRules: [
     {
+      description: 'The browsers come from nixpkgs playwright-driver, which only runs the same @playwright/test version. Bump both together.',
+      matchPackageNames: [
+        '@playwright/test',
+      ],
+      enabled: false,
+    },
+    {
       matchManagers: [
         'gomod',
       ],
