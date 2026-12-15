@@ -45,8 +45,8 @@
 **Use Case:**
 
 - An admin team member marks `nginx:1.27.1` as approved but later another colleague changes it to ignored.
-- The event history clearly shows who made the change and when.
-- This is valuable for **collaboration and audit compliance**, ensuring changes are transparent and traceable.
+- The event history shows both state changes, from which state to which, and when they happened.
+- This makes it **transparent what changed and when**. Events do not record who made a change.
 
 ### Metrics Exporter (Prometheus integration)
 
@@ -54,7 +54,7 @@
 
 - DevOps teams export metrics to Prometheus and view them in Grafana dashboards.
 - They track:
-    - Number of *pending* updates by host
-    - Trend of how often new updates appear
-    - Average time it takes to move updates from *pending* to *completed*
+    - Number of updates per state, e.g., how many are still *pending*
+    - Trend of how many updates exist over time
+- An alert fires when *pending* updates pile up.
 - These metrics help measure **update compliance** and **system freshness**, which are critical for security posture.  
