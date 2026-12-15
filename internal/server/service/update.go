@@ -89,8 +89,6 @@ func (s *UpdateService) upsert(application string, provider string, host string,
 		if e, err = s.repo.Update(e.ID.String(), version, metadata); err != nil {
 			return nil, err
 		}
-
-		s.eventService.CreateUpdateUpdated(old, e)
 		log.Info().Msgf("Updated update '%v'", e)
 
 		// this reset is deliberately exempt from the transition policy UpdateState enforces: a new version
@@ -104,6 +102,9 @@ func (s *UpdateService) upsert(application string, provider string, host string,
 				return nil, err
 			}
 		}
+
+		// after the reset, so the event carries the state the update is left in
+		s.eventService.CreateUpdateUpdated(old, e)
 	}
 
 	return e, nil
