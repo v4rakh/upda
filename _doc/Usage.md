@@ -47,9 +47,39 @@ notif:
         timeout: 10s
 ```
 
-Expected payload is derived from the _type_ of the webhook which has been created in _upda_. There are is a ready to use
-diun webhook type which works out of the box for diun's notif feature. A generic webhook example is used in
-the [GitHub release checker](./contrib/github-public-release-checker) script.
+The expected payload depends on the _type_ of the webhook which has been created in _upda_. The _diun_ type works out
+of the box with diun's notif feature. The _generic_ type takes a JSON body for anything else:
+
+```json
+{
+    "application": "myservice",
+    "host": "node-02",
+    "version": "2.3.4",
+    "provider": "my-scripts",
+    "metadata": {"changelog": "https://example.com/changelog"}
+}
+```
+
+| Field         | Required | Description                                                               |
+|:--------------|:---------|:--------------------------------------------------------------------------|
+| `application` | yes      | What is updated, e.g., an image or package name                           |
+| `host`        | yes      | Where the update applies                                                  |
+| `version`     | yes      | The new version, or any label which changes with each update              |
+| `provider`    | no       | Groups updates, the webhook's label is used when blank                    |
+| `metadata`    | no       | Any JSON value, stored with the update and shown in its details           |
+
+Send it with `Content-Type: application/json` and the `X-Webhook-Token` header, e.g., with curl:
+
+```shell
+curl -X POST https://upda.domain.tld/api/v1/webhooks/<id> \
+    -H 'Content-Type: application/json' \
+    -H 'X-Webhook-Token: <token>' \
+    -d '{"application": "myservice", "host": "node-02", "version": "2.3.4"}'
+```
+
+A wrong token and an unknown webhook both answer `403`. A body larger than `WEBHOOKS_MAX_BODY_SIZE` (1 MiB by
+default) answers `413`. The [GitHub release checker](./contrib/github-public-release-checker) script is a complete
+example.
 
 Furthermore, a webhook in _upda_ can be set to ignore the host. Please read more on that in
 the [Concepts](./Concepts.md) section.
