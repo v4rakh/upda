@@ -1,4 +1,4 @@
-package server
+package e2e
 
 import (
 	"context"
@@ -100,7 +100,7 @@ func (a *testBinaryApplication) Start(maxWait time.Duration, interval time.Durat
 	return errAppNotReady
 }
 
-// Stop attempts to gracefully stop the application by sending an interrupt signal.
+// Stop attempts to gracefully stop the application by sending an interrupt signal, and reports a nonzero exit.
 func (a *testBinaryApplication) Stop(maxWait time.Duration) error {
 	if a.cmd.Process != nil {
 		_ = a.cmd.Process.Signal(os.Interrupt)
@@ -109,9 +109,14 @@ func (a *testBinaryApplication) Stop(maxWait time.Duration) error {
 			done <- a.cmd.Wait()
 		}()
 		select {
-		case <-done:
+		case err := <-done:
+			a.cancel()
+			// a race the detector found during the run ends the binary with a nonzero status
+			return err
 		case <-time.After(maxWait):
 			_ = a.cmd.Process.Kill()
+			a.cancel()
+			return errors.New("application did not stop in time")
 		}
 	}
 	a.cancel()

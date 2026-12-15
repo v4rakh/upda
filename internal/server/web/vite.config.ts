@@ -37,6 +37,8 @@ export default defineConfig(({ mode }) => {
 		},
 		// @ts-ignore
 		test: {
+			// the Playwright specs in e2e/ run against a daemon, not in vitest
+			dir: 'src',
 			globals: true,
 			environment: 'jsdom',
 			coverage: {

@@ -1,7 +1,7 @@
 import { APIRequestContext, expect, Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
-// The binary under test must run with session auth and these two users. TestApplication in internal/server sets
+// The binary under test must run with session auth and these two users. TestApplication in internal/e2e sets
 // them; to run against your own instance, export E2E_BASE_URL, E2E_ALICE_PASSWORD and E2E_BOB_PASSWORD.
 export type User = 'alice' | 'bob';
 

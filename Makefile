@@ -61,7 +61,7 @@ test:
 	cd ${WEB_DIR}; $(PNPM) run test:no-watch
 # only the browser tests, against the binary that TestApplication starts
 test-web: test-binary
-	TEST_DIR=${TEST_DIR} TEST_BINARY=${BIN_DIR}/testapp TEST_WEB_DIR=${WEB_DIR} $(GO_TEST) test -run 'TestApplication/web_interface' -v ./internal/server
+	TEST_DIR=${TEST_DIR} TEST_BINARY=${BIN_DIR}/testapp TEST_WEB_DIR=${WEB_DIR} $(GO_TEST) test -run 'TestApplication/web_interface' -v ./internal/e2e
 # every test, with the coverage of the unit tests and of the binary the end-to-end tests drive
 test-coverage: test-binary
 	cd ${WEB_DIR}; $(PNPM) run test:coverage
@@ -71,10 +71,10 @@ test-coverage: test-binary
 	@tail -n +2 ${TEST_DIR}/coverage.integration.out >> ${TEST_DIR}/coverage.out
 	@grep -v -E "_generated.go|_test.go|main.go" ${TEST_DIR}/coverage.out > ${TEST_DIR}/coverage.final.out || true
 	$(GO_TEST) tool cover -func=${TEST_DIR}/coverage.final.out
-# the test binary embeds the web interface, so the browser tests in TestApplication run against it
+# the test binary embeds the web interface, so the browser tests in TestApplication run against it, and is raced
 test-binary: clean-server build-web
 	@mkdir -p ${TEST_DIR}
-	$(GO_TEST) build -cover -tags prod -o ${BIN_DIR}/testapp ./cmd/upda
+	$(GO_TEST) build -cover -race -tags prod -o ${BIN_DIR}/testapp ./cmd/upda
 
 scan:
 	@NO_COLOR=1 $(GRYPE) -v -o table --file bin/grype.txt --fail-on critical bin/ || true

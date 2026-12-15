@@ -1,4 +1,4 @@
-import { createWebhook, ingest, login, uiPath, unique, updateId } from './fixtures';
+import { createWebhook, ingest, login, uiPath, unique, updateId } from './helpers';
 import { expect, Page, test } from '@playwright/test';
 
 const applications = async (page: Page): Promise<string[]> =>

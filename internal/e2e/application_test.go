@@ -1,4 +1,4 @@
-package server
+package e2e
 
 import (
 	"context"
@@ -61,7 +61,8 @@ func createDatabaseContainer(ctx context.Context, t *testing.T) testcontainers.C
 		},
 		WaitingFor: wait.ForAll(
 			wait.ForLog("database system is ready to accept connections").WithStartupTimeout(containerStartupTimeout),
-			wait.ForSQL("5432/tcp", "postgres",
+			// pgx is the driver the gorm import registers
+			wait.ForSQL("5432/tcp", "pgx",
 				func(host string, port network.Port) string {
 					strippedPort := stripPortSuffix(port.Port())
 					return fmt.Sprintf(
@@ -151,6 +152,8 @@ func TestApplication(t *testing.T) {
 			"LOGGING_LEVEL=debug",
 			"LOGGING_LEVEL_REQUESTS=debug",
 			"LOGGING_ENCODING=console",
+			// the binary is built with -race: stop at the first race, and exit without the default one second delay
+			"GORACE=halt_on_error=1 atexit_sleep_ms=0",
 			// the action pipeline is polled, so short intervals keep the tests quick
 			"TASK_ACTIONS_ENQUEUE_INTERVAL=500ms",
 			"TASK_ACTIONS_INVOKE_INTERVAL=500ms",
@@ -167,7 +170,7 @@ func TestApplication(t *testing.T) {
 	}
 	defer func(app testAppSpawner) {
 		if errStop := app.Stop(appStopTimeout); errStop != nil {
-			t.Logf("failed to stop application: %s", errStop)
+			t.Errorf("application did not stop cleanly: %v", errStop)
 		}
 	}(app)
 

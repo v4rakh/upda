@@ -13,11 +13,11 @@ versions matter.
 - `make dev-web` — Vite dev server in `internal/server/web`; the backend must run separately.
 - `make test` — the unit tests: `go test -race -shuffle on -v ./...` and vitest once. The end-to-end tests
   self-skip unless `TEST_BINARY` and `TEST_DIR` are set, so this target covers less than it looks like.
-- `make test-coverage` — every test. It builds the web interface and a coverage-instrumented `-tags prod`
+- `make test-coverage` — every test. It builds the web interface and a coverage-instrumented, race-detecting `-tags prod`
   binary, and starts containers through testcontainers. On rootless docker or podman, set
   `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock`. `TestApplication` spawns that binary against Postgres
-  and runs the API end-to-end tests (`internal/server/e2e_test.go`), then the Playwright suite in
-  `internal/server/web/src/e2e` against the embedded UI. The browsers come from the Nix dev shell, so run it
+  and runs the API end-to-end tests (`internal/e2e`), then the Playwright suite in
+  `internal/server/web/e2e` against the embedded UI. The browsers come from the Nix dev shell, so run it
   inside `nix develop`; `@playwright/test` must match nixpkgs' `playwright-driver` version.
 - `make test-web` — only the Playwright suite, against the binary `TestApplication` starts.
 - Playwright against your own instance: `E2E_BASE_URL=http://localhost:8080 E2E_ALICE_PASSWORD=…

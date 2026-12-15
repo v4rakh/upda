@@ -8,6 +8,7 @@
     "types": [
       "vitest/globals",
       "vite/client",
+      "node",
     ],
     "allowJs": true,
     "skipLibCheck": true,
@@ -27,6 +28,8 @@
   "include": [
     "vite.config.ts",
     "vite-env.d.ts",
-    "src"
+    "src",
+    "e2e",
+    "playwright.config.ts"
   ]
 }

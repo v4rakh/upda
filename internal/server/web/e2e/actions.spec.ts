@@ -1,4 +1,4 @@
-import { createWebhook, ingest, login, unique } from './fixtures';
+import { createWebhook, ingest, login, unique } from './helpers';
 import { expect, test } from '@playwright/test';
 import { createServer, Server } from 'node:http';
 import { AddressInfo } from 'node:net';

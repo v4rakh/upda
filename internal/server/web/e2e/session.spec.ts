@@ -1,4 +1,4 @@
-import { login, password, uiPath } from './fixtures';
+import { login, password, uiPath } from './helpers';
 import { expect, test } from '@playwright/test';
 
 test('a deep link asks for a login and then opens the page it pointed to', async ({ page }) => {

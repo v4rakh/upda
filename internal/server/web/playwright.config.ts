@@ -1,11 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
-// Runs against an upda daemon that serves this web interface, started by TestApplication in internal/server or by hand.
-// See src/e2e/fixtures.ts for the environment it expects.
+// Runs against an upda daemon that serves this web interface, started by TestApplication in internal/e2e or by hand.
+// See e2e/helpers.ts for the environment it expects.
 export default defineConfig({
-	testDir: './src/e2e',
-	// vitest picks up *.test.ts and *.spec.ts
-	testMatch: '**/*.e2e.ts',
+	testDir: './e2e',
 	// one daemon and one database serve every test, so they run one after another
 	workers: 1,
 	forbidOnly: true,

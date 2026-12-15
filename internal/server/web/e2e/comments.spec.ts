@@ -1,4 +1,4 @@
-import { createWebhook, ingest, login, uiPath, unique, updateId } from './fixtures';
+import { createWebhook, ingest, login, uiPath, unique, updateId } from './helpers';
 import { expect, test } from '@playwright/test';
 
 // session users hold every role, so bob is an admin: he may delete another user's comment but never edit it
