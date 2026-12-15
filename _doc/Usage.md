@@ -84,6 +84,36 @@ example.
 Furthermore, a webhook in _upda_ can be set to ignore the host. Please read more on that in
 the [Concepts](./Concepts.md) section.
 
+## CLI
+
+The `upda` binary also sends updates to a _generic_ webhook, which is handy in scripts and cron jobs.
+
+```shell
+upda webhook send --url https://upda.domain.tld --webhook-id <id> --webhook-token <token> \
+    --host node-02 --application myservice --application-version 2.3.4 \
+    --provider my-scripts --metadata changelog=https://example.com/changelog
+```
+
+| Flag                    | Env var              | Description                                                   |
+|:------------------------|:---------------------|:--------------------------------------------------------------|
+| `--url`, `-s`           | `UPDA_SERVER_URL`    | Server URL, including `SERVER_BASE_PATH` when it is set       |
+| `--webhook-id`, `-i`    | `UPDA_WEBHOOK_ID`    | ID of the webhook                                             |
+| `--webhook-token`, `-t` | `UPDA_WEBHOOK_TOKEN` | Token of the webhook                                          |
+| `--application`         | -                    | Application of the update                                     |
+| `--host`                | -                    | Host of the update                                            |
+| `--application-version` | -                    | Version of the update                                         |
+| `--provider`            | -                    | Optional provider, the webhook's label is used when blank     |
+| `--metadata`            | -                    | Optional `key=value` metadata, repeat the flag for more pairs |
+| `--timeout`, `--to`     | -                    | Request timeout, `10s` by default                             |
+
+Set the env vars instead of the flags to keep the token out of the shell history. Without all of `--application`,
+`--host` and `--application-version`, the first argument is sent as JSON body instead, see the
+[generic payload](#getting-updates-in-via-webhooks):
+
+```shell
+upda webhook send '{"application": "myservice", "host": "node-02", "version": "2.3.4"}'
+```
+
 ## Actions
 
 Actions can be used to invoke arbitrary third party tools when an _event_ occurs, e.g., an update has been created or
