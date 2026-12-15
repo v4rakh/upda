@@ -199,7 +199,7 @@ func (e *ActionInvocation) BeforeCreate(tx *gorm.DB) (err error) {
 // ActionInvocation entity holding information for invocations of actions
 type ActionInvocation struct {
 	ID         uuid.UUID `gorm:"type:uuid;primary_key;unique;not null"`
-	RetryCount int       `gorm:"not null;default:1"`
+	RetryCount int       `gorm:"not null"`
 	State      string    `gorm:"not null"`
 	Message    *string
 	Event      Event     `gorm:"foreignKey:EventID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`

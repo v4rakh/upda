@@ -274,7 +274,7 @@ with the client ID in their audience and the roles in a claim.
 | TASK_ACTIONS_INVOKE_ENABLED       | true    | Enables invoking actions.            |
 | TASK_ACTIONS_INVOKE_INTERVAL      | 10s     | Interval for invoking actions.       |
 | TASK_ACTIONS_INVOKE_BATCH_SIZE    | 1       | Batch size for action invocation.    |
-| TASK_ACTIONS_INVOKE_MAX_RETRIES   | 3       | Max retries for failed actions.      |
+| TASK_ACTIONS_INVOKE_MAX_RETRIES   | 3       | Attempts before an action errors.    |
 | TASK_ACTIONS_CLEAN_STALE_ENABLED  | true    | Enables cleanup of stale actions.    |
 | TASK_ACTIONS_CLEAN_STALE_INTERVAL | 12h     | Interval for cleaning stale actions. |
 | TASK_ACTIONS_CLEAN_STALE_MAX_AGE  | 720h    | Max age for stale actions.           |
