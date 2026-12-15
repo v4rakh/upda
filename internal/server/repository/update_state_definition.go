@@ -18,7 +18,6 @@ type UpdateStateDefinitionRepository interface {
 	Update(id string, name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool, sortOrder int) (*model.UpdateStateDefinition, error)
 	Reorder(items []dto.UpdateStateReorderItem) error
 	Delete(id string) (int64, error)
-	ClearInitial() error
 }
 
 type UpdateStateDefinitionDbRepo struct {
@@ -121,12 +120,24 @@ func (r *UpdateStateDefinitionDbRepo) Create(name string, label string, color st
 		SortOrder:        sortOrder,
 	}
 
-	var res *gorm.DB
-	if res = r.db.Create(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
-	}
-	if res.RowsAffected == 0 {
-		return nil, service_error.ErrDatabaseRowsExpected
+	err := r.db.Transaction(func(tx *gorm.DB) error {
+		if isInitial {
+			if err := clearInitial(tx); err != nil {
+				return err
+			}
+		}
+
+		res := tx.Create(&e)
+		if res.Error != nil {
+			return service_error.NewServiceDatabaseError(res.Error)
+		}
+		if res.RowsAffected == 0 {
+			return service_error.ErrDatabaseRowsExpected
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return e, nil
@@ -153,12 +164,24 @@ func (r *UpdateStateDefinitionDbRepo) Update(id string, name string, label strin
 	e.SkipOnNewVersion = skipOnNewVersion
 	e.SortOrder = sortOrder
 
-	var res *gorm.DB
-	if res = r.db.Model(e).Select("name", "label", "color", "icon", "description", "is_initial", "skip_on_new_version", "sort_order").Updates(e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
-	}
-	if res.RowsAffected == 0 {
-		return nil, service_error.ErrResourceNotFound
+	err = r.db.Transaction(func(tx *gorm.DB) error {
+		if isInitial {
+			if err := clearInitial(tx); err != nil {
+				return err
+			}
+		}
+
+		res := tx.Model(e).Select("name", "label", "color", "icon", "description", "is_initial", "skip_on_new_version", "sort_order").Updates(e)
+		if res.Error != nil {
+			return service_error.NewServiceDatabaseError(res.Error)
+		}
+		if res.RowsAffected == 0 {
+			return service_error.ErrResourceNotFound
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return e, nil
@@ -176,8 +199,10 @@ func (r *UpdateStateDefinitionDbRepo) Delete(id string) (int64, error) {
 	return res.RowsAffected, nil
 }
 
-func (r *UpdateStateDefinitionDbRepo) ClearInitial() error {
-	if res := r.db.Model(&model.UpdateStateDefinition{}).Where("is_initial = ?", true).Update("is_initial", false); res.Error != nil {
+// clearInitial unsets the initial flag of every state. It runs in the transaction that writes the new initial state,
+// so a failed write never leaves new updates without an initial state
+func clearInitial(tx *gorm.DB) error {
+	if res := tx.Model(&model.UpdateStateDefinition{}).Where("is_initial = ?", true).Update("is_initial", false); res.Error != nil {
 		return service_error.NewServiceDatabaseError(res.Error)
 	}
 	return nil

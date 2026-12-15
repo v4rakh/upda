@@ -68,13 +68,6 @@ func (s *UpdateStateDefinitionService) Create(name string, label string, color s
 		return nil, service_error.ErrResourceConflict
 	}
 
-	// If this is being set as initial, clear other initial flags
-	if isInitial {
-		if err := s.repo.ClearInitial(); err != nil {
-			return nil, err
-		}
-	}
-
 	// Auto-assign sortOrder based on max existing + 1
 	maxSortOrder, err := s.repo.MaxSortOrder()
 	if err != nil {
@@ -119,13 +112,6 @@ func (s *UpdateStateDefinitionService) Update(id string, name string, label stri
 		}
 		if len(updates) > 0 {
 			return nil, service_error.ErrStateInUse
-		}
-	}
-
-	// If this is being set as initial, clear other initial flags
-	if isInitial && !existing.IsInitial {
-		if err := s.repo.ClearInitial(); err != nil {
-			return nil, err
 		}
 	}
 
