@@ -19,6 +19,9 @@ import (
 
 var errEnqueueIncomplete = errors.New("could not enqueue every matching action")
 
+// staleRunningAfter is far longer than a send takes, so only invocations whose process died are requeued
+const staleRunningAfter = 15 * time.Minute
+
 type ActionInvocationService struct {
 	repo            repository.ActionInvocationRepository
 	actionService   *ActionService
@@ -135,6 +138,13 @@ func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, max
 	var err error
 	var actionInvocations []*model.ActionInvocation
 
+	var requeued int64
+	if requeued, err = s.repo.RequeueRunning(time.Now().Add(-staleRunningAfter), maxRetries); err != nil {
+		log.Error().Err(err).Msg("Could not requeue action invocations stuck in running")
+	} else if requeued > 0 {
+		log.Warn().Int64("count", requeued).Msg("Requeued action invocations stuck in running")
+	}
+
 	if actionInvocations, err = s.GetByState(batchSize, maxRetries, constant.ActionInvocationStateCreated, constant.ActionInvocationStateRetrying); err != nil {
 		return err
 	}
@@ -166,51 +176,27 @@ func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, max
 		var event *model.Event
 		if event, err = s.eventService.Get(actionInvocation.EventID); err != nil {
 			log.Error().Err(err).Msgf("Could not find event '%v' for action '%v' and action invocation '%v'", actionInvocation.EventID, actionInvocation.ActionID, actionInvocation.ID)
-			// with cascade, cannot happen
+			s.fail(actionInvocation, maxRetries, err)
 			continue
 		}
 
 		var eventPayload *dto.EventPayloadInformationDto
 		if eventPayload, err = s.eventService.ExtractPayloadInfo(event); err != nil {
 			log.Error().Err(err).Msgf("Could not extract event's '%v' information for action '%v' and action invocation '%v'", actionInvocation.EventID, actionInvocation.ActionID, actionInvocation.ID)
-			// with layout of attached payload, cannot happen
+			s.fail(actionInvocation, maxRetries, err)
 			continue
 		}
 
 		var action *model.Action
 		if action, err = s.actionService.Get(actionInvocation.ActionID); err != nil {
 			log.Error().Err(err).Msgf("Could not find action '%v' for action invocation '%v'", actionInvocation.ActionID, actionInvocation.ID)
-			// with cascade, cannot happen
+			s.fail(actionInvocation, maxRetries, err)
 			continue
 		}
 
 		if err = s.Execute(ctx, action, eventPayload); err != nil {
-			var cause = err
-
 			log.Error().Err(err).Msgf("Could not invoke action '%s' (%v) for action invocation '%v'", action.Label, action.ID, actionInvocation.ID)
-
-			var newState constant.ActionInvocationState
-			newRetryCount := actionInvocation.RetryCount + 1
-			newState = constant.ActionInvocationStateRetrying
-
-			if newRetryCount >= maxRetries {
-				log.Info().Msgf("Action invocation '%v' exceeded max retry count of '%d'. Not trying again.", actionInvocation.ID, newRetryCount)
-				newState = constant.ActionInvocationStateError
-			}
-
-			if _, err = s.UpdateState(actionInvocation.ID.String(), newState); err != nil {
-				log.Error().Err(err).Msgf("Could not mark action invocation '%v' as '%v'", actionInvocation.ID, newState)
-			}
-
-			if _, err = s.UpdateRetryCount(actionInvocation.ID.String(), newRetryCount); err != nil {
-				log.Error().Err(err).Msgf("Could not update action invocation '%v' retry count to '%d'", actionInvocation.ID, newRetryCount)
-			}
-
-			msg := cause.Error()
-			if _, err = s.UpdateMessage(actionInvocation.ID.String(), &msg); err != nil {
-				log.Error().Err(err).Msgf("Could not update action invocation '%v' message", actionInvocation.ID)
-			}
-
+			s.fail(actionInvocation, maxRetries, err)
 			continue
 		}
 
@@ -224,6 +210,33 @@ func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, max
 	}
 
 	return nil
+}
+
+// fail moves a claimed invocation to retrying, or to error once it used up its retries. Every error
+// path after the claim calls it, so an invocation never stays in running
+func (s *ActionInvocationService) fail(actionInvocation *model.ActionInvocation, maxRetries int, cause error) {
+	var err error
+
+	newRetryCount := actionInvocation.RetryCount + 1
+	newState := constant.ActionInvocationStateRetrying
+
+	if newRetryCount >= maxRetries {
+		log.Info().Msgf("Action invocation '%v' exceeded max retry count of '%d'. Not trying again.", actionInvocation.ID, newRetryCount)
+		newState = constant.ActionInvocationStateError
+	}
+
+	if _, err = s.UpdateState(actionInvocation.ID.String(), newState); err != nil {
+		log.Error().Err(err).Msgf("Could not mark action invocation '%v' as '%v'", actionInvocation.ID, newState)
+	}
+
+	if _, err = s.UpdateRetryCount(actionInvocation.ID.String(), newRetryCount); err != nil {
+		log.Error().Err(err).Msgf("Could not update action invocation '%v' retry count to '%d'", actionInvocation.ID, newRetryCount)
+	}
+
+	msg := cause.Error()
+	if _, err = s.UpdateMessage(actionInvocation.ID.String(), &msg); err != nil {
+		log.Error().Err(err).Msgf("Could not update action invocation '%v' message", actionInvocation.ID)
+	}
 }
 
 func (s *ActionInvocationService) Execute(ctx context.Context, action *model.Action, eventPayloadInfo *dto.EventPayloadInformationDto) error {

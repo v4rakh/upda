@@ -4,6 +4,7 @@ import (
 	"errors"
 	"time"
 
+	"git.myservermanager.com/varakh/upda/internal/server/constant"
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
 	"gorm.io/gorm"
@@ -16,6 +17,7 @@ type ActionInvocationRepository interface {
 	FindAllByState(limit int, maxRetries int, state ...string) ([]*model.ActionInvocation, error)
 	Create(eventId string, actionId string, state string) (*model.ActionInvocation, error)
 	Claim(id string, state string, from ...string) (bool, error)
+	RequeueRunning(before time.Time, maxRetries int) (int64, error)
 	UpdateState(id string, state string) (*model.ActionInvocation, error)
 	UpdateMessage(id string, message *string) (*model.ActionInvocation, error)
 	UpdateRetryCount(id string, retryCount int) (*model.ActionInvocation, error)
@@ -269,4 +271,22 @@ func allGetActionInvocationCriterion(states []string, maxRetries int) func(db *g
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Scopes(criterionActionInvocationState(states), criterionActonInvocationMaxRetries(maxRetries))
 	}
+}
+
+// RequeueRunning moves invocations stuck in running since before back to retrying, or to error once they
+// used up their retries, so a process that died mid-invocation does not lose them
+func (r *ActionInvocationDbRepo) RequeueRunning(before time.Time, maxRetries int) (int64, error) {
+	res := r.db.Model(&model.ActionInvocation{}).
+		Where("state = ? AND updated_at < ?", constant.ActionInvocationStateRunning.String(), before).
+		Updates(map[string]any{
+			"retry_count": gorm.Expr("retry_count + 1"),
+			"state": gorm.Expr("CASE WHEN retry_count + 1 >= ? THEN ? ELSE ? END", maxRetries,
+				constant.ActionInvocationStateError.String(), constant.ActionInvocationStateRetrying.String()),
+			"message": "interrupted while running",
+		})
+	if res.Error != nil {
+		return 0, service_error.NewServiceDatabaseError(res.Error)
+	}
+
+	return res.RowsAffected, nil
 }

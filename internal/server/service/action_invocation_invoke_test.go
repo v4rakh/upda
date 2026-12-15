@@ -2,7 +2,9 @@ package service
 
 import (
 	"testing"
+	"time"
 
+	"git.myservermanager.com/varakh/upda/internal/server/constant"
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/repository"
 	"github.com/google/uuid"
@@ -23,6 +25,43 @@ func (r *fakeInvokeRepo) FindAllByState(_ int, _ int, _ ...string) ([]*model.Act
 func (r *fakeInvokeRepo) Claim(_ string, _ string, _ ...string) (bool, error) {
 	r.claims++
 	return r.claimable, nil
+}
+
+func (r *fakeInvokeRepo) RequeueRunning(_ time.Time, _ int) (int64, error) {
+	return 0, nil
+}
+
+func (r *fakeInvokeRepo) Find(_ string) (*model.ActionInvocation, error) {
+	return r.invocations[0], nil
+}
+
+func (r *fakeInvokeRepo) UpdateState(_ string, state string) (*model.ActionInvocation, error) {
+	r.invocations[0].State = state
+	return r.invocations[0], nil
+}
+
+func (r *fakeInvokeRepo) UpdateRetryCount(_ string, retryCount int) (*model.ActionInvocation, error) {
+	r.invocations[0].RetryCount = retryCount
+	return r.invocations[0], nil
+}
+
+func (r *fakeInvokeRepo) UpdateMessage(_ string, message *string) (*model.ActionInvocation, error) {
+	r.invocations[0].Message = message
+	return r.invocations[0], nil
+}
+
+// a failure before the action runs used to leave the invocation in running, where it was never retried. The
+// event repository knows no event, so loading it fails
+func TestInvokeRetriesWhenTheEventCannotBeLoaded(t *testing.T) {
+	inv := &model.ActionInvocation{ID: uuid.New(), EventID: uuid.NewString(), State: constant.ActionInvocationStateRunning.String()}
+	repo := &fakeInvokeRepo{invocations: []*model.ActionInvocation{inv}, claimable: true}
+
+	s := NewActionInvocationService(repo, nil, NewEventService(&fakeEnqueueEventRepo{}, nil), nil, nil)
+
+	require.NoError(t, s.Invoke(t.Context(), 10, 3))
+	require.Equal(t, constant.ActionInvocationStateRetrying.String(), inv.State)
+	require.Equal(t, 1, inv.RetryCount)
+	require.NotNil(t, inv.Message)
 }
 
 // another replica claimed the invocation first, so this process must not send it a second time. The event and
