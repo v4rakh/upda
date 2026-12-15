@@ -8,24 +8,28 @@ Everything goes through the `Makefile`, and CI runs it inside the Nix dev shell
 (`nix develop --command bash -c "make test-coverage"`). Use `nix develop` locally if the toolchain
 versions matter.
 
-- `make run-server` — runs `go run ./cmd/upda/main.go server serve`. Needs the environment from `.env`
+- `make dev-server` — runs `go run ./cmd/upda/main.go server serve`. Needs the environment from `.env`
   (copy `.env.development`); `SECRET` is mandatory and startup aborts without it.
-- `make run-web` — Vite dev server in `internal/server/web`; the backend must run separately.
-- `make test-server` — `go test -race -shuffle on -v ./...`. Integration tests self-skip unless
-  `TEST_BINARY` and `TEST_DIR` are set, so this target silently covers less than it looks like.
-- `make test-coverage` — the full suite including integration tests. It builds a coverage-instrumented
-  binary and starts containers through testcontainers. On rootless docker or podman, set
-  `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock`.
+- `make dev-web` — Vite dev server in `internal/server/web`; the backend must run separately.
+- `make test` — the unit tests: `go test -race -shuffle on -v ./...` and vitest once. The end-to-end tests
+  self-skip unless `TEST_BINARY` and `TEST_DIR` are set, so this target covers less than it looks like.
+- `make test-coverage` — every test. It builds the web interface and a coverage-instrumented `-tags prod`
+  binary, and starts containers through testcontainers. On rootless docker or podman, set
+  `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock`. `TestApplication` spawns that binary against Postgres
+  and runs the API end-to-end tests (`internal/server/e2e_test.go`), then the Playwright suite in
+  `internal/server/web/src/e2e` against the embedded UI. The browsers come from the Nix dev shell, so run it
+  inside `nix develop`; `@playwright/test` must match nixpkgs' `playwright-driver` version.
+- `make test-web` — only the Playwright suite, against the binary `TestApplication` starts.
+- Playwright against your own instance: `E2E_BASE_URL=http://localhost:8080 E2E_ALICE_PASSWORD=…
+  E2E_BOB_PASSWORD=… pnpm exec playwright test` in `internal/server/web`, with session users `alice` and `bob`.
 - Single Go test: `go test ./internal/server/service/ -run TestExecuteExpandsMarkers -v`. Keep
   `CGO_ENABLED=1` when using `-race`.
-- `make test` also runs `pnpm run test`, which is `vitest watch` and does not exit. For a one-shot
-  frontend run use `pnpm run test:no-watch` in `internal/server/web`.
 - `make checkstyle` / `make checkstyle-fix` — golangci-lint plus the frontend eslint, stylelint,
   prettier and i18n checks.
 - `make generate` — regenerates `internal/server/constant/enum_generated.go` through go-enum.
 - `make security` — govulncheck and `pnpm audit`.
-- Production build: `make build-web` first, then `make build-server` (it passes `-tags prod`). Without
-  the prod tag the binary embeds a placeholder instead of the UI.
+- `make build` — the binary for this platform with the web interface (`-tags prod`) in `bin/`; `make build-all`
+  for every platform. Without the prod tag the binary embeds a placeholder instead of the UI.
 - `nix build .#packages.x86_64-linux.default -L` — checksum changes in `flake.nix` make this fail first.
 
 ## Architecture
@@ -45,9 +49,10 @@ login flow itself, so it has no login or logout route). A new mechanism means im
 and extending `constant.ConfigAuthType`, not adding middleware at the call sites.
 
 Authorization is role based. `auth.Profile.Roles` holds `constant.Role` values up to the highest one the
-user has (`auth.RolesUpTo`), and `server.go` registers every protected route on a `viewer`, `operator` or
-`admin` group guarded by `middlewareRequireRole`. The session provider grants all roles. A new route has to
-pick a group, and the web interface hides the same things through `useHasRole`.
+user has (`auth.RolesUpTo`), and `registerProtectedRoutes` in `server.go` puts every protected route on a
+`viewer`, `operator` or `admin` group guarded by `middlewareRequireRole`. The session provider grants all roles,
+so the end-to-end tests never meet a lower one. A new route has to pick a group and be listed in
+`routeRoles` (`route_role_test.go`), and the web interface hides the same things through `useHasRole`.
 
 Handlers never write error responses. They call `c.AbortWithError(handler.ToHttpStatus(err), err)` and
 `middlewareErrorTransformer` renders the JSON envelope. Error identity lives in

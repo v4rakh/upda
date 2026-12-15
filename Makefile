@@ -30,6 +30,7 @@ clean-web:
 	@rm -rf ${WEB_CI_DIR}
 	@rm -f ${WEB_DIR}/.eslintcache
 	@rm -f ${WEB_DIR}/.stylelintcache
+	@rm -rf ${WEB_DIR}/test-results ${WEB_DIR}/playwright-report
 
 dependencies: dependencies-web dependencies-server
 dependencies-server:
@@ -51,35 +52,29 @@ checkstyle-server-fix:
 checkstyle-web-fix:
 	cd ${WEB_DIR} && $(PNPM) run format && $(PNPM) run lint:fix && $(PNPM) run i18n-sync && $(PNPM) run lint:style:fix
 
-generate: generate-server
-generate-server:
+generate:
 	$(GO) generate ./...
 
-test: test-web test-server
-test-web:
-	cd ${WEB_DIR}; $(PNPM) run test
-test-server:
-	@echo "⚠️ Skipping tests requiring environment variables, use 'make test-coverage' to run full test suite."
+# unit tests only: the end-to-end tests skip without the environment that test-web and test-coverage set
+test:
 	$(GO_TEST) test -race -shuffle on -v ./...
-
-test-coverage: test-web-coverage test-server-coverage
-test-server-coverage:
-	@make clean
-	@mkdir -p ${TEST_DIR}
-	$(GO_TEST) build -cover -o ${BIN_DIR}/testapp ./cmd/upda
-	TEST_DIR=${TEST_DIR} TEST_BINARY=${BIN_DIR}/testapp $(GO_TEST) test -coverprofile ${TEST_DIR}/coverage.unit.out -race -shuffle on -v ./...
+	cd ${WEB_DIR}; $(PNPM) run test:no-watch
+# only the browser tests, against the binary that TestApplication starts
+test-web: test-binary
+	TEST_DIR=${TEST_DIR} TEST_BINARY=${BIN_DIR}/testapp TEST_WEB_DIR=${WEB_DIR} $(GO_TEST) test -run 'TestApplication/web_interface' -v ./internal/server
+# every test, with the coverage of the unit tests and of the binary the end-to-end tests drive
+test-coverage: test-binary
+	cd ${WEB_DIR}; $(PNPM) run test:coverage
+	TEST_DIR=${TEST_DIR} TEST_BINARY=${BIN_DIR}/testapp TEST_WEB_DIR=${WEB_DIR} $(GO_TEST) test -coverprofile ${TEST_DIR}/coverage.unit.out -race -shuffle on -v ./...
 	$(GO_TEST) tool covdata textfmt -i=${TEST_DIR} -o=${TEST_DIR}/coverage.integration.out
 	@cat ${TEST_DIR}/coverage.unit.out > ${TEST_DIR}/coverage.out
 	@tail -n +2 ${TEST_DIR}/coverage.integration.out >> ${TEST_DIR}/coverage.out
 	@grep -v -E "_generated.go|_test.go|main.go" ${TEST_DIR}/coverage.out > ${TEST_DIR}/coverage.final.out || true
 	$(GO_TEST) tool cover -func=${TEST_DIR}/coverage.final.out
-test-web-coverage:
-	cd ${WEB_DIR}; $(PNPM) run test:coverage
-
-run-server:
-	$(GO) run ${CMD_GO_FILES} server serve
-run-web:
-	cd ${WEB_DIR}; $(PNPM) start
+# the test binary embeds the web interface, so the browser tests in TestApplication run against it
+test-binary: clean-server build-web
+	@mkdir -p ${TEST_DIR}
+	$(GO_TEST) build -cover -tags prod -o ${BIN_DIR}/testapp ./cmd/upda
 
 scan:
 	@NO_COLOR=1 $(GRYPE) -v -o table --file bin/grype.txt --fail-on critical bin/ || true
@@ -91,32 +86,48 @@ security-server:
 security-web:
 	cd ${WEB_DIR}; $(PNPM) audit --audit-level=high || true
 
-build: build-web build-server-all
-
-build-server:
+build: build-web
 	$(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-${GOOS}-${GOARCH} ${CMD_GO_FILES}
-
-build-server-all: build-server-freebsd-amd64 build-server-freebsd-arm64 build-server-darwin-amd64 build-server-darwin-arm64 build-server-linux-amd64 build-server-linux-arm64 build-server-windows-amd64 build-server-windows-arm64
-
-build-server-freebsd-amd64:
-	GOOS=freebsd GOARCH=amd64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-freebsd-amd64 ${CMD_GO_FILES}
-build-server-freebsd-arm64:
-	GOOS=freebsd GOARCH=arm64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-freebsd-arm64 ${CMD_GO_FILES}
-build-server-darwin-amd64:
-	GOOS=darwin GOARCH=amd64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-darwin-amd64 ${CMD_GO_FILES}
-build-server-darwin-arm64:
-	GOOS=darwin GOARCH=arm64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-darwin-arm64 ${CMD_GO_FILES}
-build-server-linux-amd64:
-	GOOS=linux GOARCH=amd64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-linux-amd64 ${CMD_GO_FILES}
-build-server-linux-arm64:
-	GOOS=linux GOARCH=arm64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-linux-arm64 ${CMD_GO_FILES}
-build-server-windows-amd64:
-	GOOS=windows GOARCH=amd64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-windows-amd64 ${CMD_GO_FILES}
-build-server-windows-arm64:
-	GOOS=windows GOARCH=arm64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-windows-arm64 ${CMD_GO_FILES}
-
 # remove built build/conf directory to be served live from the running binary
-build-web:
+build-web: dependencies-web
 	cd ${WEB_DIR}; $(PNPM) run build; rm -rf build/conf
 
-.PHONY: clean clean-server clean-web dependencies dependencies-server dependencies-web generate generate-server build build-server build-server-all build-server-darwin-amd64 build-server-darwin-arm64 build-server-freebsd-amd64 build-server-freebsd-arm64 build-server-linux-amd64 build-server-linux-arm64 build-server-windows-amd64 build-server-windows-arm64 build-web checkstyle checkstyle-server checkstyle-web checkstyle-fix checkstyle-web-fix checkstyle-server-fix scan security security-server security-web test test-server test-web test-coverage test-server-coverage test-web-coverage run run-server run-web
+build-all: build-freebsd-amd64 build-freebsd-arm64 build-darwin-amd64 build-darwin-arm64 build-linux-amd64 build-linux-arm64 build-windows-amd64 build-windows-arm64
+
+build-freebsd-amd64: build-web
+	GOOS=freebsd GOARCH=amd64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-freebsd-amd64 ${CMD_GO_FILES}
+build-freebsd-arm64: build-web
+	GOOS=freebsd GOARCH=arm64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-freebsd-arm64 ${CMD_GO_FILES}
+build-darwin-amd64: build-web
+	GOOS=darwin GOARCH=amd64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-darwin-amd64 ${CMD_GO_FILES}
+build-darwin-arm64: build-web
+	GOOS=darwin GOARCH=arm64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-darwin-arm64 ${CMD_GO_FILES}
+build-linux-amd64: build-web
+	GOOS=linux GOARCH=amd64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-linux-amd64 ${CMD_GO_FILES}
+build-linux-arm64: build-web
+	GOOS=linux GOARCH=arm64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-linux-arm64 ${CMD_GO_FILES}
+build-windows-amd64: build-web
+	GOOS=windows GOARCH=amd64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-windows-amd64 ${CMD_GO_FILES}
+build-windows-arm64: build-web
+	GOOS=windows GOARCH=arm64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-windows-arm64 ${CMD_GO_FILES}
+
+dev-server:
+	$(GO) run ${CMD_GO_FILES} server serve
+dev-web: dependencies-web
+	cd ${WEB_DIR}; $(PNPM) start
+
+.PHONY: clean clean-server clean-web \
+	dependencies dependencies-server dependencies-web \
+	checkstyle checkstyle-server checkstyle-web \
+	checkstyle-fix checkstyle-web-fix checkstyle-server-fix \
+	generate \
+	test test-web test-coverage test-binary \
+	scan \
+	security security-server security-web \
+	build build-web build-all \
+	build-freebsd-amd64 build-freebsd-arm64 \
+	build-darwin-amd64 build-darwin-arm64 \
+	build-linux-amd64 build-linux-arm64 \
+	build-windows-amd64 build-windows-arm64 \
+	dev-server \
+	dev-web

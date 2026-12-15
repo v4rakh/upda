@@ -13,5 +13,13 @@ jobs:
         name: Native - security
       - uses: ./.forgejo/actions/native-test
         name: Native - test
+      # Playwright keeps a trace of each failed test, the only record of what the browser saw
+      - uses: actions/upload-artifact@v3.2.2
+        name: Native - test traces
+        if: failure()
+        with:
+          name: playwright-traces
+          path: internal/server/web/test-results/
+          retention-days: 7
       - uses: ./.forgejo/actions/oci-build
         name: OCI - build

@@ -38,7 +38,7 @@ VITE_AUTH_OIDC_CLIENT_ID=upda
 VITE_AUTH_OIDC_SCOPES=openid profile email
 ```
 
-Then `make run-server` and `make run-web`, and open `http://localhost:3001`.
+Then `make dev-server` and `make dev-web`, and open `http://localhost:3001`.
 
 ## What to try
 

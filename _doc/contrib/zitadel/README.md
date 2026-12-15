@@ -29,7 +29,7 @@ resolves its instance from the host name. That works with Docker and Podman on L
 
 The script prints the environment for _upda_ and for the web interface's dev server
 (`internal/server/web/.env.development`). Add it to _upda_'s usual environment (database, `SECRET`), run
-`make run-server` and `make run-web`, and open `http://localhost:3001`.
+`make dev-server` and `make dev-web`, and open `http://localhost:3001`.
 
 The script is not idempotent. To start over, remove everything with `podman compose down -v`.
 

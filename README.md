@@ -26,7 +26,7 @@ For the full setup, you need the following tools:
 Quick start is to run:
 
 1. Copy `.env.development` to `.env`.
-2. Start with `make run-server` and make sure the environment variables from `.env` are injected.
+2. Start with `make dev-server` and make sure the environment variables from `.env` are injected.
 
 If you like to test with Postgres and/or REDIS for task locking, here are some useful docker commands to have containers
 up and running quickly. Set necessary environment variables properly.
@@ -63,9 +63,9 @@ the `Makefile` (additional `rm -rf` cmd!).
 
 There are multiple test targets defined in the `Makefile`
 
-- Go: Default tests skipping integration tests if certain environment variables not provided, see `make test-server`.
-- Go: Full tests including integration tests, see `make test-server-coverage`.
-- Web: runs together with the Go tests in `make test` and `make test-coverage`.
+- Unit tests of Go and web, skipping the end-to-end tests: `make test`.
+- Every test, including the end-to-end and browser tests against the binary: `make test-coverage`.
+- Only the browser tests: `make test-web`.
 
 If you're running on rootless docker or podman, set `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock` (adapt for
 your user and/or docker).
@@ -104,7 +104,7 @@ Major updates undergo manual review.
         * `flake.nix`: `version`
         * `internal/meta/pkg.go`: `Version`
         * `internal/server/web/package.json`: `version`
-    * Make sure `make clean dependencies checkstyle build test-coverage` is fine
+    * Make sure `make clean dependencies checkstyle build-all test-coverage` is fine
     * Make sure `nix build` is fine (you need `nix` for it, update checksums in `flake.nix` if it fails)
       ```shell
       nix build .#packages.x86_64-linux.default -L
