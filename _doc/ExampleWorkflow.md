@@ -13,14 +13,14 @@
     - A new version of an image (e.g., `nginx:1.27.1`) becomes available.
     - diun detects this and calls the **upda webhook** with data such as:
         - Host: `node-01`
-        - Application/Image: `nginx`
-        - Current version: `1.27.0`
-        - New version: `1.27.1`
-        - Timestamp and metadata
+        - Image: `docker.io/library/nginx:1.27.1`, which _upda_ splits into the application
+          `docker.io/library/nginx` and the version `1.27.1`
+        - Further details of the notification, kept as metadata
 
-    - Alternatively, for a custom update, you could simply send data using the CLI:
+    - Alternatively, for a custom update, you could simply send data using the [CLI](./Usage.md#cli):
       ```bash
-      upda webhook send '{"host": "node-02", "application": "myservice", "version": "2.3.4"}'
+      upda webhook send --url https://upda.domain.tld --webhook-id <id> --webhook-token <token> \
+        --host node-02 --application myservice --application-version 2.3.4
       ```
 4. **upda Processes and Displays the Update**
     - _upda_ receives the incoming update and stores it.
