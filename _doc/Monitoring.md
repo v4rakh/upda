@@ -9,9 +9,22 @@ To enable prometheus exporters of _upda_, please visit the [Configuration](./Con
 When `PROMETHEUS_ENABLED` is set to `true`, default metrics about memory utilization, but also custom metrics specific
 to _upda_ are exposed under the `PROMETHEUS_METRICS_PATH` endpoint.
 
+The custom metrics are gauges, refreshed every `PROMETHEUS_REFRESH_INTERVAL`:
+
+| Metric                  | Labels  | Description                                            |
+|:------------------------|:--------|:-------------------------------------------------------|
+| `upda_updates_all`      | -       | Number of all updates                                  |
+| `upda_updates_by_state` | `state` | Number of updates per state, `0` for unused states     |
+| `upda_webhooks`         | -       | Number of webhooks                                     |
+| `upda_events`           | -       | Number of events                                       |
+| `upda_actions`          | -       | Number of actions                                      |
+
+When the database cannot be read, the gauges keep their last values. For example, alert on pending updates with
+`upda_updates_by_state{state="pending"} > 0`.
+
 A Prometheus scrape configuration might look like the following if `PROMETHEUS_SECURE_TOKEN_ENABLED` is set to `true`.
 
-```shell
+```yaml
 scrape_configs:
   - job_name: 'upda'
     static_configs:
