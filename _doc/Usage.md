@@ -270,6 +270,28 @@ In this page, you can also add comments, e.g., something you like to document fo
 
 ![img](./img/updates_detail_comment.png)
 
+## Manage states and transitions
+
+Admins define the states an update can be in on the _States_ page. _upda_ starts with three:
+
+| State      | Initial | Skip on new version | Meaning                                         |
+|:-----------|:--------|:--------------------|:------------------------------------------------|
+| `pending`  | yes     | no                  | Update is awaiting action                       |
+| `approved` | no      | no                  | Update has been handled                         |
+| `ignored`  | no      | yes                 | Future changes to this update are being ignored |
+
+A state has a name, which updates store and which `<VAR>STATE</VAR>` and the API use, plus a label, color, icon and
+description for the web interface.
+
+* **Initial**: exactly one state is initial. A new update gets it, and a webhook call for an existing update resets
+  the update to it. Marking another state initial moves the flag, and the initial state cannot be unset or deleted.
+* **Skip on new version**: a webhook call for an update in this state changes nothing, see [Concepts](./Concepts.md).
+* A state which updates are in cannot be renamed or deleted. Move those updates to another state first.
+
+The _Transitions_ page lists which state changes users may make, by default every state to every other. Changing an
+update to a state without a transition from its current state is refused. The reset to the initial state on a webhook
+call does not need a transition.
+
 ## Manage filter presets
 
 _upda_ allows to manage filter presets which are a set of filters you can set a label on. To create, start filtering

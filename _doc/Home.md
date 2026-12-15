@@ -20,8 +20,9 @@ Curious about **[Use Cases](./UseCases.md)** or an **[example workflow](./Exampl
 ## Key Features
 
 - **Centralized update management**: Collects, manages, and visualizes [update](./Usage.md#manage-updates) information
-  from multiple hosts, applications, or container registries. Updates can be assigned different states such as
-  *pending*, *ignored*, or *approved*, which helps track which ones still need attention.
+  from multiple hosts, applications, or container registries. Updates carry a [state](./Usage.md#manage-states-and-transitions),
+  *pending*, *approved* or *ignored* by default, which helps track which ones still need attention. Admins can define
+  their own states and which changes between them are allowed.
 - **Data ingestion**: Updates don't appear automatically; they must be pushed to _upda_ by other systems or scripts
   through webhooks. Each webhook has a unique URL that can be triggered by any external tool, even a simple bash script.
   Any system or script can push update data to _upda_ through its [webhook](./Usage.md#getting-updates-in-via-webhooks)
