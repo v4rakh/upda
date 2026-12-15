@@ -298,9 +298,10 @@ startup fails when it cannot be read, carries no certificate, or is set with TLS
 
 ### Webhook
 
-| Env Var               | Default | Description                         |
-|-----------------------|---------|-------------------------------------|
-| WEBHOOKS_TOKEN_LENGTH | 32      | Length of generated webhook tokens. |
+| Env Var                | Default | Description                                                                 |
+|------------------------|---------|-----------------------------------------------------------------------------|
+| WEBHOOKS_TOKEN_LENGTH  | 32      | Length of generated webhook tokens.                                         |
+| WEBHOOKS_MAX_BODY_SIZE | 1048576 | Largest webhook request body in bytes. A larger body is answered with 413. |
 
 ### Prometheus
 

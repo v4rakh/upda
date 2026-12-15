@@ -183,7 +183,7 @@ func (s *Server) Start(ctx context.Context) {
 	apiPublicGroup.GET("/health", healthHandler.Show)
 	apiPublicGroup.GET("/info", infoHandler.Show)
 
-	apiPublicGroup.POST("/webhooks/:id", middlewareLimitBody(1<<20), middlewareEnforceJsonContentType(), webhookInvocationHandler.Execute)
+	apiPublicGroup.POST("/webhooks/:id", middlewareLimitBody(cfg.Webhook.MaxBodySize), middlewareEnforceJsonContentType(), webhookInvocationHandler.Execute)
 
 	apiProtectedGroup := appRouter.Group(cfg.Server.BasePath + "api/v1")
 

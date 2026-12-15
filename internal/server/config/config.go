@@ -233,7 +233,8 @@ type Lock struct {
 }
 
 type Webhook struct {
-	TokenLength int `env:"WEBHOOKS_TOKEN_LENGTH,default=32" validate:"required,numeric,gte=4"`
+	TokenLength int   `env:"WEBHOOKS_TOKEN_LENGTH,default=32"       validate:"required,numeric,gte=4"`
+	MaxBodySize int64 `env:"WEBHOOKS_MAX_BODY_SIZE,default=1048576" validate:"required,gte=1"`
 }
 
 type Prometheus struct {
