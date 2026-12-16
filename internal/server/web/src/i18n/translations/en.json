@@ -374,12 +374,12 @@
     "name": "Name"
   },
   "event_text": {
-    "comment_created": "<b><a href=\"/#/updates/{{updateId}}\">{{application}}</a></b> on host <b>{{host}}</b> for provider <b>{{provider}}</b> received a new comment by <b>{{author}}</b>.",
-    "update_created": "<b><a href=\"/#/updates/{{id}}\">{{application}}</a></b> on host <b>{{host}}</b> for provider <b>{{provider}}</b> with version <b>{{version}}</b> has been created.",
-    "update_deleted": "<b><a href=\"/#/updates/{{id}}\">{{application}}</a></b> on host <b>{{host}}</b> for provider <b>{{provider}}</b> with version <b>{{version}}</b> has been deleted.",
-    "update_updated": "<b><a href=\"/#/updates/{{id}}\">{{application}}</a></b> on host <b>{{host}}</b> for provider <b>{{provider}}</b> has been changed (version or metadata). Version: <b>{{version}}</b> (was <b>{{versionPrior}}</b>).",
-    "update_updated_state": "<b><a href=\"/#/updates/{{id}}\">{{application}}</a></b> on host <b>{{host}}</b> for provider <b>{{provider}}</b> changed its state to <b>{{stateLabel}}</b> (was <b>{{statePriorLabel}}</b>).",
-    "update_updated_version": "<b><a href=\"/#/updates/{{id}}\">{{application}}</a></b> on host <b>{{host}}</b> for provider <b>{{provider}}</b> has been changed its version to <b>{{version}}</b> (was <b>{{versionPrior}}</b>)."
+    "comment_created": "<b><a>{{application}}</a></b> on host <b>{{host}}</b> for provider <b>{{provider}}</b> received a new comment by <b>{{author}}</b>.",
+    "update_created": "<b><a>{{application}}</a></b> on host <b>{{host}}</b> for provider <b>{{provider}}</b> with version <b>{{version}}</b> has been created.",
+    "update_deleted": "<b>{{application}}</b> on host <b>{{host}}</b> for provider <b>{{provider}}</b> with version <b>{{version}}</b> has been deleted.",
+    "update_updated": "<b><a>{{application}}</a></b> on host <b>{{host}}</b> for provider <b>{{provider}}</b> has been changed (version or metadata). Version: <b>{{version}}</b> (was <b>{{versionPrior}}</b>).",
+    "update_updated_state": "<b><a>{{application}}</a></b> on host <b>{{host}}</b> for provider <b>{{provider}}</b> changed its state to <b>{{stateLabel}}</b> (was <b>{{statePriorLabel}}</b>).",
+    "update_updated_version": "<b><a>{{application}}</a></b> on host <b>{{host}}</b> for provider <b>{{provider}}</b> has been changed its version to <b>{{version}}</b> (was <b>{{versionPrior}}</b>)."
   },
   "events": {
     "auto_refresh": "Auto Refresh",
