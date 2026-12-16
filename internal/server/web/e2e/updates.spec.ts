@@ -88,3 +88,20 @@ test('state buttons offer the configured transitions and the initial state only'
 
 	expect((await page.request.delete(`/api/v1/update-state-definitions/${hold.id}`)).status()).toBe(204);
 });
+
+// a webhook sender controls the metadata, so markup in it must not reach the page as markup
+test('markup in metadata shows as text, while its links stay links', async ({ page }) => {
+	await login(page, 'alice', 'updates');
+	const application = unique('e2e-metadata');
+	await ingest(page.request, await createWebhook(page.request), application, '1.0.0', {
+		note: '<i>x</i>',
+		url: 'https://example.com/release'
+	});
+	const id = await updateId(page.request, application);
+
+	await page.goto(uiPath(`updates/${id}`));
+	const metadata = page.locator('pre');
+	await expect(metadata).toContainText('"<i>x</i>"');
+	await expect(metadata.locator('i')).toHaveCount(0);
+	await expect(metadata.getByRole('link', { name: 'https://example.com/release' })).toBeVisible();
+});

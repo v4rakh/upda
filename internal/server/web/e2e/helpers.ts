@@ -46,11 +46,12 @@ export const ingest = async (
 	request: APIRequestContext,
 	webhook: { id: string; token: string },
 	application: string,
-	version = '1.0.0'
+	version = '1.0.0',
+	metadata?: unknown
 ): Promise<void> => {
 	const response = await request.post(`/api/v1/webhooks/${webhook.id}`, {
 		headers: { 'X-Webhook-Token': webhook.token },
-		data: { application, host: 'web01', version }
+		data: { application, host: 'web01', version, metadata }
 	});
 	expect(response.status()).toBe(204);
 };
