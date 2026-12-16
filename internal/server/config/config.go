@@ -591,6 +591,9 @@ func configureLogger(cfg *Logging) {
 	} else {
 		log.Logger = zerolog.New(zerolog.ConsoleWriter{Out: os.Stdout, TimeFormat: zerolog.TimeFieldFormat, NoColor: !cfg.EncodingColorize}).With().Timestamp().Caller().Logger()
 	}
+
+	// log.Ctx on a context without a logger is disabled otherwise and drops the line
+	zerolog.DefaultContextLogger = &log.Logger
 }
 
 func convertSessionCookieSameSite(site constant.ConfigAuthSessionSameSite) http.SameSite {

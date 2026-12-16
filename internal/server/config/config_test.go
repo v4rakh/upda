@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"git.myservermanager.com/varakh/upda/internal/validate"
+	"github.com/rs/zerolog"
+	"github.com/rs/zerolog/log"
 	"github.com/sethvargo/go-envconfig/v2"
 	"github.com/stretchr/testify/require"
 )
@@ -186,4 +188,13 @@ func TestValidateSecret(t *testing.T) {
 	for _, n := range []int{1, 30, 64} {
 		require.Error(t, validateSecret(&Secret{Secret: strings.Repeat("k", n)}))
 	}
+}
+
+// the error middleware logs through log.Ctx on a request context that carries no logger
+func TestConfigureLoggerEnablesContextLogging(t *testing.T) {
+	var lc Logging
+	require.NoError(t, envconfig.Process(t.Context(), &lc))
+	configureLogger(&lc)
+
+	require.NotEqual(t, zerolog.Disabled, log.Ctx(t.Context()).GetLevel())
 }
