@@ -388,7 +388,7 @@ func (env *e2eEnv) testUpdateStates(t *testing.T) {
 	u = env.findUpdate(t, alice, "e2e-states")
 	assert.Equal(t, "2", u.Version, "an ignored update skips new versions")
 	assert.Equal(t, "ignored", u.State)
-	// a skipped update leaves along its transitions only, and ignored has none to the new state
+	// an ignored update moves only along its transitions, and ignored has none to e2ereview
 	setState("e2ereview", http.StatusBadRequest)
 
 	call[any](t, alice, http.MethodPut, "/update-state-definitions/"+review.ID, modify("e2erenamed", "Review"), http.StatusOK)
