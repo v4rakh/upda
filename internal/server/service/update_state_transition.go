@@ -49,8 +49,9 @@ func (s *UpdateStateTransitionService) GetByFromStateName(fromStateName string) 
 
 // IsTransitionAllowed checks if a transition from one state to another is allowed.
 // Returns true if:
+// - The source and target state are the same
+// - The target state is the initial state
 // - The transition explicitly exists in the transitions table
-// - There are no transitions defined from the source state (allow-all fallback)
 func (s *UpdateStateTransitionService) IsTransitionAllowed(fromStateName string, toStateName string) (bool, error) {
 	if fromStateName == "" || toStateName == "" {
 		return false, service_error.ErrValidationNotBlank
@@ -62,31 +63,16 @@ func (s *UpdateStateTransitionService) IsTransitionAllowed(fromStateName string,
 	}
 
 	// Check if target state exists
-	_, err := s.stateDefRepo.FindByName(toStateName)
+	target, err := s.stateDefRepo.FindByName(toStateName)
 	if err != nil {
 		return false, err
 	}
-
-	// Check if transition exists
-	allowed, err := s.repo.IsTransitionAllowed(fromStateName, toStateName)
-	if err != nil {
-		return false, err
-	}
-	if allowed {
+	// without this, a state lacking outgoing transitions traps its updates, for good if it skips new versions
+	if target.IsInitial {
 		return true, nil
 	}
 
-	// Check if there are any transitions from the source state
-	// If not, allow all transitions (fallback behavior)
-	transitions, err := s.repo.FindByFromStateName(fromStateName)
-	if err != nil {
-		return false, err
-	}
-	if len(transitions) == 0 {
-		return true, nil
-	}
-
-	return false, nil
+	return s.repo.IsTransitionAllowed(fromStateName, toStateName)
 }
 
 func (s *UpdateStateTransitionService) Create(fromStateId string, toStateId string) (*model.UpdateStateTransition, error) {

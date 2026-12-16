@@ -51,3 +51,40 @@ test('sorting by a column round-trips through the URL and the API', async ({ pag
 	await header.click();
 	await expect(page).not.toHaveURL(/orderBy=/);
 });
+
+// the buttons must offer exactly the moves the API accepts: the configured transitions and the initial state
+test('state buttons offer the configured transitions and the initial state only', async ({ page }) => {
+	await login(page, 'alice', 'updates');
+	const application = unique('e2e-transition');
+	await ingest(page.request, await createWebhook(page.request), application);
+	const states: { id: string; name: string }[] = (
+		await (await page.request.get('/api/v1/update-state-definitions')).json()
+	).data.content;
+	const pending = states.find((s) => s.name === 'pending');
+	expect(pending).toBeDefined();
+	// state names are alphanumeric
+	const created = await page.request.post('/api/v1/update-state-definitions', {
+		data: { name: unique('e2ehold').replace('-', ''), label: 'Hold', color: 'gray', icon: 'TagOutlined' }
+	});
+	expect(created.status()).toBe(200);
+	const hold: { id: string } = (await created.json()).data;
+	const transition = await page.request.post('/api/v1/update-state-transitions', {
+		data: { fromStateId: pending?.id, toStateId: hold.id }
+	});
+	expect(transition.status()).toBe(200);
+
+	await page.goto(uiPath(`updates?searchTerm=${application}&searchIn=application`));
+	// states and transitions are cached in the page, and only a reload asks the API again
+	await page.reload();
+	const row = page.getByRole('row').filter({ hasText: application });
+	await row.getByRole('button', { name: 'tag' }).click();
+	await expect(row.getByText('Hold')).toBeVisible();
+
+	// the new state has no outgoing transition, which leaves the initial state only
+	await expect(row.getByRole('button', { name: 'check-circle' })).toHaveCount(0);
+	await expect(row.getByRole('button', { name: 'stop' })).toHaveCount(0);
+	await row.getByRole('button', { name: 'interaction' }).click();
+	await expect(row.getByText('Pending')).toBeVisible();
+
+	expect((await page.request.delete(`/api/v1/update-state-definitions/${hold.id}`)).status()).toBe(204);
+});

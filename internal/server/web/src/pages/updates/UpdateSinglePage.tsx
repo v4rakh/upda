@@ -19,6 +19,7 @@ import { useNotification } from '../../use/useNotification';
 import useUpdateTabQueryParams from '../../use/useUpdateTabQueryParams';
 import { formatDateTimeWithTimeZone } from '../../utils/datetimeHelper';
 import { renderIcon } from '../../utils/iconHelper';
+import { allowedTargetStates } from '../../utils/updateHelper';
 import { getPageFullPath } from '../../utils/urlHelper';
 import AppBreadcrumb from '../common/AppBreadcrumb';
 import EventsTree from '../events/EventsTree';
@@ -89,27 +90,15 @@ const UpdateSinglePage: FC = (): ReactNode => {
 		}
 	}, [apiError, isErrorModify, modifyError, t]);
 
-	// Get allowed transitions for the current state
-	const allowedTransitions = useMemo(() => {
-		if (!transitionsData?.data?.content || !statesData?.data?.content || !data?.data?.state) {
-			return [];
-		}
-
-		const currentStateDef = statesData.data.content.find((s) => s.name === data.data.state);
-		if (!currentStateDef) {
-			return [];
-		}
-
-		// Find transitions from current state
-		const transitions = transitionsData.data.content.filter((t) => t.fromState.id === currentStateDef.id);
-
-		// If no transitions defined from this state, allow all other states (fallback)
-		if (transitions.length === 0) {
-			return statesData.data.content.filter((s) => s.name !== data.data.state);
-		}
-
-		return transitions.map((t) => t.toState);
-	}, [transitionsData, statesData, data?.data?.state]);
+	const allowedTransitions = useMemo(
+		() =>
+			allowedTargetStates(
+				statesData?.data?.content ?? [],
+				transitionsData?.data?.content ?? [],
+				data?.data?.state ?? ''
+			),
+		[transitionsData, statesData, data?.data?.state]
+	);
 
 	const tabs = useMemo(
 		() => [

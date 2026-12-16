@@ -9,7 +9,7 @@ import {
 	UPDATES_CARD_PAGE_SIZE_DEFAULT
 } from '../constants/pagination';
 import UpdateViewMode from '../constants/updateViewMode';
-import { UpdateStateDefinition, UpdateStateValue } from '../types';
+import { UpdateStateDefinition, UpdateStateTransition, UpdateStateValue } from '../types';
 import { SortOrder } from 'antd/es/table/interface';
 
 export interface UpdateViewPagination {
@@ -112,4 +112,18 @@ export const getUpdateStateIconFromDefinitions = (
 ): string | undefined => {
 	const stateDef = definitions?.find((s) => s.name === state);
 	return stateDef?.icon;
+};
+
+// the states an update may move to, by the rules IsTransitionAllowed applies in the backend
+export const allowedTargetStates = (
+	states: UpdateStateDefinition[],
+	transitions: UpdateStateTransition[],
+	currentState: string
+): UpdateStateDefinition[] => {
+	const current = states.find((s) => s.name === currentState);
+	if (!current) {
+		return [];
+	}
+	const targets = new Set(transitions.filter((t) => t.fromState.id === current.id).map((t) => t.toState.id));
+	return states.filter((s) => s.id !== current.id && (s.isInitial || targets.has(s.id)));
 };

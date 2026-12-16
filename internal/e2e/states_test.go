@@ -47,7 +47,7 @@ func (env *e2eEnv) testStateTransitions(t *testing.T) {
 
 	call[any](t, alice, http.MethodDelete, "/update-state-transitions/"+transition.ID, nil, http.StatusNoContent)
 	assert.NotContains(t, fromPending(), transition.ID)
-	// pending keeps its other outgoing transitions, so without this one the move is refused
+	// without the transition the move is refused
 	call[any](t, alice, http.MethodPatch, "/updates/"+u.ID+"/state", api.ModifyUpdateStateRequest{State: hold.Name}, http.StatusBadRequest)
 }
 

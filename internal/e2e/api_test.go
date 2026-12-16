@@ -373,7 +373,9 @@ func (env *e2eEnv) testUpdateStates(t *testing.T) {
 	relabeled := call[api.UpdateStateDefinitionResponse](t, alice, http.MethodPut, "/update-state-definitions/"+review.ID, modify("e2ereview", "Second look"), http.StatusOK)
 	assert.Equal(t, "Second look", relabeled.Label)
 
-	// a state without outgoing transitions allows every target
+	// a state without outgoing transitions allows only the initial state
+	setState("approved", http.StatusBadRequest)
+	setState("pending", http.StatusOK)
 	setState("approved", http.StatusOK)
 
 	env.ingestGeneric(t, w, "e2e-states", "2")
@@ -386,6 +388,8 @@ func (env *e2eEnv) testUpdateStates(t *testing.T) {
 	u = env.findUpdate(t, alice, "e2e-states")
 	assert.Equal(t, "2", u.Version, "an ignored update skips new versions")
 	assert.Equal(t, "ignored", u.State)
+	// a skipped update leaves along its transitions only, and ignored has none to the new state
+	setState("e2ereview", http.StatusBadRequest)
 
 	call[any](t, alice, http.MethodPut, "/update-state-definitions/"+review.ID, modify("e2erenamed", "Review"), http.StatusOK)
 	call[any](t, alice, http.MethodDelete, "/update-state-definitions/"+review.ID, nil, http.StatusNoContent)

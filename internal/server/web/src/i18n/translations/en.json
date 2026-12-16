@@ -675,7 +675,7 @@
     "col_to_state": "To State",
     "col_updated_at": "Updated",
     "error_default_loading": "Unable to load transitions. Please make sure your device has network connection.",
-    "help": "<b>State Transitions</b> define which state changes are allowed. An <b>Update</b> can only change from one state to another if a corresponding transition exists.",
+    "help": "<b>State Transitions</b> define which state changes are allowed. An <b>Update</b> can only change from one state to another if a corresponding transition exists. Changing back to the <b>Initial</b> state is always allowed.",
     "no_state_transitions": "No transitions yet. Create one?",
     "reload_tooltip": "Reload all transitions",
     "title": "State Transitions"

@@ -6,6 +6,7 @@ import { useHasRole } from '../auth/useHasRole';
 import AppPaths from '../constants/appPaths';
 import { Role, UpdateResponse, UpdateStateDefinition } from '../types';
 import { renderIcon } from '../utils/iconHelper';
+import { allowedTargetStates } from '../utils/updateHelper';
 import { getPageFullPath } from '../utils/urlHelper';
 import { DeleteOutlined, InfoCircleOutlined, SwapOutlined } from '@ant-design/icons';
 import { Button, Popconfirm, Tooltip } from 'antd';
@@ -64,25 +65,10 @@ const useUpdateActions = (entity: UpdateResponse): UseUpdateActions => {
 		}
 	}, [apiError, isErrorModify, modifyError, t]);
 
-	const allowedTransitions = useMemo(() => {
-		if (!transitionsData?.data?.content || !statesData?.data?.content) {
-			return [];
-		}
-
-		const currentStateDef = statesData.data.content.find((s) => s.name === entity.state);
-		if (!currentStateDef) {
-			return [];
-		}
-
-		const transitions = transitionsData.data.content.filter((t) => t.fromState.id === currentStateDef.id);
-
-		// a state with no outgoing transition configured allows every other state
-		if (transitions.length === 0) {
-			return statesData.data.content.filter((s) => s.name !== entity.state);
-		}
-
-		return transitions.map((t) => t.toState);
-	}, [transitionsData, statesData, entity.state]);
+	const allowedTransitions = useMemo(
+		() => allowedTargetStates(statesData?.data?.content ?? [], transitionsData?.data?.content ?? [], entity.state),
+		[transitionsData, statesData, entity.state]
+	);
 
 	const buttons = useMemo(() => {
 		const transitionButtons = allowedTransitions.map((targetState: UpdateStateDefinition) => (
