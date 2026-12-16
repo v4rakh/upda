@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 
@@ -22,7 +23,7 @@ type fakeActionInvocationRepo struct {
 }
 
 // models the unique constraint on (event_id, action_id), failing the first calls for a transient error
-func (r *fakeActionInvocationRepo) Create(eventId string, actionId string, state string) (*model.ActionInvocation, error) {
+func (r *fakeActionInvocationRepo) Create(_ context.Context, eventId string, actionId string, state string) (*model.ActionInvocation, error) {
 	if r.failures > 0 {
 		r.failures--
 		return nil, service_error.ErrDatabaseRowsExpected
@@ -46,14 +47,14 @@ type fakeEnqueueEventRepo struct {
 	failFirstUpdate  bool
 }
 
-func (r *fakeEnqueueEventRepo) Find(id string) (*model.Event, error) {
+func (r *fakeEnqueueEventRepo) Find(_ context.Context, id string) (*model.Event, error) {
 	if r.event != nil && r.event.ID.String() == id {
 		return r.event, nil
 	}
 	return nil, service_error.ErrResourceNotFound
 }
 
-func (r *fakeEnqueueEventRepo) UpdateState(_ string, state string) (*model.Event, error) {
+func (r *fakeEnqueueEventRepo) UpdateState(_ context.Context, _ string, state string) (*model.Event, error) {
 	r.updateStateCalls++
 
 	if r.failFirstUpdate && r.updateStateCalls == 1 {
@@ -96,12 +97,12 @@ func TestEnqueueFromEventIsIdempotent(t *testing.T) {
 	}}
 
 	// first run: the invocation is created, marking the event fails, so it remains claimable
-	require.Error(t, s.EnqueueFromEvent(event, actions))
+	require.Error(t, s.EnqueueFromEvent(t.Context(), event, actions))
 	require.Equal(t, 1, invocationRepo.created)
 	require.Equal(t, constant.EventStateCreated.String(), event.State)
 
 	// next tick: the same event is processed again and must not enqueue the action a second time
-	require.NoError(t, s.EnqueueFromEvent(event, actions))
+	require.NoError(t, s.EnqueueFromEvent(t.Context(), event, actions))
 	require.Equal(t, 1, invocationRepo.created, "the action must not be enqueued twice")
 	require.Equal(t, constant.EventStateEnqueued.String(), event.State)
 }
@@ -135,13 +136,13 @@ func TestEnqueueFromEventKeepsTheEventOnFailure(t *testing.T) {
 	}
 
 	// first run: the first action fails, the second is enqueued, and the event stays claimable
-	require.Error(t, s.EnqueueFromEvent(event, actions))
+	require.Error(t, s.EnqueueFromEvent(t.Context(), event, actions))
 	require.Equal(t, 1, invocationRepo.created)
 	require.Equal(t, constant.EventStateCreated.String(), event.State)
 	require.Equal(t, 0, eventRepo.updateStateCalls, "the event must not be marked enqueued while an action is missing")
 
 	// next tick: the action which failed is enqueued, the one which succeeded is not enqueued again
-	require.NoError(t, s.EnqueueFromEvent(event, actions))
+	require.NoError(t, s.EnqueueFromEvent(t.Context(), event, actions))
 	require.Equal(t, 2, invocationRepo.created)
 	require.Equal(t, constant.EventStateEnqueued.String(), event.State)
 }

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"time"
 
 	"git.myservermanager.com/varakh/upda/internal/server/config"
@@ -37,14 +38,14 @@ func (s *EventsCleanTask) configureEventsCleanTask() error {
 		return nil
 	}
 
-	runnable := func() {
+	runnable := func(ctx context.Context) {
 		t := time.Now()
 		t = t.Add(-s.taskConfig.EventCleanStaleMaxAge)
 
 		var err error
 		var c int64
 
-		if c, err = s.eventService.CleanStale(t, constant.EventStateCreated, constant.EventStateEnqueued); err != nil {
+		if c, err = s.eventService.CleanStale(ctx, t, constant.EventStateCreated, constant.EventStateEnqueued); err != nil {
 			log.Error().Err(err).Msgf("Could not clean up stale events older than %s (%s)", s.taskConfig.EventCleanStaleMaxAge, t)
 			return
 		}

@@ -22,7 +22,7 @@ func (h *UpdateStateDefinitionHandler) GetAll(c *gin.Context) {
 	var states []*model.UpdateStateDefinition
 	var err error
 
-	if states, err = h.service.GetAll(); err != nil {
+	if states, err = h.service.GetAll(c.Request.Context()); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -59,7 +59,7 @@ func (h *UpdateStateDefinitionHandler) Get(c *gin.Context) {
 	}
 
 	var e *model.UpdateStateDefinition
-	if e, err = h.service.Get(pathParams.ID); err != nil {
+	if e, err = h.service.Get(c.Request.Context(), pathParams.ID); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -78,7 +78,7 @@ func (h *UpdateStateDefinitionHandler) Create(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.Create(req.Name, req.Label, req.Color, req.Icon, req.Description, req.IsInitial, req.SkipOnNewVersion); err != nil {
+	if e, err = h.service.Create(c.Request.Context(), req.Name, req.Label, req.Color, req.Icon, req.Description, req.IsInitial, req.SkipOnNewVersion); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -104,7 +104,7 @@ func (h *UpdateStateDefinitionHandler) Update(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.Update(pathParams.ID, req.Name, req.Label, req.Color, req.Icon, req.Description, req.IsInitial, req.SkipOnNewVersion, req.SortOrder); err != nil {
+	if e, err = h.service.Update(c.Request.Context(), pathParams.ID, req.Name, req.Label, req.Color, req.Icon, req.Description, req.IsInitial, req.SkipOnNewVersion, req.SortOrder); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -121,7 +121,7 @@ func (h *UpdateStateDefinitionHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	if err = h.service.Delete(pathParams.ID); err != nil {
+	if err = h.service.Delete(c.Request.Context(), pathParams.ID); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -147,7 +147,7 @@ func (h *UpdateStateDefinitionHandler) Reorder(c *gin.Context) {
 		}
 	}
 
-	if err = h.service.Reorder(items); err != nil {
+	if err = h.service.Reorder(c.Request.Context(), items); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}

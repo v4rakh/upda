@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 
@@ -10,15 +11,15 @@ import (
 )
 
 type UpdateRepository interface {
-	Paginate(page int, pageSize int, orderBy string, order string, searchTerm string, searchIn string, state ...string) ([]*model.Update, error)
-	Count(searchTerm string, searchIn string, state ...string) (int64, error)
-	FindAll() ([]*model.Update, error)
-	Find(id string) (*model.Update, error)
-	FindBy(application string, provider string, host string) (*model.Update, error)
-	Create(application string, provider string, host string, version string, state string, metadata interface{}) (*model.Update, error)
-	Update(id string, version string, metadata interface{}) (*model.Update, error)
-	UpdateState(id string, state string) (*model.Update, error)
-	Delete(id string) (int64, error)
+	Paginate(ctx context.Context, page int, pageSize int, orderBy string, order string, searchTerm string, searchIn string, state ...string) ([]*model.Update, error)
+	Count(ctx context.Context, searchTerm string, searchIn string, state ...string) (int64, error)
+	FindAll(ctx context.Context) ([]*model.Update, error)
+	Find(ctx context.Context, id string) (*model.Update, error)
+	FindBy(ctx context.Context, application string, provider string, host string) (*model.Update, error)
+	Create(ctx context.Context, application string, provider string, host string, version string, state string, metadata interface{}) (*model.Update, error)
+	Update(ctx context.Context, id string, version string, metadata interface{}) (*model.Update, error)
+	UpdateState(ctx context.Context, id string, state string) (*model.Update, error)
+	Delete(ctx context.Context, id string) (int64, error)
 }
 
 type UpdateDbRepo struct {
@@ -31,18 +32,18 @@ func NewUpdateDbRepo(db *gorm.DB) *UpdateDbRepo {
 	}
 }
 
-func (r *UpdateDbRepo) FindAll() ([]*model.Update, error) {
+func (r *UpdateDbRepo) FindAll(ctx context.Context) ([]*model.Update, error) {
 	var e []*model.Update
 	var res *gorm.DB
 
-	if res = r.db.Find(&e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Find(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 
 	return e, nil
 }
 
-func (r *UpdateDbRepo) Find(id string) (*model.Update, error) {
+func (r *UpdateDbRepo) Find(ctx context.Context, id string) (*model.Update, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -50,7 +51,7 @@ func (r *UpdateDbRepo) Find(id string) (*model.Update, error) {
 	var e model.Update
 	var res *gorm.DB
 
-	if res = r.db.Find(&e, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -60,7 +61,7 @@ func (r *UpdateDbRepo) Find(id string) (*model.Update, error) {
 	return &e, nil
 }
 
-func (r *UpdateDbRepo) FindBy(application string, provider string, host string) (*model.Update, error) {
+func (r *UpdateDbRepo) FindBy(ctx context.Context, application string, provider string, host string) (*model.Update, error) {
 	if application == "" || provider == "" || host == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -68,7 +69,7 @@ func (r *UpdateDbRepo) FindBy(application string, provider string, host string) 
 	var e *model.Update
 	var res *gorm.DB
 
-	if res = r.db.Find(&e, &model.Update{Application: application, Provider: provider, Host: host}); res.Error != nil {
+	if res = r.db.WithContext(ctx).Find(&e, &model.Update{Application: application, Provider: provider, Host: host}); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 
@@ -79,7 +80,7 @@ func (r *UpdateDbRepo) FindBy(application string, provider string, host string) 
 	return e, nil
 }
 
-func (r *UpdateDbRepo) Create(application string, provider string, host string, version string, state string, metadata interface{}) (*model.Update, error) {
+func (r *UpdateDbRepo) Create(ctx context.Context, application string, provider string, host string, version string, state string, metadata interface{}) (*model.Update, error) {
 	if application == "" || provider == "" || host == "" || version == "" || state == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -101,7 +102,7 @@ func (r *UpdateDbRepo) Create(application string, provider string, host string, 
 	}
 
 	var res *gorm.DB
-	if res = r.db.Create(&e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Create(&e); res.Error != nil {
 		// the application, provider and host triple is unique, so a conflict means a concurrent writer won
 		if errors.Is(res.Error, gorm.ErrDuplicatedKey) {
 			return nil, service_error.ErrResourceConflict
@@ -115,7 +116,7 @@ func (r *UpdateDbRepo) Create(application string, provider string, host string, 
 	return e, nil
 }
 
-func (r *UpdateDbRepo) UpdateState(id string, state string) (*model.Update, error) {
+func (r *UpdateDbRepo) UpdateState(ctx context.Context, id string, state string) (*model.Update, error) {
 	if id == "" || state == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -123,14 +124,14 @@ func (r *UpdateDbRepo) UpdateState(id string, state string) (*model.Update, erro
 	var err error
 	var e *model.Update
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.State = state
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("state").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("state").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -140,7 +141,7 @@ func (r *UpdateDbRepo) UpdateState(id string, state string) (*model.Update, erro
 	return e, nil
 }
 
-func (r *UpdateDbRepo) Update(id string, version string, metadata interface{}) (*model.Update, error) {
+func (r *UpdateDbRepo) Update(ctx context.Context, id string, version string, metadata interface{}) (*model.Update, error) {
 	if id == "" || version == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -148,7 +149,7 @@ func (r *UpdateDbRepo) Update(id string, version string, metadata interface{}) (
 	var err error
 	var e *model.Update
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
@@ -163,7 +164,7 @@ func (r *UpdateDbRepo) Update(id string, version string, metadata interface{}) (
 	e.Version = version
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("version", "metadata").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("version", "metadata").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -173,19 +174,19 @@ func (r *UpdateDbRepo) Update(id string, version string, metadata interface{}) (
 	return e, nil
 }
 
-func (r *UpdateDbRepo) Delete(id string) (int64, error) {
+func (r *UpdateDbRepo) Delete(ctx context.Context, id string) (int64, error) {
 	if id == "" {
 		return 0, service_error.ErrValidationNotBlank
 	}
 
 	var res *gorm.DB
-	if res = r.db.Delete(&model.Update{}, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Delete(&model.Update{}, "id = ?", id); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 	return res.RowsAffected, nil
 }
 
-func (r *UpdateDbRepo) Paginate(page int, pageSize int, orderBy string, order string, searchTerm string, searchIn string, state ...string) ([]*model.Update, error) {
+func (r *UpdateDbRepo) Paginate(ctx context.Context, page int, pageSize int, orderBy string, order string, searchTerm string, searchIn string, state ...string) ([]*model.Update, error) {
 	if page == 0 {
 		return nil, service_error.ErrValidationPageGreaterZero
 	}
@@ -204,17 +205,17 @@ func (r *UpdateDbRepo) Paginate(page int, pageSize int, orderBy string, order st
 		order = "desc"
 	}
 
-	if res := r.db.Scopes(allGetUpdateCriterion(searchTerm, searchIn, state)).Order(orderBy + " " + order).Offset(offset).Limit(pageSize).Find(&e); res.Error != nil {
+	if res := r.db.WithContext(ctx).Scopes(allGetUpdateCriterion(searchTerm, searchIn, state)).Order(orderBy + " " + order).Offset(offset).Limit(pageSize).Find(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 
 	return e, nil
 }
 
-func (r *UpdateDbRepo) Count(searchTerm string, searchIn string, state ...string) (int64, error) {
+func (r *UpdateDbRepo) Count(ctx context.Context, searchTerm string, searchIn string, state ...string) (int64, error) {
 	var c int64
 
-	if res := r.db.Model(&model.Update{}).Scopes(allGetUpdateCriterion(searchTerm, searchIn, state)).Count(&c); res.Error != nil {
+	if res := r.db.WithContext(ctx).Model(&model.Update{}).Scopes(allGetUpdateCriterion(searchTerm, searchIn, state)).Count(&c); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 

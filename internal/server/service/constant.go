@@ -2,6 +2,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
@@ -20,15 +21,15 @@ func NewConstantService(r repository.ConstantRepository) *ConstantService {
 	}
 }
 
-func (s *ConstantService) Get(id string) (*model.Constant, error) {
+func (s *ConstantService) Get(ctx context.Context, id string) (*model.Constant, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	return s.repo.FindById(id)
+	return s.repo.FindById(ctx, id)
 }
 
-func (s *ConstantService) GetValueByKey(key string) (string, error) {
+func (s *ConstantService) GetValueByKey(ctx context.Context, key string) (string, error) {
 	if key == "" {
 		return "", service_error.ErrValidationNotBlank
 	}
@@ -36,18 +37,18 @@ func (s *ConstantService) GetValueByKey(key string) (string, error) {
 	var err error
 	var e *model.Constant
 
-	if e, err = s.repo.FindByKey(key); err != nil {
+	if e, err = s.repo.FindByKey(ctx, key); err != nil {
 		return "", err
 	}
 
 	return e.Value, nil
 }
 
-func (s *ConstantService) GetAll() ([]*model.Constant, error) {
-	return s.repo.FindAll()
+func (s *ConstantService) GetAll(ctx context.Context) ([]*model.Constant, error) {
+	return s.repo.FindAll(ctx)
 }
 
-func (s *ConstantService) Insert(key string, value string) (*model.Constant, error) {
+func (s *ConstantService) Insert(ctx context.Context, key string, value string) (*model.Constant, error) {
 	if key == "" || value == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -55,12 +56,12 @@ func (s *ConstantService) Insert(key string, value string) (*model.Constant, err
 	var e *model.Constant
 	var err error
 
-	_, err = s.repo.FindByKey(key)
+	_, err = s.repo.FindByKey(ctx, key)
 
 	if err != nil && !errors.Is(err, service_error.ErrResourceNotFound) {
 		return nil, err
 	} else if err != nil && errors.Is(err, service_error.ErrResourceNotFound) {
-		if e, err = s.repo.Create(key, value); err != nil {
+		if e, err = s.repo.Create(ctx, key, value); err != nil {
 			return nil, err
 		}
 		log.Info().Msgf("Created constant '%s'", e.Key)
@@ -71,7 +72,7 @@ func (s *ConstantService) Insert(key string, value string) (*model.Constant, err
 	return e, err
 }
 
-func (s *ConstantService) UpdateValue(id string, value string) (*model.Constant, error) {
+func (s *ConstantService) UpdateValue(ctx context.Context, id string, value string) (*model.Constant, error) {
 	if id == "" || value == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -79,11 +80,11 @@ func (s *ConstantService) UpdateValue(id string, value string) (*model.Constant,
 	var e *model.Constant
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.Update(id, value); err != nil {
+	if e, err = s.repo.Update(ctx, id, value); err != nil {
 		return nil, err
 	}
 
@@ -91,17 +92,17 @@ func (s *ConstantService) UpdateValue(id string, value string) (*model.Constant,
 	return e, nil
 }
 
-func (s *ConstantService) Delete(id string) error {
+func (s *ConstantService) Delete(ctx context.Context, id string) error {
 	if id == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
 	var err error
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return err
 	}
 
-	if _, err = s.repo.Delete(id); err != nil {
+	if _, err = s.repo.Delete(ctx, id); err != nil {
 		return err
 	}
 

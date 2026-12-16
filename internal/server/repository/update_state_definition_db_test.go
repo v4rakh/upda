@@ -20,25 +20,25 @@ func TestUpdateStateDefinitionInitial(t *testing.T) {
 	}
 	require.Equal(t, "pending", initial(), "the seeded initial state")
 
-	_, err := repo.Create("approved", "Duplicate", "gray", "TagOutlined", nil, true, false, 9)
+	_, err := repo.Create(t.Context(), "approved", "Duplicate", "gray", "TagOutlined", nil, true, false, 9)
 	require.Error(t, err)
 	require.Equal(t, "pending", initial(), "a failed create unset the initial state")
 
-	_, err = repo.Create("review", "Review", "gray", "TagOutlined", nil, true, false, 9)
+	_, err = repo.Create(t.Context(), "review", "Review", "gray", "TagOutlined", nil, true, false, 9)
 	require.NoError(t, err)
 	require.Equal(t, "review", initial())
 
-	pending, err := repo.FindByName("pending")
+	pending, err := repo.FindByName(t.Context(), "pending")
 	require.NoError(t, err)
-	_, err = repo.Update(pending.ID.String(), "approved", pending.Label, pending.Color, pending.Icon, nil, true, false, 0)
+	_, err = repo.Update(t.Context(), pending.ID.String(), "approved", pending.Label, pending.Color, pending.Icon, nil, true, false, 0)
 	require.Error(t, err)
 	require.Equal(t, "review", initial(), "a failed update unset the initial state")
 
-	_, err = repo.Update(pending.ID.String(), "pending", pending.Label, pending.Color, pending.Icon, nil, true, false, 0)
+	_, err = repo.Update(t.Context(), pending.ID.String(), "pending", pending.Label, pending.Color, pending.Icon, nil, true, false, 0)
 	require.NoError(t, err)
 	require.Equal(t, "pending", initial())
 
-	_, err = repo.Update(pending.ID.String(), "pending", "Pending again", pending.Color, pending.Icon, nil, true, false, 0)
+	_, err = repo.Update(t.Context(), pending.ID.String(), "pending", "Pending again", pending.Color, pending.Icon, nil, true, false, 0)
 	require.NoError(t, err)
 	require.Equal(t, "pending", initial(), "saving the initial state again unset it")
 }

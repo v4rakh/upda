@@ -2,18 +2,20 @@
 package repository
 
 import (
+	"context"
+
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
 	"gorm.io/gorm"
 )
 
 type ConstantRepository interface {
-	FindAll() ([]*model.Constant, error)
-	FindById(id string) (*model.Constant, error)
-	FindByKey(key string) (*model.Constant, error)
-	Create(key string, value string) (*model.Constant, error)
-	Update(id string, value string) (*model.Constant, error)
-	Delete(id string) (int64, error)
+	FindAll(ctx context.Context) ([]*model.Constant, error)
+	FindById(ctx context.Context, id string) (*model.Constant, error)
+	FindByKey(ctx context.Context, key string) (*model.Constant, error)
+	Create(ctx context.Context, key string, value string) (*model.Constant, error)
+	Update(ctx context.Context, id string, value string) (*model.Constant, error)
+	Delete(ctx context.Context, id string) (int64, error)
 }
 
 type ConstantDbRepo struct {
@@ -26,18 +28,18 @@ func NewConstantDbRepo(db *gorm.DB) *ConstantDbRepo {
 	}
 }
 
-func (r *ConstantDbRepo) FindAll() ([]*model.Constant, error) {
+func (r *ConstantDbRepo) FindAll(ctx context.Context) ([]*model.Constant, error) {
 	var e []*model.Constant
 	var res *gorm.DB
 
-	if res = r.db.Order("key asc").Find(&e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Order("key asc").Find(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 
 	return e, nil
 }
 
-func (r *ConstantDbRepo) FindById(id string) (*model.Constant, error) {
+func (r *ConstantDbRepo) FindById(ctx context.Context, id string) (*model.Constant, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -45,7 +47,7 @@ func (r *ConstantDbRepo) FindById(id string) (*model.Constant, error) {
 	var e model.Constant
 	var res *gorm.DB
 
-	if res = r.db.Find(&e, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -55,7 +57,7 @@ func (r *ConstantDbRepo) FindById(id string) (*model.Constant, error) {
 	return &e, nil
 }
 
-func (r *ConstantDbRepo) FindByKey(key string) (*model.Constant, error) {
+func (r *ConstantDbRepo) FindByKey(ctx context.Context, key string) (*model.Constant, error) {
 	if key == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -63,7 +65,7 @@ func (r *ConstantDbRepo) FindByKey(key string) (*model.Constant, error) {
 	var e model.Constant
 	var res *gorm.DB
 
-	if res = r.db.Find(&e, "key = ?", key); res.Error != nil {
+	if res = r.db.WithContext(ctx).Find(&e, "key = ?", key); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -73,7 +75,7 @@ func (r *ConstantDbRepo) FindByKey(key string) (*model.Constant, error) {
 	return &e, nil
 }
 
-func (r *ConstantDbRepo) Create(key string, value string) (*model.Constant, error) {
+func (r *ConstantDbRepo) Create(ctx context.Context, key string, value string) (*model.Constant, error) {
 	if key == "" || value == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -84,7 +86,7 @@ func (r *ConstantDbRepo) Create(key string, value string) (*model.Constant, erro
 	}
 
 	var res *gorm.DB
-	if res = r.db.Create(&e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Create(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -94,7 +96,7 @@ func (r *ConstantDbRepo) Create(key string, value string) (*model.Constant, erro
 	return e, nil
 }
 
-func (r *ConstantDbRepo) Update(id string, value string) (*model.Constant, error) {
+func (r *ConstantDbRepo) Update(ctx context.Context, id string, value string) (*model.Constant, error) {
 	if id == "" || value == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -102,14 +104,14 @@ func (r *ConstantDbRepo) Update(id string, value string) (*model.Constant, error
 	var err error
 	var e *model.Constant
 
-	if e, err = r.FindById(id); err != nil {
+	if e, err = r.FindById(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.Value = value
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("value").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("value").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -119,13 +121,13 @@ func (r *ConstantDbRepo) Update(id string, value string) (*model.Constant, error
 	return e, nil
 }
 
-func (r *ConstantDbRepo) Delete(id string) (int64, error) {
+func (r *ConstantDbRepo) Delete(ctx context.Context, id string) (int64, error) {
 	if id == "" {
 		return 0, service_error.ErrValidationNotBlank
 	}
 
 	var res *gorm.DB
-	if res = r.db.Delete(&model.Constant{}, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Delete(&model.Constant{}, "id = ?", id); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 	return res.RowsAffected, nil

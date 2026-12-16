@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -43,6 +44,14 @@ func middlewareLoginLimiter(limiter *auth.LoginLimiter) gin.HandlerFunc {
 		if c.Writer.Status() != http.StatusForbidden {
 			limiter.Succeeded(c.Request)
 		}
+	}
+}
+
+// middlewareDetachCancel keeps a client disconnect from aborting the database writes of a request halfway
+func middlewareDetachCancel() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Request = c.Request.WithContext(context.WithoutCancel(c.Request.Context()))
+		c.Next()
 	}
 }
 

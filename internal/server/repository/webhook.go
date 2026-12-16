@@ -1,20 +1,22 @@
 package repository
 
 import (
+	"context"
+
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
 	"gorm.io/gorm"
 )
 
 type WebhookRepository interface {
-	Paginate(page int, pageSize int, orderBy string, order string) ([]*model.Webhook, error)
-	Count() (int64, error)
-	Find(id string) (*model.Webhook, error)
-	Create(label string, t string, token string, ignoreHost bool, ignoreHostReplacement string) (*model.Webhook, error)
-	UpdateLabel(id string, label string) (*model.Webhook, error)
-	UpdateIgnoreHost(id string, ignoreHost bool) (*model.Webhook, error)
-	UpdateIgnoreHostReplacement(id string, ignoreHostReplacement string) (*model.Webhook, error)
-	Delete(id string) (int64, error)
+	Paginate(ctx context.Context, page int, pageSize int, orderBy string, order string) ([]*model.Webhook, error)
+	Count(ctx context.Context) (int64, error)
+	Find(ctx context.Context, id string) (*model.Webhook, error)
+	Create(ctx context.Context, label string, t string, token string, ignoreHost bool, ignoreHostReplacement string) (*model.Webhook, error)
+	UpdateLabel(ctx context.Context, id string, label string) (*model.Webhook, error)
+	UpdateIgnoreHost(ctx context.Context, id string, ignoreHost bool) (*model.Webhook, error)
+	UpdateIgnoreHostReplacement(ctx context.Context, id string, ignoreHostReplacement string) (*model.Webhook, error)
+	Delete(ctx context.Context, id string) (int64, error)
 }
 
 type WebhookDbRepo struct {
@@ -27,14 +29,14 @@ func NewWebhookDbRepo(db *gorm.DB) *WebhookDbRepo {
 	}
 }
 
-func (r *WebhookDbRepo) Find(id string) (*model.Webhook, error) {
+func (r *WebhookDbRepo) Find(ctx context.Context, id string) (*model.Webhook, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
 	var e model.Webhook
 	var res *gorm.DB
-	if res = r.db.Find(&e, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -44,7 +46,7 @@ func (r *WebhookDbRepo) Find(id string) (*model.Webhook, error) {
 	return &e, nil
 }
 
-func (r *WebhookDbRepo) Create(label string, t string, token string, ignoreHost bool, ignoreHostReplacement string) (*model.Webhook, error) {
+func (r *WebhookDbRepo) Create(ctx context.Context, label string, t string, token string, ignoreHost bool, ignoreHostReplacement string) (*model.Webhook, error) {
 	if label == "" || t == "" || token == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -58,7 +60,7 @@ func (r *WebhookDbRepo) Create(label string, t string, token string, ignoreHost 
 	}
 
 	var res *gorm.DB
-	if res = r.db.Create(&e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Create(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -68,7 +70,7 @@ func (r *WebhookDbRepo) Create(label string, t string, token string, ignoreHost 
 	return e, nil
 }
 
-func (r *WebhookDbRepo) UpdateLabel(id string, label string) (*model.Webhook, error) {
+func (r *WebhookDbRepo) UpdateLabel(ctx context.Context, id string, label string) (*model.Webhook, error) {
 	if id == "" || label == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -76,14 +78,14 @@ func (r *WebhookDbRepo) UpdateLabel(id string, label string) (*model.Webhook, er
 	var err error
 	var e *model.Webhook
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.Label = label
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("label").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("label").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -93,7 +95,7 @@ func (r *WebhookDbRepo) UpdateLabel(id string, label string) (*model.Webhook, er
 	return e, nil
 }
 
-func (r *WebhookDbRepo) UpdateIgnoreHost(id string, ignoreHost bool) (*model.Webhook, error) {
+func (r *WebhookDbRepo) UpdateIgnoreHost(ctx context.Context, id string, ignoreHost bool) (*model.Webhook, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -101,14 +103,14 @@ func (r *WebhookDbRepo) UpdateIgnoreHost(id string, ignoreHost bool) (*model.Web
 	var err error
 	var e *model.Webhook
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.IgnoreHost = ignoreHost
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("ignore_host").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("ignore_host").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -118,7 +120,7 @@ func (r *WebhookDbRepo) UpdateIgnoreHost(id string, ignoreHost bool) (*model.Web
 	return e, nil
 }
 
-func (r *WebhookDbRepo) UpdateIgnoreHostReplacement(id string, ignoreHostReplacement string) (*model.Webhook, error) {
+func (r *WebhookDbRepo) UpdateIgnoreHostReplacement(ctx context.Context, id string, ignoreHostReplacement string) (*model.Webhook, error) {
 	if id == "" || ignoreHostReplacement == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -126,14 +128,14 @@ func (r *WebhookDbRepo) UpdateIgnoreHostReplacement(id string, ignoreHostReplace
 	var err error
 	var e *model.Webhook
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.IgnoreHostReplacement = ignoreHostReplacement
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("ignore_host_replacement").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("ignore_host_replacement").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -143,20 +145,20 @@ func (r *WebhookDbRepo) UpdateIgnoreHostReplacement(id string, ignoreHostReplace
 	return e, nil
 }
 
-func (r *WebhookDbRepo) Delete(id string) (int64, error) {
+func (r *WebhookDbRepo) Delete(ctx context.Context, id string) (int64, error) {
 	if id == "" {
 		return 0, service_error.ErrValidationNotBlank
 	}
 
 	var res *gorm.DB
-	if res = r.db.Delete(&model.Webhook{}, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Delete(&model.Webhook{}, "id = ?", id); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 
 	return res.RowsAffected, nil
 }
 
-func (r *WebhookDbRepo) Paginate(page int, pageSize int, orderBy string, order string) ([]*model.Webhook, error) {
+func (r *WebhookDbRepo) Paginate(ctx context.Context, page int, pageSize int, orderBy string, order string) ([]*model.Webhook, error) {
 	if page == 0 {
 		return nil, service_error.ErrValidationPageGreaterZero
 	}
@@ -170,9 +172,9 @@ func (r *WebhookDbRepo) Paginate(page int, pageSize int, orderBy string, order s
 	var res *gorm.DB
 
 	if orderBy != "" && order != "" {
-		res = r.db.Order(orderBy + " " + order).Offset(offset).Limit(pageSize).Find(&e)
+		res = r.db.WithContext(ctx).Order(orderBy + " " + order).Offset(offset).Limit(pageSize).Find(&e)
 	} else {
-		res = r.db.Order("label asc").Offset(offset).Limit(pageSize).Find(&e)
+		res = r.db.WithContext(ctx).Order("label asc").Offset(offset).Limit(pageSize).Find(&e)
 	}
 
 	if res.Error != nil {
@@ -182,11 +184,11 @@ func (r *WebhookDbRepo) Paginate(page int, pageSize int, orderBy string, order s
 	return e, nil
 }
 
-func (r *WebhookDbRepo) Count() (int64, error) {
+func (r *WebhookDbRepo) Count(ctx context.Context) (int64, error) {
 	var c int64
 	var res *gorm.DB
 
-	if res = r.db.Model(&model.Webhook{}).Count(&c); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(&model.Webhook{}).Count(&c); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 

@@ -27,7 +27,7 @@ func (h *WebhookHandler) Paginate(c *gin.Context) {
 	}
 
 	var webhooks []*model.Webhook
-	if webhooks, err = h.service.Paginate(queryParams.Page, queryParams.PageSize, queryParams.OrderBy, queryParams.Order); err != nil {
+	if webhooks, err = h.service.Paginate(c.Request.Context(), queryParams.Page, queryParams.PageSize, queryParams.OrderBy, queryParams.Order); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -48,7 +48,7 @@ func (h *WebhookHandler) Paginate(c *gin.Context) {
 	}
 
 	var totalElements int64
-	if totalElements, err = h.service.Count(); err != nil {
+	if totalElements, err = h.service.Count(c.Request.Context()); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -67,7 +67,7 @@ func (h *WebhookHandler) Get(c *gin.Context) {
 	}
 
 	var e *model.Webhook
-	if e, err = h.service.Get(pathParams.ID); err != nil {
+	if e, err = h.service.Get(c.Request.Context(), pathParams.ID); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -86,7 +86,7 @@ func (h *WebhookHandler) Create(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.Create(req.Label, constant.WebhookType(req.Type), req.IgnoreHost, req.IgnoreHostReplacement); err != nil {
+	if e, err = h.service.Create(c.Request.Context(), req.Label, constant.WebhookType(req.Type), req.IgnoreHost, req.IgnoreHostReplacement); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -112,7 +112,7 @@ func (h *WebhookHandler) UpdateLabel(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.UpdateLabel(pathParams.ID, req.Label); err != nil {
+	if e, err = h.service.UpdateLabel(c.Request.Context(), pathParams.ID, req.Label); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -138,7 +138,7 @@ func (h *WebhookHandler) UpdateIgnoreHost(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.UpdateIgnoreHost(pathParams.ID, req.IgnoreHost); err != nil {
+	if e, err = h.service.UpdateIgnoreHost(c.Request.Context(), pathParams.ID, req.IgnoreHost); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -164,7 +164,7 @@ func (h *WebhookHandler) UpdateIgnoreHostReplacement(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.UpdateIgnoreHostReplacement(pathParams.ID, req.IgnoreHostReplacement); err != nil {
+	if e, err = h.service.UpdateIgnoreHostReplacement(c.Request.Context(), pathParams.ID, req.IgnoreHostReplacement); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -181,7 +181,7 @@ func (h *WebhookHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	if err = h.service.Delete(pathParams.ID); err != nil {
+	if err = h.service.Delete(c.Request.Context(), pathParams.ID); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}

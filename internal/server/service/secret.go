@@ -2,6 +2,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
@@ -20,15 +21,15 @@ func NewSecretService(r repository.SecretRepository) *SecretService {
 	}
 }
 
-func (s *SecretService) Get(id string) (*model.Secret, error) {
+func (s *SecretService) Get(ctx context.Context, id string) (*model.Secret, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	return s.repo.FindById(id)
+	return s.repo.FindById(ctx, id)
 }
 
-func (s *SecretService) GetValueByKey(key string) (string, error) {
+func (s *SecretService) GetValueByKey(ctx context.Context, key string) (string, error) {
 	if key == "" {
 		return "", service_error.ErrValidationNotBlank
 	}
@@ -36,18 +37,18 @@ func (s *SecretService) GetValueByKey(key string) (string, error) {
 	var err error
 	var e *model.Secret
 
-	if e, err = s.repo.FindByKey(key); err != nil {
+	if e, err = s.repo.FindByKey(ctx, key); err != nil {
 		return "", err
 	}
 
 	return e.Value, nil
 }
 
-func (s *SecretService) GetAll() ([]*model.Secret, error) {
-	return s.repo.FindAll()
+func (s *SecretService) GetAll(ctx context.Context) ([]*model.Secret, error) {
+	return s.repo.FindAll(ctx)
 }
 
-func (s *SecretService) Insert(key string, value string) (*model.Secret, error) {
+func (s *SecretService) Insert(ctx context.Context, key string, value string) (*model.Secret, error) {
 	if key == "" || value == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -55,12 +56,12 @@ func (s *SecretService) Insert(key string, value string) (*model.Secret, error) 
 	var e *model.Secret
 	var err error
 
-	_, err = s.repo.FindByKey(key)
+	_, err = s.repo.FindByKey(ctx, key)
 
 	if err != nil && !errors.Is(err, service_error.ErrResourceNotFound) {
 		return nil, err
 	} else if err != nil && errors.Is(err, service_error.ErrResourceNotFound) {
-		if e, err = s.repo.Create(key, value); err != nil {
+		if e, err = s.repo.Create(ctx, key, value); err != nil {
 			return nil, err
 		}
 		log.Info().Msgf("Created secret '%s'", e.Key)
@@ -71,7 +72,7 @@ func (s *SecretService) Insert(key string, value string) (*model.Secret, error) 
 	return e, err
 }
 
-func (s *SecretService) UpdateValue(id string, value string) (*model.Secret, error) {
+func (s *SecretService) UpdateValue(ctx context.Context, id string, value string) (*model.Secret, error) {
 	if id == "" || value == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -79,11 +80,11 @@ func (s *SecretService) UpdateValue(id string, value string) (*model.Secret, err
 	var e *model.Secret
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.Update(id, value); err != nil {
+	if e, err = s.repo.Update(ctx, id, value); err != nil {
 		return nil, err
 	}
 
@@ -91,17 +92,17 @@ func (s *SecretService) UpdateValue(id string, value string) (*model.Secret, err
 	return e, nil
 }
 
-func (s *SecretService) Delete(id string) error {
+func (s *SecretService) Delete(ctx context.Context, id string) error {
 	if id == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
 	var err error
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return err
 	}
 
-	if _, err = s.repo.Delete(id); err != nil {
+	if _, err = s.repo.Delete(ctx, id); err != nil {
 		return err
 	}
 

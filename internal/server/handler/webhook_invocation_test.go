@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -21,7 +22,7 @@ type fakeWebhookRepo struct {
 	webhook *model.Webhook
 }
 
-func (r *fakeWebhookRepo) Find(id string) (*model.Webhook, error) {
+func (r *fakeWebhookRepo) Find(_ context.Context, id string) (*model.Webhook, error) {
 	if r.webhook.ID.String() != id {
 		return nil, service_error.ErrResourceNotFound
 	}

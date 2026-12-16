@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -27,39 +28,39 @@ func NewEventService(r repository.EventRepository, stateDefinitionService *Updat
 }
 
 // resolveStateLabel looks up the label for a state name. Returns the name itself as fallback.
-func (s *EventService) resolveStateLabel(stateName string) string {
+func (s *EventService) resolveStateLabel(ctx context.Context, stateName string) string {
 	if stateName == "" {
 		return ""
 	}
 	if s.stateDefinitionService == nil {
 		return stateName
 	}
-	def, err := s.stateDefinitionService.GetByName(stateName)
+	def, err := s.stateDefinitionService.GetByName(ctx, stateName)
 	if err != nil || def == nil {
 		return stateName
 	}
 	return def.Label
 }
 
-func (s *EventService) CreateUpdateCreated(e *model.Update) *model.Event {
+func (s *EventService) CreateUpdateCreated(ctx context.Context, e *model.Update) *model.Event {
 	if e == nil {
 		return nil
 	}
 
-	s.CreateWithWarnOnly(constant.EventNameUpdateCreated, &api.EventPayloadUpdateCreatedDto{
+	s.CreateWithWarnOnly(ctx, constant.EventNameUpdateCreated, &api.EventPayloadUpdateCreatedDto{
 		ID:          e.ID.String(),
 		Application: e.Application,
 		Provider:    e.Provider,
 		Host:        e.Host,
 		Version:     e.Version,
 		State:       e.State,
-		StateLabel:  s.resolveStateLabel(e.State),
+		StateLabel:  s.resolveStateLabel(ctx, e.State),
 	})
 
 	return nil
 }
 
-func (s *EventService) CreateUpdateUpdated(old *model.Update, updated *model.Update) *model.Event {
+func (s *EventService) CreateUpdateUpdated(ctx context.Context, old *model.Update, updated *model.Update) *model.Event {
 	if old == nil || updated == nil {
 		return nil
 	}
@@ -74,7 +75,7 @@ func (s *EventService) CreateUpdateUpdated(old *model.Update, updated *model.Upd
 		eventName = constant.EventNameUpdateUpdatedVersion
 	}
 
-	s.CreateWithWarnOnly(eventName, &api.EventPayloadUpdateUpdatedDto{
+	s.CreateWithWarnOnly(ctx, eventName, &api.EventPayloadUpdateUpdatedDto{
 		ID:              updated.ID.String(),
 		Application:     updated.Application,
 		Provider:        updated.Provider,
@@ -82,37 +83,37 @@ func (s *EventService) CreateUpdateUpdated(old *model.Update, updated *model.Upd
 		VersionPrior:    old.Version,
 		Version:         updated.Version,
 		StatePrior:      old.State,
-		StatePriorLabel: s.resolveStateLabel(old.State),
+		StatePriorLabel: s.resolveStateLabel(ctx, old.State),
 		State:           updated.State,
-		StateLabel:      s.resolveStateLabel(updated.State),
+		StateLabel:      s.resolveStateLabel(ctx, updated.State),
 	})
 
 	return nil
 }
 
-func (s *EventService) CreateUpdateDeleted(e *model.Update) *model.Event {
+func (s *EventService) CreateUpdateDeleted(ctx context.Context, e *model.Update) *model.Event {
 	if e == nil {
 		return nil
 	}
 
-	s.CreateWithWarnOnly(constant.EventNameUpdateDeleted, &api.EventPayloadUpdateDeletedDto{
+	s.CreateWithWarnOnly(ctx, constant.EventNameUpdateDeleted, &api.EventPayloadUpdateDeletedDto{
 		Application: e.Application,
 		Provider:    e.Provider,
 		Host:        e.Host,
 		Version:     e.Version,
 		State:       e.State,
-		StateLabel:  s.resolveStateLabel(e.State),
+		StateLabel:  s.resolveStateLabel(ctx, e.State),
 	})
 
 	return nil
 }
 
-func (s *EventService) CreateCommentCreated(comment *model.Comment, update *model.Update) *model.Event {
+func (s *EventService) CreateCommentCreated(ctx context.Context, comment *model.Comment, update *model.Update) *model.Event {
 	if comment == nil || update == nil {
 		return nil
 	}
 
-	s.CreateWithWarnOnly(constant.EventNameCommentCreated, &api.EventPayloadCommentCreatedDto{
+	s.CreateWithWarnOnly(ctx, constant.EventNameCommentCreated, &api.EventPayloadCommentCreatedDto{
 		CommentID:   comment.ID.String(),
 		Author:      comment.Author,
 		Content:     comment.Content,
@@ -122,17 +123,17 @@ func (s *EventService) CreateCommentCreated(comment *model.Comment, update *mode
 		Host:        update.Host,
 		Version:     update.Version,
 		State:       update.State,
-		StateLabel:  s.resolveStateLabel(update.State),
+		StateLabel:  s.resolveStateLabel(ctx, update.State),
 	})
 
 	return nil
 }
 
-func (s *EventService) CreateWithWarnOnly(name constant.EventName, payload interface{}) *model.Event {
+func (s *EventService) CreateWithWarnOnly(ctx context.Context, name constant.EventName, payload interface{}) *model.Event {
 	var e *model.Event
 	var err error
 
-	if e, err = s.Create(name, payload); err != nil {
+	if e, err = s.Create(ctx, name, payload); err != nil {
 		log.Warn().Err(err).Msgf("Could not create event '%s'", name)
 		return nil
 	}
@@ -140,7 +141,7 @@ func (s *EventService) CreateWithWarnOnly(name constant.EventName, payload inter
 	return e
 }
 
-func (s *EventService) Create(name constant.EventName, payload interface{}) (*model.Event, error) {
+func (s *EventService) Create(ctx context.Context, name constant.EventName, payload interface{}) (*model.Event, error) {
 	if name == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -148,7 +149,7 @@ func (s *EventService) Create(name constant.EventName, payload interface{}) (*mo
 	var e *model.Event
 	var err error
 
-	if e, err = s.repo.Create(name.String(), constant.EventStateCreated.String(), payload); err != nil {
+	if e, err = s.repo.Create(ctx, name.String(), constant.EventStateCreated.String(), payload); err != nil {
 		return nil, err
 	}
 
@@ -157,24 +158,24 @@ func (s *EventService) Create(name constant.EventName, payload interface{}) (*mo
 	return e, err
 }
 
-func (s *EventService) Get(id string) (*model.Event, error) {
+func (s *EventService) Get(ctx context.Context, id string) (*model.Event, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	return s.repo.Find(id)
+	return s.repo.Find(ctx, id)
 }
 
-func (s *EventService) Delete(id string) error {
+func (s *EventService) Delete(ctx context.Context, id string) error {
 	if id == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
-	if _, err := s.Get(id); err != nil {
+	if _, err := s.Get(ctx, id); err != nil {
 		return err
 	}
 
-	if _, err := s.repo.Delete(id); err != nil {
+	if _, err := s.repo.Delete(ctx, id); err != nil {
 		return err
 	}
 
@@ -182,27 +183,27 @@ func (s *EventService) Delete(id string) error {
 	return nil
 }
 
-func (s *EventService) CleanStale(time time.Time, state ...constant.EventState) (int64, error) {
+func (s *EventService) CleanStale(ctx context.Context, time time.Time, state ...constant.EventState) (int64, error) {
 	if len(state) == 0 {
 		return 0, service_error.ErrValidationNotEmpty
 	}
 
-	return s.repo.DeleteByUpdatedAtBeforeAndStates(time, constant.FromVariadicToStr(state...)...)
+	return s.repo.DeleteByUpdatedAtBeforeAndStates(ctx, time, constant.FromVariadicToStr(state...)...)
 }
 
-func (s *EventService) Window(size int, skip int, orderBy string, order string, updateId *string) ([]*model.Event, error) {
-	return s.repo.Window(size, skip, orderBy, order, updateId)
+func (s *EventService) Window(ctx context.Context, size int, skip int, orderBy string, order string, updateId *string) ([]*model.Event, error) {
+	return s.repo.Window(ctx, size, skip, orderBy, order, updateId)
 }
 
-func (s *EventService) WindowHasNext(size int, skip int, orderBy string, order string, updateId *string) (bool, error) {
-	return s.repo.WindowHasNext(size, skip, orderBy, order, updateId)
+func (s *EventService) WindowHasNext(ctx context.Context, size int, skip int, orderBy string, order string, updateId *string) (bool, error) {
+	return s.repo.WindowHasNext(ctx, size, skip, orderBy, order, updateId)
 }
 
-func (s *EventService) Count(state ...constant.EventState) (int64, error) {
-	return s.repo.Count(constant.FromVariadicToStr(state...)...)
+func (s *EventService) Count(ctx context.Context, state ...constant.EventState) (int64, error) {
+	return s.repo.Count(ctx, constant.FromVariadicToStr(state...)...)
 }
 
-func (s *EventService) GetByState(limit int, state ...constant.EventState) ([]*model.Event, error) {
+func (s *EventService) GetByState(ctx context.Context, limit int, state ...constant.EventState) ([]*model.Event, error) {
 	if len(state) == 0 {
 		return nil, service_error.ErrValidationNotEmpty
 	}
@@ -210,10 +211,10 @@ func (s *EventService) GetByState(limit int, state ...constant.EventState) ([]*m
 		return nil, service_error.ErrValidationLimitGreaterZero
 	}
 
-	return s.repo.FindAllByState(limit, constant.FromVariadicToStr(state...)...)
+	return s.repo.FindAllByState(ctx, limit, constant.FromVariadicToStr(state...)...)
 }
 
-func (s *EventService) UpdateState(id string, state constant.EventState) (*model.Event, error) {
+func (s *EventService) UpdateState(ctx context.Context, id string, state constant.EventState) (*model.Event, error) {
 	if id == "" || state == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -221,11 +222,11 @@ func (s *EventService) UpdateState(id string, state constant.EventState) (*model
 	var e *model.Event
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.UpdateState(id, state.String()); err != nil {
+	if e, err = s.repo.UpdateState(ctx, id, state.String()); err != nil {
 		return nil, err
 	}
 

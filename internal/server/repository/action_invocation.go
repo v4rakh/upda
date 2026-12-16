@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -11,18 +12,18 @@ import (
 )
 
 type ActionInvocationRepository interface {
-	Paginate(page int, pageSize int, orderBy string, order string) ([]*model.ActionInvocation, error)
-	Count() (int64, error)
-	Find(id string) (*model.ActionInvocation, error)
-	FindAllByState(limit int, maxRetries int, state ...string) ([]*model.ActionInvocation, error)
-	Create(eventId string, actionId string, state string) (*model.ActionInvocation, error)
-	Claim(id string, state string, from ...string) (bool, error)
-	RequeueRunning(before time.Time, maxRetries int) (int64, error)
-	UpdateState(id string, state string) (*model.ActionInvocation, error)
-	UpdateMessage(id string, message *string) (*model.ActionInvocation, error)
-	UpdateFailure(id string, state string, retryCount int, message string) error
-	Delete(id string) (int64, error)
-	DeleteByUpdatedAtBeforeAndStates(time time.Time, retryCount int, state ...string) (int64, error)
+	Paginate(ctx context.Context, page int, pageSize int, orderBy string, order string) ([]*model.ActionInvocation, error)
+	Count(ctx context.Context) (int64, error)
+	Find(ctx context.Context, id string) (*model.ActionInvocation, error)
+	FindAllByState(ctx context.Context, limit int, maxRetries int, state ...string) ([]*model.ActionInvocation, error)
+	Create(ctx context.Context, eventId string, actionId string, state string) (*model.ActionInvocation, error)
+	Claim(ctx context.Context, id string, state string, from ...string) (bool, error)
+	RequeueRunning(ctx context.Context, before time.Time, maxRetries int) (int64, error)
+	UpdateState(ctx context.Context, id string, state string) (*model.ActionInvocation, error)
+	UpdateMessage(ctx context.Context, id string, message *string) (*model.ActionInvocation, error)
+	UpdateFailure(ctx context.Context, id string, state string, retryCount int, message string) error
+	Delete(ctx context.Context, id string) (int64, error)
+	DeleteByUpdatedAtBeforeAndStates(ctx context.Context, time time.Time, retryCount int, state ...string) (int64, error)
 }
 
 type ActionInvocationDbRepo struct {
@@ -35,14 +36,14 @@ func NewActionInvocationDbRepo(db *gorm.DB) *ActionInvocationDbRepo {
 	}
 }
 
-func (r *ActionInvocationDbRepo) Find(id string) (*model.ActionInvocation, error) {
+func (r *ActionInvocationDbRepo) Find(ctx context.Context, id string) (*model.ActionInvocation, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
 	var e model.ActionInvocation
 	var res *gorm.DB
-	if res = r.db.Find(&e, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -52,7 +53,7 @@ func (r *ActionInvocationDbRepo) Find(id string) (*model.ActionInvocation, error
 	return &e, nil
 }
 
-func (r *ActionInvocationDbRepo) Create(eventId string, actionId string, state string) (*model.ActionInvocation, error) {
+func (r *ActionInvocationDbRepo) Create(ctx context.Context, eventId string, actionId string, state string) (*model.ActionInvocation, error) {
 	if eventId == "" || actionId == "" || state == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -64,7 +65,7 @@ func (r *ActionInvocationDbRepo) Create(eventId string, actionId string, state s
 	}
 
 	var res *gorm.DB
-	if res = r.db.Create(&e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Create(&e); res.Error != nil {
 		// the event and action pair is unique, so a conflict means this invocation is already enqueued
 		if errors.Is(res.Error, gorm.ErrDuplicatedKey) {
 			return nil, service_error.ErrResourceConflict
@@ -79,12 +80,12 @@ func (r *ActionInvocationDbRepo) Create(eventId string, actionId string, state s
 }
 
 // Claim moves an invocation to state only while it is in one of from, so two processes never both claim it
-func (r *ActionInvocationDbRepo) Claim(id string, state string, from ...string) (bool, error) {
+func (r *ActionInvocationDbRepo) Claim(ctx context.Context, id string, state string, from ...string) (bool, error) {
 	if id == "" || state == "" || len(from) == 0 {
 		return false, service_error.ErrValidationNotBlank
 	}
 
-	res := r.db.Model(&model.ActionInvocation{}).Where("id = ? AND state IN ?", id, from).Update("state", state)
+	res := r.db.WithContext(ctx).Model(&model.ActionInvocation{}).Where("id = ? AND state IN ?", id, from).Update("state", state)
 	if res.Error != nil {
 		return false, service_error.NewServiceDatabaseError(res.Error)
 	}
@@ -92,7 +93,7 @@ func (r *ActionInvocationDbRepo) Claim(id string, state string, from ...string) 
 	return res.RowsAffected == 1, nil
 }
 
-func (r *ActionInvocationDbRepo) UpdateState(id string, state string) (*model.ActionInvocation, error) {
+func (r *ActionInvocationDbRepo) UpdateState(ctx context.Context, id string, state string) (*model.ActionInvocation, error) {
 	if id == "" || state == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -100,14 +101,14 @@ func (r *ActionInvocationDbRepo) UpdateState(id string, state string) (*model.Ac
 	var err error
 	var e *model.ActionInvocation
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.State = state
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("state").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("state").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -117,7 +118,7 @@ func (r *ActionInvocationDbRepo) UpdateState(id string, state string) (*model.Ac
 	return e, nil
 }
 
-func (r *ActionInvocationDbRepo) UpdateMessage(id string, message *string) (*model.ActionInvocation, error) {
+func (r *ActionInvocationDbRepo) UpdateMessage(ctx context.Context, id string, message *string) (*model.ActionInvocation, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -125,14 +126,14 @@ func (r *ActionInvocationDbRepo) UpdateMessage(id string, message *string) (*mod
 	var err error
 	var e *model.ActionInvocation
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.Message = message
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("message").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("message").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -142,20 +143,20 @@ func (r *ActionInvocationDbRepo) UpdateMessage(id string, message *string) (*mod
 	return e, nil
 }
 
-func (r *ActionInvocationDbRepo) Delete(id string) (int64, error) {
+func (r *ActionInvocationDbRepo) Delete(ctx context.Context, id string) (int64, error) {
 	if id == "" {
 		return 0, service_error.ErrValidationNotBlank
 	}
 
 	var res *gorm.DB
-	if res = r.db.Delete(&model.ActionInvocation{}, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Delete(&model.ActionInvocation{}, "id = ?", id); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 
 	return res.RowsAffected, nil
 }
 
-func (r *ActionInvocationDbRepo) Paginate(page int, pageSize int, orderBy string, order string) ([]*model.ActionInvocation, error) {
+func (r *ActionInvocationDbRepo) Paginate(ctx context.Context, page int, pageSize int, orderBy string, order string) ([]*model.ActionInvocation, error) {
 	if page == 0 {
 		return nil, service_error.ErrValidationPageGreaterZero
 	}
@@ -169,9 +170,9 @@ func (r *ActionInvocationDbRepo) Paginate(page int, pageSize int, orderBy string
 	var res *gorm.DB
 
 	if orderBy != "" && order != "" {
-		res = r.db.Order(orderBy + " " + order).Offset(offset).Limit(pageSize).Find(&e)
+		res = r.db.WithContext(ctx).Order(orderBy + " " + order).Offset(offset).Limit(pageSize).Find(&e)
 	} else {
-		res = r.db.Order("created_at desc").Offset(offset).Limit(pageSize).Find(&e)
+		res = r.db.WithContext(ctx).Order("created_at desc").Offset(offset).Limit(pageSize).Find(&e)
 	}
 
 	if res.Error != nil {
@@ -181,38 +182,38 @@ func (r *ActionInvocationDbRepo) Paginate(page int, pageSize int, orderBy string
 	return e, nil
 }
 
-func (r *ActionInvocationDbRepo) Count() (int64, error) {
+func (r *ActionInvocationDbRepo) Count(ctx context.Context) (int64, error) {
 	var c int64
 	var res *gorm.DB
 
-	if res = r.db.Model(&model.ActionInvocation{}).Count(&c); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(&model.ActionInvocation{}).Count(&c); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 
 	return c, nil
 }
 
-func (r *ActionInvocationDbRepo) FindAllByState(limit int, maxRetries int, state ...string) ([]*model.ActionInvocation, error) {
+func (r *ActionInvocationDbRepo) FindAllByState(ctx context.Context, limit int, maxRetries int, state ...string) ([]*model.ActionInvocation, error) {
 	if limit <= 0 {
 		return nil, service_error.ErrValidationLimitGreaterZero
 	}
 
 	var e []*model.ActionInvocation
 
-	if res := r.db.Model(&model.ActionInvocation{}).Scopes(allGetActionInvocationCriterion(state, maxRetries)).Order("created_at asc").Limit(limit).Find(&e); res.Error != nil {
+	if res := r.db.WithContext(ctx).Model(&model.ActionInvocation{}).Scopes(allGetActionInvocationCriterion(state, maxRetries)).Order("created_at asc").Limit(limit).Find(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 
 	return e, nil
 }
 
-func (r *ActionInvocationDbRepo) DeleteByUpdatedAtBeforeAndStates(time time.Time, maxRetries int, state ...string) (int64, error) {
+func (r *ActionInvocationDbRepo) DeleteByUpdatedAtBeforeAndStates(ctx context.Context, time time.Time, maxRetries int, state ...string) (int64, error) {
 	if len(state) == 0 {
 		return 0, service_error.ErrValidationNotEmpty
 	}
 
 	var res *gorm.DB
-	if res = r.db.Where("retry_count >= ?", maxRetries).Where("state IN ?", state).Where("updated_at < ?", time).Delete(&model.ActionInvocation{}); res.Error != nil {
+	if res = r.db.WithContext(ctx).Where("retry_count >= ?", maxRetries).Where("state IN ?", state).Where("updated_at < ?", time).Delete(&model.ActionInvocation{}); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 
@@ -250,8 +251,8 @@ func allGetActionInvocationCriterion(states []string, maxRetries int) func(db *g
 
 // RequeueRunning moves invocations stuck in running since before back to retrying, or to error once they
 // used up their retries, so a process that died mid-invocation does not lose them
-func (r *ActionInvocationDbRepo) RequeueRunning(before time.Time, maxRetries int) (int64, error) {
-	res := r.db.Model(&model.ActionInvocation{}).
+func (r *ActionInvocationDbRepo) RequeueRunning(ctx context.Context, before time.Time, maxRetries int) (int64, error) {
+	res := r.db.WithContext(ctx).Model(&model.ActionInvocation{}).
 		Where("state = ? AND updated_at < ?", constant.ActionInvocationStateRunning.String(), before).
 		Updates(map[string]any{
 			"retry_count": gorm.Expr("retry_count + 1"),
@@ -268,12 +269,12 @@ func (r *ActionInvocationDbRepo) RequeueRunning(before time.Time, maxRetries int
 
 // UpdateFailure writes the outcome of a failed attempt in one statement, so no other process can claim the
 // invocation while its retry count is still the old one
-func (r *ActionInvocationDbRepo) UpdateFailure(id string, state string, retryCount int, message string) error {
+func (r *ActionInvocationDbRepo) UpdateFailure(ctx context.Context, id string, state string, retryCount int, message string) error {
 	if id == "" || state == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
-	res := r.db.Model(&model.ActionInvocation{}).Where("id = ?", id).Updates(map[string]any{
+	res := r.db.WithContext(ctx).Model(&model.ActionInvocation{}).Where("id = ?", id).Updates(map[string]any{
 		"state":       state,
 		"retry_count": retryCount,
 		"message":     message,

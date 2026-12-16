@@ -41,7 +41,7 @@ func NewActionInvocationService(r repository.ActionInvocationRepository, a *Acti
 	}
 }
 
-func (s *ActionInvocationService) Enqueue(batchSize int) error {
+func (s *ActionInvocationService) Enqueue(ctx context.Context, batchSize int) error {
 	if batchSize <= 0 {
 		return service_error.NewServiceError(service_error.ErrCodeGeneral, errors.New("cannot enqueue actions from events with invalid configured batch size"))
 	}
@@ -49,17 +49,17 @@ func (s *ActionInvocationService) Enqueue(batchSize int) error {
 	var events []*model.Event
 	var err error
 
-	if events, err = s.eventService.GetByState(batchSize, constant.EventStateCreated); err != nil {
+	if events, err = s.eventService.GetByState(ctx, batchSize, constant.EventStateCreated); err != nil {
 		return err
 	}
 
 	var actions []*model.Action
-	if actions, err = s.actionService.GetByEnabled(true); err != nil {
+	if actions, err = s.actionService.GetByEnabled(ctx, true); err != nil {
 		return err
 	}
 
 	for _, event := range events {
-		if err = s.EnqueueFromEvent(event, actions); err != nil {
+		if err = s.EnqueueFromEvent(ctx, event, actions); err != nil {
 			log.Error().Err(err).Msgf("Could not enqueue action for event '%s' (%s)", event.Name, event.ID)
 		}
 	}
@@ -67,7 +67,7 @@ func (s *ActionInvocationService) Enqueue(batchSize int) error {
 	return nil
 }
 
-func (s *ActionInvocationService) EnqueueFromEvent(event *model.Event, actions []*model.Action) error {
+func (s *ActionInvocationService) EnqueueFromEvent(ctx context.Context, event *model.Event, actions []*model.Action) error {
 	if event == nil || actions == nil {
 		return service_error.NewServiceError(service_error.ErrCodeIllegalArgument, service_error.ErrValidationNotEmpty)
 	}
@@ -100,7 +100,7 @@ func (s *ActionInvocationService) EnqueueFromEvent(event *model.Event, actions [
 	enqueueFailed := false
 
 	for _, action := range filteredActions {
-		if _, err = s.Create(event, action, constant.ActionInvocationStateCreated); err != nil {
+		if _, err = s.Create(ctx, event, action, constant.ActionInvocationStateCreated); err != nil {
 			// an earlier attempt already enqueued this action, e.g. one interrupted before the event was marked
 			if errors.Is(err, service_error.ErrResourceConflict) {
 				log.Debug().Msgf("Action '%s' (%v) is already enqueued for event '%v'", action.Label, action.ID, event.ID)
@@ -119,7 +119,7 @@ func (s *ActionInvocationService) EnqueueFromEvent(event *model.Event, actions [
 	}
 
 	// mark event as enqueued
-	if _, err = s.eventService.UpdateState(event.ID.String(), constant.EventStateEnqueued); err != nil {
+	if _, err = s.eventService.UpdateState(ctx, event.ID.String(), constant.EventStateEnqueued); err != nil {
 		return err
 	}
 
@@ -140,13 +140,13 @@ func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, max
 	var actionInvocations []*model.ActionInvocation
 
 	var requeued int64
-	if requeued, err = s.repo.RequeueRunning(time.Now().Add(-staleRunningAfter), maxRetries); err != nil {
+	if requeued, err = s.repo.RequeueRunning(ctx, time.Now().Add(-staleRunningAfter), maxRetries); err != nil {
 		log.Error().Err(err).Msg("Could not requeue action invocations stuck in running")
 	} else if requeued > 0 {
 		log.Warn().Int64("count", requeued).Msg("Requeued action invocations stuck in running")
 	}
 
-	if actionInvocations, err = s.GetByState(batchSize, maxRetries, constant.ActionInvocationStateCreated, constant.ActionInvocationStateRetrying); err != nil {
+	if actionInvocations, err = s.GetByState(ctx, batchSize, maxRetries, constant.ActionInvocationStateCreated, constant.ActionInvocationStateRetrying); err != nil {
 		return err
 	}
 
@@ -162,7 +162,7 @@ func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, max
 		}
 
 		var claimed bool
-		if claimed, err = s.repo.Claim(actionInvocation.ID.String(), constant.ActionInvocationStateRunning.String(),
+		if claimed, err = s.repo.Claim(ctx, actionInvocation.ID.String(), constant.ActionInvocationStateRunning.String(),
 			constant.ActionInvocationStateCreated.String(), constant.ActionInvocationStateRetrying.String()); err != nil {
 			log.Error().Err(err).Msgf("Could not mark action invocation '%v' as running", actionInvocation.ID)
 			continue
@@ -175,37 +175,37 @@ func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, max
 		log.Debug().Msgf("Invoking action '%v' for event '%v'", actionInvocation.ActionID, actionInvocation.EventID)
 
 		var event *model.Event
-		if event, err = s.eventService.Get(actionInvocation.EventID); err != nil {
+		if event, err = s.eventService.Get(ctx, actionInvocation.EventID); err != nil {
 			log.Error().Err(err).Msgf("Could not find event '%v' for action '%v' and action invocation '%v'", actionInvocation.EventID, actionInvocation.ActionID, actionInvocation.ID)
-			s.fail(actionInvocation, maxRetries, err)
+			s.fail(ctx, actionInvocation, maxRetries, err)
 			continue
 		}
 
 		var eventPayload *dto.EventPayloadInformationDto
 		if eventPayload, err = s.eventService.ExtractPayloadInfo(event); err != nil {
 			log.Error().Err(err).Msgf("Could not extract event's '%v' information for action '%v' and action invocation '%v'", actionInvocation.EventID, actionInvocation.ActionID, actionInvocation.ID)
-			s.fail(actionInvocation, maxRetries, err)
+			s.fail(ctx, actionInvocation, maxRetries, err)
 			continue
 		}
 
 		var action *model.Action
-		if action, err = s.actionService.Get(actionInvocation.ActionID); err != nil {
+		if action, err = s.actionService.Get(ctx, actionInvocation.ActionID); err != nil {
 			log.Error().Err(err).Msgf("Could not find action '%v' for action invocation '%v'", actionInvocation.ActionID, actionInvocation.ID)
-			s.fail(actionInvocation, maxRetries, err)
+			s.fail(ctx, actionInvocation, maxRetries, err)
 			continue
 		}
 
 		if err = s.Execute(ctx, action, eventPayload); err != nil {
 			log.Error().Err(err).Msgf("Could not invoke action '%s' (%v) for action invocation '%v'", action.Label, action.ID, actionInvocation.ID)
-			s.fail(actionInvocation, maxRetries, err)
+			s.fail(ctx, actionInvocation, maxRetries, err)
 			continue
 		}
 
 		log.Debug().Msgf("Processed action invocation '%v' for event '%s' (%v) and action '%s' (%v)", actionInvocation.ID, event.Name, event.ID, action.Label, action.ID)
-		if _, err = s.UpdateState(actionInvocation.ID.String(), constant.ActionInvocationStateSuccess); err != nil {
+		if _, err = s.UpdateState(ctx, actionInvocation.ID.String(), constant.ActionInvocationStateSuccess); err != nil {
 			log.Error().Err(err).Msgf("Could not mark action invocation '%v' as success", actionInvocation.ID)
 		}
-		if _, err = s.UpdateMessage(actionInvocation.ID.String(), nil); err != nil {
+		if _, err = s.UpdateMessage(ctx, actionInvocation.ID.String(), nil); err != nil {
 			log.Error().Err(err).Msgf("Could not update action invocation '%v' message", actionInvocation.ID)
 		}
 	}
@@ -215,7 +215,7 @@ func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, max
 
 // fail moves a claimed invocation to retrying, or to error once it used up its retries. Every error
 // path after the claim calls it, so an invocation never stays in running
-func (s *ActionInvocationService) fail(actionInvocation *model.ActionInvocation, maxRetries int, cause error) {
+func (s *ActionInvocationService) fail(ctx context.Context, actionInvocation *model.ActionInvocation, maxRetries int, cause error) {
 	newRetryCount := actionInvocation.RetryCount + 1
 	newState := constant.ActionInvocationStateRetrying
 
@@ -224,7 +224,7 @@ func (s *ActionInvocationService) fail(actionInvocation *model.ActionInvocation,
 		newState = constant.ActionInvocationStateError
 	}
 
-	if err := s.repo.UpdateFailure(actionInvocation.ID.String(), newState.String(), newRetryCount, cause.Error()); err != nil {
+	if err := s.repo.UpdateFailure(ctx, actionInvocation.ID.String(), newState.String(), newRetryCount, cause.Error()); err != nil {
 		log.Error().Err(err).Msgf("Could not mark action invocation '%v' as '%v'", actionInvocation.ID, newState)
 	}
 }
@@ -251,14 +251,14 @@ func (s *ActionInvocationService) Execute(ctx context.Context, action *model.Act
 		}
 
 		// event data is untrusted: replace variables last, so that markers within event data are never expanded
-		body := s.replaceConstants(payload.Body)
-		body = s.replaceSecrets(body)
+		body := s.replaceConstants(ctx, payload.Body)
+		body = s.replaceSecrets(ctx, body)
 		body = s.replaceVars(body, eventPayloadInfo, nil)
 
 		var errs []error
 		for _, url := range payload.Urls {
-			url = s.replaceConstants(url)
-			url = s.replaceSecrets(url)
+			url = s.replaceConstants(ctx, url)
+			url = s.replaceSecrets(ctx, url)
 			url = s.replaceVars(url, eventPayloadInfo, escapeURLValue)
 			errs = append(errs, shoutrrr.SendContext(ctx, url, body, nil))
 		}
@@ -272,12 +272,12 @@ func (s *ActionInvocationService) Execute(ctx context.Context, action *model.Act
 		}
 
 		// event data is untrusted: variables only reach input values, so an event can never pick the flow or target
-		url := s.replaceSecrets(s.replaceConstants(payload.Url))
-		apiKey := s.replaceSecrets(s.replaceConstants(payload.ApiKey))
-		flow := s.replaceSecrets(s.replaceConstants(payload.Flow))
+		url := s.replaceSecrets(ctx, s.replaceConstants(ctx, payload.Url))
+		apiKey := s.replaceSecrets(ctx, s.replaceConstants(ctx, payload.ApiKey))
+		flow := s.replaceSecrets(ctx, s.replaceConstants(ctx, payload.Flow))
 		inputs := make(map[string]string, len(payload.Inputs))
 		for k, v := range payload.Inputs {
-			inputs[k] = s.replaceVars(s.replaceSecrets(s.replaceConstants(v)), eventPayloadInfo, nil)
+			inputs[k] = s.replaceVars(s.replaceSecrets(ctx, s.replaceConstants(ctx, v)), eventPayloadInfo, nil)
 		}
 
 		var jobID string
@@ -292,7 +292,7 @@ func (s *ActionInvocationService) Execute(ctx context.Context, action *model.Act
 	return nil
 }
 
-func (s *ActionInvocationService) replaceSecrets(str string) string {
+func (s *ActionInvocationService) replaceSecrets(ctx context.Context, str string) string {
 	if str == "" {
 		return str
 	}
@@ -302,7 +302,7 @@ func (s *ActionInvocationService) replaceSecrets(str string) string {
 
 	for _, match := range matches {
 		var val string
-		if val, err = s.secretService.GetValueByKey(match[1]); err != nil {
+		if val, err = s.secretService.GetValueByKey(ctx, match[1]); err != nil {
 			log.Warn().Err(err).Msgf("Could not inject secret '%s'", match[1])
 			continue
 		}
@@ -312,7 +312,7 @@ func (s *ActionInvocationService) replaceSecrets(str string) string {
 	return str
 }
 
-func (s *ActionInvocationService) replaceConstants(str string) string {
+func (s *ActionInvocationService) replaceConstants(ctx context.Context, str string) string {
 	if str == "" {
 		return str
 	}
@@ -322,7 +322,7 @@ func (s *ActionInvocationService) replaceConstants(str string) string {
 
 	for _, match := range matches {
 		var val string
-		if val, err = s.constantService.GetValueByKey(match[1]); err != nil {
+		if val, err = s.constantService.GetValueByKey(ctx, match[1]); err != nil {
 			log.Warn().Err(err).Msgf("Could not inject constant '%s'", match[1])
 			continue
 		}
@@ -359,16 +359,16 @@ func escapeURLValue(v string) string {
 	return strings.ReplaceAll(url.QueryEscape(v), "+", "%20")
 }
 
-func (s *ActionInvocationService) Paginate(page int, pageSize int, orderBy string, order string) ([]*model.ActionInvocation, error) {
-	return s.repo.Paginate(page, pageSize, orderBy, order)
+func (s *ActionInvocationService) Paginate(ctx context.Context, page int, pageSize int, orderBy string, order string) ([]*model.ActionInvocation, error) {
+	return s.repo.Paginate(ctx, page, pageSize, orderBy, order)
 }
 
-func (s *ActionInvocationService) Get(id string) (*model.ActionInvocation, error) {
+func (s *ActionInvocationService) Get(ctx context.Context, id string) (*model.ActionInvocation, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	e, err := s.repo.Find(id)
+	e, err := s.repo.Find(ctx, id)
 
 	if err != nil {
 		return nil, err
@@ -377,7 +377,7 @@ func (s *ActionInvocationService) Get(id string) (*model.ActionInvocation, error
 	return e, nil
 }
 
-func (s *ActionInvocationService) GetByState(limit int, maxRetries int, state ...constant.ActionInvocationState) ([]*model.ActionInvocation, error) {
+func (s *ActionInvocationService) GetByState(ctx context.Context, limit int, maxRetries int, state ...constant.ActionInvocationState) ([]*model.ActionInvocation, error) {
 	if len(state) == 0 {
 		return nil, service_error.ErrValidationNotEmpty
 	}
@@ -388,24 +388,24 @@ func (s *ActionInvocationService) GetByState(limit int, maxRetries int, state ..
 		return nil, service_error.ErrValidationMaxRetriesGreaterZero
 	}
 
-	return s.repo.FindAllByState(limit, maxRetries, constant.FromVariadicToStr(state...)...)
+	return s.repo.FindAllByState(ctx, limit, maxRetries, constant.FromVariadicToStr(state...)...)
 }
 
-func (s *ActionInvocationService) Count() (int64, error) {
-	return s.repo.Count()
+func (s *ActionInvocationService) Count(ctx context.Context) (int64, error) {
+	return s.repo.Count(ctx)
 }
 
-func (s *ActionInvocationService) Delete(id string) error {
+func (s *ActionInvocationService) Delete(ctx context.Context, id string) error {
 	if id == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
-	e, err := s.Get(id)
+	e, err := s.Get(ctx, id)
 	if err != nil {
 		return err
 	}
 
-	if _, err = s.repo.Delete(e.ID.String()); err != nil {
+	if _, err = s.repo.Delete(ctx, e.ID.String()); err != nil {
 		return err
 	}
 
@@ -414,7 +414,7 @@ func (s *ActionInvocationService) Delete(id string) error {
 	return nil
 }
 
-func (s *ActionInvocationService) UpdateState(id string, state constant.ActionInvocationState) (*model.ActionInvocation, error) {
+func (s *ActionInvocationService) UpdateState(ctx context.Context, id string, state constant.ActionInvocationState) (*model.ActionInvocation, error) {
 	if id == "" || state == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -422,11 +422,11 @@ func (s *ActionInvocationService) UpdateState(id string, state constant.ActionIn
 	var e *model.ActionInvocation
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.UpdateState(id, state.String()); err != nil {
+	if e, err = s.repo.UpdateState(ctx, id, state.String()); err != nil {
 		return nil, err
 	}
 
@@ -434,7 +434,7 @@ func (s *ActionInvocationService) UpdateState(id string, state constant.ActionIn
 	return e, nil
 }
 
-func (s *ActionInvocationService) UpdateMessage(id string, message *string) (*model.ActionInvocation, error) {
+func (s *ActionInvocationService) UpdateMessage(ctx context.Context, id string, message *string) (*model.ActionInvocation, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -442,11 +442,11 @@ func (s *ActionInvocationService) UpdateMessage(id string, message *string) (*mo
 	var e *model.ActionInvocation
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.UpdateMessage(id, message); err != nil {
+	if e, err = s.repo.UpdateMessage(ctx, id, message); err != nil {
 		return nil, err
 	}
 
@@ -454,7 +454,7 @@ func (s *ActionInvocationService) UpdateMessage(id string, message *string) (*mo
 	return e, nil
 }
 
-func (s *ActionInvocationService) Create(event *model.Event, action *model.Action, state constant.ActionInvocationState) (*model.ActionInvocation, error) {
+func (s *ActionInvocationService) Create(ctx context.Context, event *model.Event, action *model.Action, state constant.ActionInvocationState) (*model.ActionInvocation, error) {
 	if state == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -464,7 +464,7 @@ func (s *ActionInvocationService) Create(event *model.Event, action *model.Actio
 
 	var err error
 	var e *model.ActionInvocation
-	if e, err = s.repo.Create(event.ID.String(), action.ID.String(), state.String()); err != nil {
+	if e, err = s.repo.Create(ctx, event.ID.String(), action.ID.String(), state.String()); err != nil {
 		return nil, err
 	} else {
 		log.Info().Msg("Created action invocation")
@@ -472,10 +472,10 @@ func (s *ActionInvocationService) Create(event *model.Event, action *model.Actio
 	}
 }
 
-func (s *ActionInvocationService) CleanStale(time time.Time, maxRetries int, state ...constant.ActionInvocationState) (int64, error) {
+func (s *ActionInvocationService) CleanStale(ctx context.Context, time time.Time, maxRetries int, state ...constant.ActionInvocationState) (int64, error) {
 	if len(state) == 0 {
 		return 0, service_error.ErrValidationNotEmpty
 	}
 
-	return s.repo.DeleteByUpdatedAtBeforeAndStates(time, maxRetries, constant.FromVariadicToStr(state...)...)
+	return s.repo.DeleteByUpdatedAtBeforeAndStates(ctx, time, maxRetries, constant.FromVariadicToStr(state...)...)
 }

@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"context"
+
 	"git.myservermanager.com/varakh/upda/internal/server/dto"
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
@@ -8,16 +10,16 @@ import (
 )
 
 type UpdateStateDefinitionRepository interface {
-	FindAll() ([]*model.UpdateStateDefinition, error)
-	Find(id string) (*model.UpdateStateDefinition, error)
-	FindByName(name string) (*model.UpdateStateDefinition, error)
-	FindInitial() (*model.UpdateStateDefinition, error)
-	ExistsByName(name string) (bool, error)
-	MaxSortOrder() (int, error)
-	Create(name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool, sortOrder int) (*model.UpdateStateDefinition, error)
-	Update(id string, name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool, sortOrder int) (*model.UpdateStateDefinition, error)
-	Reorder(items []dto.UpdateStateReorderItem) error
-	Delete(id string) (int64, error)
+	FindAll(ctx context.Context) ([]*model.UpdateStateDefinition, error)
+	Find(ctx context.Context, id string) (*model.UpdateStateDefinition, error)
+	FindByName(ctx context.Context, name string) (*model.UpdateStateDefinition, error)
+	FindInitial(ctx context.Context) (*model.UpdateStateDefinition, error)
+	ExistsByName(ctx context.Context, name string) (bool, error)
+	MaxSortOrder(ctx context.Context) (int, error)
+	Create(ctx context.Context, name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool, sortOrder int) (*model.UpdateStateDefinition, error)
+	Update(ctx context.Context, id string, name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool, sortOrder int) (*model.UpdateStateDefinition, error)
+	Reorder(ctx context.Context, items []dto.UpdateStateReorderItem) error
+	Delete(ctx context.Context, id string) (int64, error)
 }
 
 type UpdateStateDefinitionDbRepo struct {
@@ -30,18 +32,18 @@ func NewUpdateStateDefinitionDbRepo(db *gorm.DB) *UpdateStateDefinitionDbRepo {
 	}
 }
 
-func (r *UpdateStateDefinitionDbRepo) FindAll() ([]*model.UpdateStateDefinition, error) {
+func (r *UpdateStateDefinitionDbRepo) FindAll(ctx context.Context) ([]*model.UpdateStateDefinition, error) {
 	var e []*model.UpdateStateDefinition
 	var res *gorm.DB
 
-	if res = r.db.Order("sort_order asc, name asc").Find(&e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Order("sort_order asc, name asc").Find(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 
 	return e, nil
 }
 
-func (r *UpdateStateDefinitionDbRepo) Find(id string) (*model.UpdateStateDefinition, error) {
+func (r *UpdateStateDefinitionDbRepo) Find(ctx context.Context, id string) (*model.UpdateStateDefinition, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -49,7 +51,7 @@ func (r *UpdateStateDefinitionDbRepo) Find(id string) (*model.UpdateStateDefinit
 	var e model.UpdateStateDefinition
 	var res *gorm.DB
 
-	if res = r.db.Find(&e, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -59,7 +61,7 @@ func (r *UpdateStateDefinitionDbRepo) Find(id string) (*model.UpdateStateDefinit
 	return &e, nil
 }
 
-func (r *UpdateStateDefinitionDbRepo) FindByName(name string) (*model.UpdateStateDefinition, error) {
+func (r *UpdateStateDefinitionDbRepo) FindByName(ctx context.Context, name string) (*model.UpdateStateDefinition, error) {
 	if name == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -67,7 +69,7 @@ func (r *UpdateStateDefinitionDbRepo) FindByName(name string) (*model.UpdateStat
 	var e model.UpdateStateDefinition
 	var res *gorm.DB
 
-	if res = r.db.Find(&e, "name = ?", name); res.Error != nil {
+	if res = r.db.WithContext(ctx).Find(&e, "name = ?", name); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -77,11 +79,11 @@ func (r *UpdateStateDefinitionDbRepo) FindByName(name string) (*model.UpdateStat
 	return &e, nil
 }
 
-func (r *UpdateStateDefinitionDbRepo) FindInitial() (*model.UpdateStateDefinition, error) {
+func (r *UpdateStateDefinitionDbRepo) FindInitial(ctx context.Context) (*model.UpdateStateDefinition, error) {
 	var e model.UpdateStateDefinition
 	var res *gorm.DB
 
-	if res = r.db.Find(&e, "is_initial = ?", true); res.Error != nil {
+	if res = r.db.WithContext(ctx).Find(&e, "is_initial = ?", true); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -91,20 +93,20 @@ func (r *UpdateStateDefinitionDbRepo) FindInitial() (*model.UpdateStateDefinitio
 	return &e, nil
 }
 
-func (r *UpdateStateDefinitionDbRepo) ExistsByName(name string) (bool, error) {
+func (r *UpdateStateDefinitionDbRepo) ExistsByName(ctx context.Context, name string) (bool, error) {
 	if name == "" {
 		return false, service_error.ErrValidationNotBlank
 	}
 
 	var count int64
-	if res := r.db.Model(&model.UpdateStateDefinition{}).Where("name = ?", name).Count(&count); res.Error != nil {
+	if res := r.db.WithContext(ctx).Model(&model.UpdateStateDefinition{}).Where("name = ?", name).Count(&count); res.Error != nil {
 		return false, service_error.NewServiceDatabaseError(res.Error)
 	}
 
 	return count > 0, nil
 }
 
-func (r *UpdateStateDefinitionDbRepo) Create(name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool, sortOrder int) (*model.UpdateStateDefinition, error) {
+func (r *UpdateStateDefinitionDbRepo) Create(ctx context.Context, name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool, sortOrder int) (*model.UpdateStateDefinition, error) {
 	if name == "" || label == "" || color == "" || icon == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -120,7 +122,7 @@ func (r *UpdateStateDefinitionDbRepo) Create(name string, label string, color st
 		SortOrder:        sortOrder,
 	}
 
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if isInitial {
 			if err := clearInitial(tx); err != nil {
 				return err
@@ -143,7 +145,7 @@ func (r *UpdateStateDefinitionDbRepo) Create(name string, label string, color st
 	return e, nil
 }
 
-func (r *UpdateStateDefinitionDbRepo) Update(id string, name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool, sortOrder int) (*model.UpdateStateDefinition, error) {
+func (r *UpdateStateDefinitionDbRepo) Update(ctx context.Context, id string, name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool, sortOrder int) (*model.UpdateStateDefinition, error) {
 	if id == "" || name == "" || label == "" || color == "" || icon == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -151,7 +153,7 @@ func (r *UpdateStateDefinitionDbRepo) Update(id string, name string, label strin
 	var err error
 	var e *model.UpdateStateDefinition
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
@@ -164,7 +166,7 @@ func (r *UpdateStateDefinitionDbRepo) Update(id string, name string, label strin
 	e.SkipOnNewVersion = skipOnNewVersion
 	e.SortOrder = sortOrder
 
-	err = r.db.Transaction(func(tx *gorm.DB) error {
+	err = r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if isInitial {
 			if err := clearInitial(tx); err != nil {
 				return err
@@ -187,13 +189,13 @@ func (r *UpdateStateDefinitionDbRepo) Update(id string, name string, label strin
 	return e, nil
 }
 
-func (r *UpdateStateDefinitionDbRepo) Delete(id string) (int64, error) {
+func (r *UpdateStateDefinitionDbRepo) Delete(ctx context.Context, id string) (int64, error) {
 	if id == "" {
 		return 0, service_error.ErrValidationNotBlank
 	}
 
 	var res *gorm.DB
-	if res = r.db.Delete(&model.UpdateStateDefinition{}, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Delete(&model.UpdateStateDefinition{}, "id = ?", id); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 	return res.RowsAffected, nil
@@ -208,9 +210,9 @@ func clearInitial(tx *gorm.DB) error {
 	return nil
 }
 
-func (r *UpdateStateDefinitionDbRepo) MaxSortOrder() (int, error) {
+func (r *UpdateStateDefinitionDbRepo) MaxSortOrder(ctx context.Context) (int, error) {
 	var maxSortOrder *int
-	if res := r.db.Model(&model.UpdateStateDefinition{}).Select("MAX(sort_order)").Scan(&maxSortOrder); res.Error != nil {
+	if res := r.db.WithContext(ctx).Model(&model.UpdateStateDefinition{}).Select("MAX(sort_order)").Scan(&maxSortOrder); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if maxSortOrder == nil {
@@ -219,12 +221,12 @@ func (r *UpdateStateDefinitionDbRepo) MaxSortOrder() (int, error) {
 	return *maxSortOrder, nil
 }
 
-func (r *UpdateStateDefinitionDbRepo) Reorder(items []dto.UpdateStateReorderItem) error {
+func (r *UpdateStateDefinitionDbRepo) Reorder(ctx context.Context, items []dto.UpdateStateReorderItem) error {
 	if len(items) == 0 {
 		return nil
 	}
 
-	return r.db.Transaction(func(tx *gorm.DB) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, item := range items {
 			if res := tx.Model(&model.UpdateStateDefinition{}).Where("id = ?", item.ID).Update("sort_order", item.SortOrder); res.Error != nil {
 				return service_error.NewServiceDatabaseError(res.Error)

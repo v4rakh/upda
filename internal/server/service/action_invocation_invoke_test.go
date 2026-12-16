@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -18,29 +19,29 @@ type fakeInvokeRepo struct {
 	claims      int
 }
 
-func (r *fakeInvokeRepo) FindAllByState(_ int, _ int, _ ...string) ([]*model.ActionInvocation, error) {
+func (r *fakeInvokeRepo) FindAllByState(_ context.Context, _ int, _ int, _ ...string) ([]*model.ActionInvocation, error) {
 	return r.invocations, nil
 }
 
-func (r *fakeInvokeRepo) Claim(_ string, _ string, _ ...string) (bool, error) {
+func (r *fakeInvokeRepo) Claim(_ context.Context, _ string, _ string, _ ...string) (bool, error) {
 	r.claims++
 	return r.claimable, nil
 }
 
-func (r *fakeInvokeRepo) RequeueRunning(_ time.Time, _ int) (int64, error) {
+func (r *fakeInvokeRepo) RequeueRunning(_ context.Context, _ time.Time, _ int) (int64, error) {
 	return 0, nil
 }
 
-func (r *fakeInvokeRepo) Find(_ string) (*model.ActionInvocation, error) {
+func (r *fakeInvokeRepo) Find(_ context.Context, _ string) (*model.ActionInvocation, error) {
 	return r.invocations[0], nil
 }
 
-func (r *fakeInvokeRepo) UpdateState(_ string, state string) (*model.ActionInvocation, error) {
+func (r *fakeInvokeRepo) UpdateState(_ context.Context, _ string, state string) (*model.ActionInvocation, error) {
 	r.invocations[0].State = state
 	return r.invocations[0], nil
 }
 
-func (r *fakeInvokeRepo) UpdateFailure(_ string, state string, retryCount int, message string) error {
+func (r *fakeInvokeRepo) UpdateFailure(_ context.Context, _ string, state string, retryCount int, message string) error {
 	r.invocations[0].State = state
 	r.invocations[0].RetryCount = retryCount
 	r.invocations[0].Message = &message

@@ -27,7 +27,7 @@ func (h *ActionHandler) Paginate(c *gin.Context) {
 	}
 
 	var actions []*model.Action
-	if actions, err = h.service.Paginate(queryParams.Page, queryParams.PageSize, queryParams.OrderBy, queryParams.Order); err != nil {
+	if actions, err = h.service.Paginate(c.Request.Context(), queryParams.Page, queryParams.PageSize, queryParams.OrderBy, queryParams.Order); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -52,7 +52,7 @@ func (h *ActionHandler) Paginate(c *gin.Context) {
 	}
 
 	var totalElements int64
-	if totalElements, err = h.service.Count(); err != nil {
+	if totalElements, err = h.service.Count(c.Request.Context()); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -71,7 +71,7 @@ func (h *ActionHandler) Get(c *gin.Context) {
 	}
 
 	var e *model.Action
-	if e, err = h.service.Get(pathParams.ID); err != nil {
+	if e, err = h.service.Get(c.Request.Context(), pathParams.ID); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -90,7 +90,7 @@ func (h *ActionHandler) Create(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.Create(req.Label, constant.ActionType(req.Type), req.MatchEvent, req.MatchHost, req.MatchApplication, req.MatchProvider, req.Payload, req.Enabled); err != nil {
+	if e, err = h.service.Create(c.Request.Context(), req.Label, constant.ActionType(req.Type), req.MatchEvent, req.MatchHost, req.MatchApplication, req.MatchProvider, req.Payload, req.Enabled); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -116,7 +116,7 @@ func (h *ActionHandler) UpdateLabel(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.UpdateLabel(pathParams.ID, req.Label); err != nil {
+	if e, err = h.service.UpdateLabel(c.Request.Context(), pathParams.ID, req.Label); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -142,7 +142,7 @@ func (h *ActionHandler) UpdateMatchEvent(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.UpdateMatchEvent(pathParams.ID, req.MatchEvent); err != nil {
+	if e, err = h.service.UpdateMatchEvent(c.Request.Context(), pathParams.ID, req.MatchEvent); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -168,7 +168,7 @@ func (h *ActionHandler) UpdateMatchHost(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.UpdateMatchHost(pathParams.ID, req.MatchHost); err != nil {
+	if e, err = h.service.UpdateMatchHost(c.Request.Context(), pathParams.ID, req.MatchHost); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -194,7 +194,7 @@ func (h *ActionHandler) UpdateMatchApplication(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.UpdateMatchApplication(pathParams.ID, req.MatchApplication); err != nil {
+	if e, err = h.service.UpdateMatchApplication(c.Request.Context(), pathParams.ID, req.MatchApplication); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -220,7 +220,7 @@ func (h *ActionHandler) UpdateMatchProvider(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.UpdateMatchProvider(pathParams.ID, req.MatchProvider); err != nil {
+	if e, err = h.service.UpdateMatchProvider(c.Request.Context(), pathParams.ID, req.MatchProvider); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -246,7 +246,7 @@ func (h *ActionHandler) UpdatePayload(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.UpdateTypeAndPayload(pathParams.ID, constant.ActionType(req.Type), req.Payload); err != nil {
+	if e, err = h.service.UpdateTypeAndPayload(c.Request.Context(), pathParams.ID, constant.ActionType(req.Type), req.Payload); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -272,7 +272,7 @@ func (h *ActionHandler) UpdateEnabled(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.UpdateEnabled(pathParams.ID, req.Enabled); err != nil {
+	if e, err = h.service.UpdateEnabled(c.Request.Context(), pathParams.ID, req.Enabled); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -289,7 +289,7 @@ func (h *ActionHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	if err = h.service.Delete(pathParams.ID); err != nil {
+	if err = h.service.Delete(c.Request.Context(), pathParams.ID); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}

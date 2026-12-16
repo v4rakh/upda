@@ -1,6 +1,8 @@
 package service
 
 import (
+	"context"
+
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/repository"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
@@ -19,27 +21,27 @@ func NewCommentService(r repository.CommentRepository, eventService *EventServic
 	}
 }
 
-func (s *CommentService) GetByUpdateId(updateId string, page int, pageSize int) ([]*model.Comment, error) {
+func (s *CommentService) GetByUpdateId(ctx context.Context, updateId string, page int, pageSize int) ([]*model.Comment, error) {
 	if updateId == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	return s.repo.FindAllByUpdateId(updateId, page, pageSize)
+	return s.repo.FindAllByUpdateId(ctx, updateId, page, pageSize)
 }
 
-func (s *CommentService) CountByUpdateId(updateId string) (int64, error) {
+func (s *CommentService) CountByUpdateId(ctx context.Context, updateId string) (int64, error) {
 	if updateId == "" {
 		return 0, service_error.ErrValidationNotBlank
 	}
-	return s.repo.CountByUpdateId(updateId)
+	return s.repo.CountByUpdateId(ctx, updateId)
 }
 
-func (s *CommentService) GetById(id string) (*model.Comment, error) {
+func (s *CommentService) GetById(ctx context.Context, id string) (*model.Comment, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	e, err := s.repo.FindById(id)
+	e, err := s.repo.FindById(ctx, id)
 
 	if err != nil {
 		return nil, err
@@ -48,12 +50,12 @@ func (s *CommentService) GetById(id string) (*model.Comment, error) {
 	return e, nil
 }
 
-func (s *CommentService) Delete(id string, authorId string, isAdmin bool) error {
+func (s *CommentService) Delete(ctx context.Context, id string, authorId string, isAdmin bool) error {
 	if id == "" || authorId == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
-	e, err := s.GetById(id)
+	e, err := s.GetById(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -62,7 +64,7 @@ func (s *CommentService) Delete(id string, authorId string, isAdmin bool) error 
 		return service_error.ErrResourceAccessDenied
 	}
 
-	if _, err = s.repo.Delete(e.ID.String()); err != nil {
+	if _, err = s.repo.Delete(ctx, e.ID.String()); err != nil {
 		return err
 	}
 
@@ -71,7 +73,7 @@ func (s *CommentService) Delete(id string, authorId string, isAdmin bool) error 
 	return nil
 }
 
-func (s *CommentService) Create(authorId string, author string, content string, update *model.Update) (*model.Comment, error) {
+func (s *CommentService) Create(ctx context.Context, authorId string, author string, content string, update *model.Update) (*model.Comment, error) {
 	if authorId == "" || author == "" || content == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -81,17 +83,17 @@ func (s *CommentService) Create(authorId string, author string, content string, 
 
 	var err error
 	var e *model.Comment
-	if e, err = s.repo.Create(authorId, author, content, update.ID.String()); err != nil {
+	if e, err = s.repo.Create(ctx, authorId, author, content, update.ID.String()); err != nil {
 		return nil, err
 	}
 
 	log.Info().Msg("Created comment")
-	s.eventService.CreateCommentCreated(e, update)
+	s.eventService.CreateCommentCreated(ctx, e, update)
 
 	return e, nil
 }
 
-func (s *CommentService) UpdateContent(id string, authorId string, content string) (*model.Comment, error) {
+func (s *CommentService) UpdateContent(ctx context.Context, id string, authorId string, content string) (*model.Comment, error) {
 	if id == "" || authorId == "" || content == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -99,7 +101,7 @@ func (s *CommentService) UpdateContent(id string, authorId string, content strin
 	var e *model.Comment
 	var err error
 
-	if e, err = s.GetById(id); err != nil {
+	if e, err = s.GetById(ctx, id); err != nil {
 		return nil, err
 	}
 
@@ -107,7 +109,7 @@ func (s *CommentService) UpdateContent(id string, authorId string, content strin
 		return nil, service_error.ErrResourceAccessDenied
 	}
 
-	if e, err = s.repo.UpdateContent(id, content); err != nil {
+	if e, err = s.repo.UpdateContent(ctx, id, content); err != nil {
 		return nil, err
 	}
 

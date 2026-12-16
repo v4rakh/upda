@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"encoding/json"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
@@ -9,20 +10,20 @@ import (
 )
 
 type ActionRepository interface {
-	Paginate(page int, pageSize int, orderBy string, order string) ([]*model.Action, error)
-	Count() (int64, error)
-	Find(id string) (*model.Action, error)
-	FindByEnabled(enabled bool) ([]*model.Action, error)
-	FindAll() ([]*model.Action, error)
-	Create(label string, t string, matchEvent *string, matchHost *string, matchApplication *string, matchProvider *string, payload interface{}, enabled bool) (*model.Action, error)
-	UpdateLabel(id string, label string) (*model.Action, error)
-	UpdateMatchEvent(id string, matchEvent *string) (*model.Action, error)
-	UpdateMatchApplication(id string, matchApplication *string) (*model.Action, error)
-	UpdateMatchProvider(id string, matchProvider *string) (*model.Action, error)
-	UpdateMatchHost(id string, matchHost *string) (*model.Action, error)
-	UpdateTypeAndPayload(id string, t string, payload interface{}) (*model.Action, error)
-	UpdateEnabled(id string, enabled bool) (*model.Action, error)
-	Delete(id string) (int64, error)
+	Paginate(ctx context.Context, page int, pageSize int, orderBy string, order string) ([]*model.Action, error)
+	Count(ctx context.Context) (int64, error)
+	Find(ctx context.Context, id string) (*model.Action, error)
+	FindByEnabled(ctx context.Context, enabled bool) ([]*model.Action, error)
+	FindAll(ctx context.Context) ([]*model.Action, error)
+	Create(ctx context.Context, label string, t string, matchEvent *string, matchHost *string, matchApplication *string, matchProvider *string, payload interface{}, enabled bool) (*model.Action, error)
+	UpdateLabel(ctx context.Context, id string, label string) (*model.Action, error)
+	UpdateMatchEvent(ctx context.Context, id string, matchEvent *string) (*model.Action, error)
+	UpdateMatchApplication(ctx context.Context, id string, matchApplication *string) (*model.Action, error)
+	UpdateMatchProvider(ctx context.Context, id string, matchProvider *string) (*model.Action, error)
+	UpdateMatchHost(ctx context.Context, id string, matchHost *string) (*model.Action, error)
+	UpdateTypeAndPayload(ctx context.Context, id string, t string, payload interface{}) (*model.Action, error)
+	UpdateEnabled(ctx context.Context, id string, enabled bool) (*model.Action, error)
+	Delete(ctx context.Context, id string) (int64, error)
 }
 
 type ActionDbRepo struct {
@@ -35,14 +36,14 @@ func NewActionDbRepo(db *gorm.DB) *ActionDbRepo {
 	}
 }
 
-func (r *ActionDbRepo) Find(id string) (*model.Action, error) {
+func (r *ActionDbRepo) Find(ctx context.Context, id string) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
 	var e model.Action
 	var res *gorm.DB
-	if res = r.db.Find(&e, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -52,10 +53,10 @@ func (r *ActionDbRepo) Find(id string) (*model.Action, error) {
 	return &e, nil
 }
 
-func (r *ActionDbRepo) FindByEnabled(enabled bool) ([]*model.Action, error) {
+func (r *ActionDbRepo) FindByEnabled(ctx context.Context, enabled bool) ([]*model.Action, error) {
 	var e []*model.Action
 
-	res := r.db.Find(&e, "enabled = ?", enabled)
+	res := r.db.WithContext(ctx).Find(&e, "enabled = ?", enabled)
 
 	if res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
@@ -64,7 +65,7 @@ func (r *ActionDbRepo) FindByEnabled(enabled bool) ([]*model.Action, error) {
 	return e, nil
 }
 
-func (r *ActionDbRepo) Create(label string, t string, matchEvent *string, matchHost *string, matchApplication *string, matchProvider *string, payload interface{}, enabled bool) (*model.Action, error) {
+func (r *ActionDbRepo) Create(ctx context.Context, label string, t string, matchEvent *string, matchHost *string, matchApplication *string, matchProvider *string, payload interface{}, enabled bool) (*model.Action, error) {
 	if label == "" || t == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -88,7 +89,7 @@ func (r *ActionDbRepo) Create(label string, t string, matchEvent *string, matchH
 	}
 
 	var res *gorm.DB
-	if res = r.db.Create(&e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Create(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -98,7 +99,7 @@ func (r *ActionDbRepo) Create(label string, t string, matchEvent *string, matchH
 	return e, nil
 }
 
-func (r *ActionDbRepo) UpdateLabel(id string, label string) (*model.Action, error) {
+func (r *ActionDbRepo) UpdateLabel(ctx context.Context, id string, label string) (*model.Action, error) {
 	if id == "" || label == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -106,14 +107,14 @@ func (r *ActionDbRepo) UpdateLabel(id string, label string) (*model.Action, erro
 	var err error
 	var e *model.Action
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.Label = label
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("label").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("label").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -123,7 +124,7 @@ func (r *ActionDbRepo) UpdateLabel(id string, label string) (*model.Action, erro
 	return e, nil
 }
 
-func (r *ActionDbRepo) UpdateMatchEvent(id string, matchEvent *string) (*model.Action, error) {
+func (r *ActionDbRepo) UpdateMatchEvent(ctx context.Context, id string, matchEvent *string) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -131,14 +132,14 @@ func (r *ActionDbRepo) UpdateMatchEvent(id string, matchEvent *string) (*model.A
 	var err error
 	var e *model.Action
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.MatchEvent = matchEvent
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("match_event").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("match_event").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -148,7 +149,7 @@ func (r *ActionDbRepo) UpdateMatchEvent(id string, matchEvent *string) (*model.A
 	return e, nil
 }
 
-func (r *ActionDbRepo) UpdateMatchApplication(id string, matchApplication *string) (*model.Action, error) {
+func (r *ActionDbRepo) UpdateMatchApplication(ctx context.Context, id string, matchApplication *string) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -156,14 +157,14 @@ func (r *ActionDbRepo) UpdateMatchApplication(id string, matchApplication *strin
 	var err error
 	var e *model.Action
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.MatchApplication = matchApplication
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("match_application").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("match_application").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -173,7 +174,7 @@ func (r *ActionDbRepo) UpdateMatchApplication(id string, matchApplication *strin
 	return e, nil
 }
 
-func (r *ActionDbRepo) UpdateMatchProvider(id string, matchProvider *string) (*model.Action, error) {
+func (r *ActionDbRepo) UpdateMatchProvider(ctx context.Context, id string, matchProvider *string) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -181,14 +182,14 @@ func (r *ActionDbRepo) UpdateMatchProvider(id string, matchProvider *string) (*m
 	var err error
 	var e *model.Action
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.MatchProvider = matchProvider
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("match_provider").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("match_provider").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -198,7 +199,7 @@ func (r *ActionDbRepo) UpdateMatchProvider(id string, matchProvider *string) (*m
 	return e, nil
 }
 
-func (r *ActionDbRepo) UpdateMatchHost(id string, matchHost *string) (*model.Action, error) {
+func (r *ActionDbRepo) UpdateMatchHost(ctx context.Context, id string, matchHost *string) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -206,14 +207,14 @@ func (r *ActionDbRepo) UpdateMatchHost(id string, matchHost *string) (*model.Act
 	var err error
 	var e *model.Action
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.MatchHost = matchHost
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("match_host").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("match_host").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -223,7 +224,7 @@ func (r *ActionDbRepo) UpdateMatchHost(id string, matchHost *string) (*model.Act
 	return e, nil
 }
 
-func (r *ActionDbRepo) UpdateTypeAndPayload(id string, t string, payload interface{}) (*model.Action, error) {
+func (r *ActionDbRepo) UpdateTypeAndPayload(ctx context.Context, id string, t string, payload interface{}) (*model.Action, error) {
 	if id == "" || t == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -234,7 +235,7 @@ func (r *ActionDbRepo) UpdateTypeAndPayload(id string, t string, payload interfa
 	var err error
 	var e *model.Action
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
@@ -247,7 +248,7 @@ func (r *ActionDbRepo) UpdateTypeAndPayload(id string, t string, payload interfa
 	e.Payload = b
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("type", "payload").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("type", "payload").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -257,7 +258,7 @@ func (r *ActionDbRepo) UpdateTypeAndPayload(id string, t string, payload interfa
 	return e, nil
 }
 
-func (r *ActionDbRepo) UpdateEnabled(id string, enabled bool) (*model.Action, error) {
+func (r *ActionDbRepo) UpdateEnabled(ctx context.Context, id string, enabled bool) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -265,14 +266,14 @@ func (r *ActionDbRepo) UpdateEnabled(id string, enabled bool) (*model.Action, er
 	var err error
 	var e *model.Action
 
-	if e, err = r.Find(id); err != nil {
+	if e, err = r.Find(ctx, id); err != nil {
 		return nil, err
 	}
 
 	e.Enabled = enabled
 
 	var res *gorm.DB
-	if res = r.db.Model(e).Select("enabled").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("enabled").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -282,20 +283,20 @@ func (r *ActionDbRepo) UpdateEnabled(id string, enabled bool) (*model.Action, er
 	return e, nil
 }
 
-func (r *ActionDbRepo) Delete(id string) (int64, error) {
+func (r *ActionDbRepo) Delete(ctx context.Context, id string) (int64, error) {
 	if id == "" {
 		return 0, service_error.ErrValidationNotBlank
 	}
 
 	var res *gorm.DB
-	if res = r.db.Delete(&model.Action{}, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Delete(&model.Action{}, "id = ?", id); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 
 	return res.RowsAffected, nil
 }
 
-func (r *ActionDbRepo) Paginate(page int, pageSize int, orderBy string, order string) ([]*model.Action, error) {
+func (r *ActionDbRepo) Paginate(ctx context.Context, page int, pageSize int, orderBy string, order string) ([]*model.Action, error) {
 	if page == 0 {
 		return nil, service_error.ErrValidationPageGreaterZero
 	}
@@ -309,9 +310,9 @@ func (r *ActionDbRepo) Paginate(page int, pageSize int, orderBy string, order st
 	var res *gorm.DB
 
 	if orderBy != "" && order != "" {
-		res = r.db.Order(orderBy + " " + order).Offset(offset).Limit(pageSize).Find(&e)
+		res = r.db.WithContext(ctx).Order(orderBy + " " + order).Offset(offset).Limit(pageSize).Find(&e)
 	} else {
-		res = r.db.Order("label asc").Offset(offset).Limit(pageSize).Find(&e)
+		res = r.db.WithContext(ctx).Order("label asc").Offset(offset).Limit(pageSize).Find(&e)
 	}
 
 	if res.Error != nil {
@@ -321,21 +322,21 @@ func (r *ActionDbRepo) Paginate(page int, pageSize int, orderBy string, order st
 	return e, nil
 }
 
-func (r *ActionDbRepo) Count() (int64, error) {
+func (r *ActionDbRepo) Count(ctx context.Context) (int64, error) {
 	var c int64
 	var res *gorm.DB
 
-	if res = r.db.Model(&model.Action{}).Count(&c); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(&model.Action{}).Count(&c); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 
 	return c, nil
 }
 
-func (r *ActionDbRepo) FindAll() ([]*model.Action, error) {
+func (r *ActionDbRepo) FindAll(ctx context.Context) ([]*model.Action, error) {
 	var e []*model.Action
 
-	if res := r.db.Model(&model.Action{}).Order("updated_at desc").Find(&e); res.Error != nil {
+	if res := r.db.WithContext(ctx).Model(&model.Action{}).Order("updated_at desc").Find(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 

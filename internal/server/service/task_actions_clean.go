@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"time"
 
 	"git.myservermanager.com/varakh/upda/internal/server/config"
@@ -37,20 +38,20 @@ func (s *ActionsCleanTask) configureActionsCleanTask() error {
 		return nil
 	}
 
-	runnable := func() {
+	runnable := func(ctx context.Context) {
 		t := time.Now()
 		t = t.Add(-s.taskConfig.ActionsCleanStaleMaxAge)
 
 		var cError int64
 		var err error
 
-		if cError, err = s.actionInvocationService.CleanStale(t, s.taskConfig.ActionsInvokeMaxRetries, constant.ActionInvocationStateError); err != nil {
+		if cError, err = s.actionInvocationService.CleanStale(ctx, t, s.taskConfig.ActionsInvokeMaxRetries, constant.ActionInvocationStateError); err != nil {
 			log.Error().Err(err).Msgf("Could not clean up error stale actions older than %s (%s)", s.taskConfig.ActionsCleanStaleMaxAge, t)
 			return
 		}
 
 		var cSuccess int64
-		if cSuccess, err = s.actionInvocationService.CleanStale(t, 0, constant.ActionInvocationStateSuccess); err != nil {
+		if cSuccess, err = s.actionInvocationService.CleanStale(ctx, t, 0, constant.ActionInvocationStateSuccess); err != nil {
 			log.Error().Err(err).Msgf("Could not clean up success stale actions older than %s (%s)", s.taskConfig.ActionsCleanStaleMaxAge, t)
 			return
 		}

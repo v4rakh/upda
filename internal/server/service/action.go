@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 
 	"git.myservermanager.com/varakh/upda/internal/server/constant"
@@ -24,12 +25,12 @@ func NewActionService(r repository.ActionRepository, e *EventService) *ActionSer
 	}
 }
 
-func (s *ActionService) Get(id string) (*model.Action, error) {
+func (s *ActionService) Get(ctx context.Context, id string) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	e, err := s.repo.Find(id)
+	e, err := s.repo.Find(ctx, id)
 
 	if err != nil {
 		return nil, err
@@ -38,7 +39,7 @@ func (s *ActionService) Get(id string) (*model.Action, error) {
 	return e, nil
 }
 
-func (s *ActionService) Create(label string, t constant.ActionType, matchEvent *string, matchHost *string, matchApplication *string, matchProvider *string, payload interface{}, enabled bool) (*model.Action, error) {
+func (s *ActionService) Create(ctx context.Context, label string, t constant.ActionType, matchEvent *string, matchHost *string, matchApplication *string, matchProvider *string, payload interface{}, enabled bool) (*model.Action, error) {
 	if label == "" || t == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -49,7 +50,7 @@ func (s *ActionService) Create(label string, t constant.ActionType, matchEvent *
 
 	var err error
 	var e *model.Action
-	if e, err = s.repo.Create(label, t.String(), matchEvent, matchHost, matchApplication, matchProvider, payload, enabled); err != nil {
+	if e, err = s.repo.Create(ctx, label, t.String(), matchEvent, matchHost, matchApplication, matchProvider, payload, enabled); err != nil {
 		return nil, err
 	} else {
 		log.Info().Msg("Created action")
@@ -93,7 +94,7 @@ func isValidPayloadOf[T any](payload interface{}) (bool, error) {
 	return true, nil
 }
 
-func (s *ActionService) UpdateLabel(id string, label string) (*model.Action, error) {
+func (s *ActionService) UpdateLabel(ctx context.Context, id string, label string) (*model.Action, error) {
 	if id == "" || label == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -101,11 +102,11 @@ func (s *ActionService) UpdateLabel(id string, label string) (*model.Action, err
 	var e *model.Action
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.UpdateLabel(id, label); err != nil {
+	if e, err = s.repo.UpdateLabel(ctx, id, label); err != nil {
 		return nil, err
 	}
 
@@ -113,7 +114,7 @@ func (s *ActionService) UpdateLabel(id string, label string) (*model.Action, err
 	return e, nil
 }
 
-func (s *ActionService) UpdateMatchEvent(id string, matchEvent *string) (*model.Action, error) {
+func (s *ActionService) UpdateMatchEvent(ctx context.Context, id string, matchEvent *string) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -121,11 +122,11 @@ func (s *ActionService) UpdateMatchEvent(id string, matchEvent *string) (*model.
 	var e *model.Action
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.UpdateMatchEvent(id, matchEvent); err != nil {
+	if e, err = s.repo.UpdateMatchEvent(ctx, id, matchEvent); err != nil {
 		return nil, err
 	}
 
@@ -133,7 +134,7 @@ func (s *ActionService) UpdateMatchEvent(id string, matchEvent *string) (*model.
 	return e, nil
 }
 
-func (s *ActionService) UpdateMatchApplication(id string, matchApplication *string) (*model.Action, error) {
+func (s *ActionService) UpdateMatchApplication(ctx context.Context, id string, matchApplication *string) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -141,11 +142,11 @@ func (s *ActionService) UpdateMatchApplication(id string, matchApplication *stri
 	var e *model.Action
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.UpdateMatchApplication(id, matchApplication); err != nil {
+	if e, err = s.repo.UpdateMatchApplication(ctx, id, matchApplication); err != nil {
 		return nil, err
 	}
 
@@ -153,7 +154,7 @@ func (s *ActionService) UpdateMatchApplication(id string, matchApplication *stri
 	return e, nil
 }
 
-func (s *ActionService) UpdateMatchProvider(id string, matchProvider *string) (*model.Action, error) {
+func (s *ActionService) UpdateMatchProvider(ctx context.Context, id string, matchProvider *string) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -161,11 +162,11 @@ func (s *ActionService) UpdateMatchProvider(id string, matchProvider *string) (*
 	var e *model.Action
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.UpdateMatchProvider(id, matchProvider); err != nil {
+	if e, err = s.repo.UpdateMatchProvider(ctx, id, matchProvider); err != nil {
 		return nil, err
 	}
 
@@ -173,7 +174,7 @@ func (s *ActionService) UpdateMatchProvider(id string, matchProvider *string) (*
 	return e, nil
 }
 
-func (s *ActionService) UpdateMatchHost(id string, matchHost *string) (*model.Action, error) {
+func (s *ActionService) UpdateMatchHost(ctx context.Context, id string, matchHost *string) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -181,11 +182,11 @@ func (s *ActionService) UpdateMatchHost(id string, matchHost *string) (*model.Ac
 	var e *model.Action
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.UpdateMatchHost(id, matchHost); err != nil {
+	if e, err = s.repo.UpdateMatchHost(ctx, id, matchHost); err != nil {
 		return nil, err
 	}
 
@@ -193,7 +194,7 @@ func (s *ActionService) UpdateMatchHost(id string, matchHost *string) (*model.Ac
 	return e, nil
 }
 
-func (s *ActionService) UpdateTypeAndPayload(id string, t constant.ActionType, payload interface{}) (*model.Action, error) {
+func (s *ActionService) UpdateTypeAndPayload(ctx context.Context, id string, t constant.ActionType, payload interface{}) (*model.Action, error) {
 	if id == "" || t == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -204,7 +205,7 @@ func (s *ActionService) UpdateTypeAndPayload(id string, t constant.ActionType, p
 	var e *model.Action
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
@@ -212,7 +213,7 @@ func (s *ActionService) UpdateTypeAndPayload(id string, t constant.ActionType, p
 		return nil, service_error.NewServiceError(service_error.ErrCodeIllegalArgument, validationErr)
 	}
 
-	if e, err = s.repo.UpdateTypeAndPayload(id, t.String(), payload); err != nil {
+	if e, err = s.repo.UpdateTypeAndPayload(ctx, id, t.String(), payload); err != nil {
 		return nil, err
 	}
 
@@ -220,7 +221,7 @@ func (s *ActionService) UpdateTypeAndPayload(id string, t constant.ActionType, p
 	return e, nil
 }
 
-func (s *ActionService) UpdateEnabled(id string, enabled bool) (*model.Action, error) {
+func (s *ActionService) UpdateEnabled(ctx context.Context, id string, enabled bool) (*model.Action, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -228,11 +229,11 @@ func (s *ActionService) UpdateEnabled(id string, enabled bool) (*model.Action, e
 	var e *model.Action
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.UpdateEnabled(id, enabled); err != nil {
+	if e, err = s.repo.UpdateEnabled(ctx, id, enabled); err != nil {
 		return nil, err
 	}
 
@@ -240,17 +241,17 @@ func (s *ActionService) UpdateEnabled(id string, enabled bool) (*model.Action, e
 	return e, nil
 }
 
-func (s *ActionService) Delete(id string) error {
+func (s *ActionService) Delete(ctx context.Context, id string) error {
 	if id == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
-	e, err := s.Get(id)
+	e, err := s.Get(ctx, id)
 	if err != nil {
 		return err
 	}
 
-	if _, err = s.repo.Delete(e.ID.String()); err != nil {
+	if _, err = s.repo.Delete(ctx, e.ID.String()); err != nil {
 		return err
 	}
 
@@ -259,18 +260,18 @@ func (s *ActionService) Delete(id string) error {
 	return nil
 }
 
-func (s *ActionService) Paginate(page int, pageSize int, orderBy string, order string) ([]*model.Action, error) {
-	return s.repo.Paginate(page, pageSize, orderBy, order)
+func (s *ActionService) Paginate(ctx context.Context, page int, pageSize int, orderBy string, order string) ([]*model.Action, error) {
+	return s.repo.Paginate(ctx, page, pageSize, orderBy, order)
 }
 
-func (s *ActionService) Count() (int64, error) {
-	return s.repo.Count()
+func (s *ActionService) Count(ctx context.Context) (int64, error) {
+	return s.repo.Count(ctx)
 }
 
-func (s *ActionService) GetAll() ([]*model.Action, error) {
-	return s.repo.FindAll()
+func (s *ActionService) GetAll(ctx context.Context) ([]*model.Action, error) {
+	return s.repo.FindAll(ctx)
 }
 
-func (s *ActionService) GetByEnabled(enabled bool) ([]*model.Action, error) {
-	return s.repo.FindByEnabled(enabled)
+func (s *ActionService) GetByEnabled(ctx context.Context, enabled bool) ([]*model.Action, error) {
+	return s.repo.FindByEnabled(ctx, enabled)
 }

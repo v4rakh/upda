@@ -68,7 +68,7 @@ func (s *Server) Start(ctx context.Context) {
 	errorMiddleware := middlewareErrorTransformer()
 
 	// routers init
-	appRouter := s.newEngine(cfg.Server.TrustedProxies, loggingMiddleware, recoveryMiddleware, corsMiddleware, middlewareAppName(), middlewareAppVersion(), errorMiddleware)
+	appRouter := s.newEngine(cfg.Server.TrustedProxies, middlewareDetachCancel(), loggingMiddleware, recoveryMiddleware, corsMiddleware, middlewareAppName(), middlewareAppVersion(), errorMiddleware)
 	promRouter := s.newEngine(cfg.Server.TrustedProxies, loggingMiddleware, recoveryMiddleware, errorMiddleware)
 
 	separatePromServer := cfg.Prometheus.Enabled && cfg.Prometheus.Port != cfg.Server.Port

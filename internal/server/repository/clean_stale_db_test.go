@@ -13,7 +13,7 @@ func TestDeleteStale(t *testing.T) {
 	db := newTestDB(t)
 	events := NewEventDbRepo(db)
 	invocations := NewActionInvocationDbRepo(db)
-	action, err := NewActionDbRepo(db).Create("label", constant.ActionTypeShoutrrr.String(), nil, nil, nil, nil, map[string]any{}, true)
+	action, err := NewActionDbRepo(db).Create(t.Context(), "label", constant.ActionTypeShoutrrr.String(), nil, nil, nil, nil, map[string]any{}, true)
 	require.NoError(t, err)
 
 	cutoff := time.Now().Add(-24 * time.Hour)
@@ -28,7 +28,7 @@ func TestDeleteStale(t *testing.T) {
 	}
 
 	newEvent := func(state constant.EventState, idleFor time.Duration) string {
-		e, err := events.Create(constant.EventNameUpdateCreated.String(), state.String(), map[string]any{})
+		e, err := events.Create(t.Context(), constant.EventNameUpdateCreated.String(), state.String(), map[string]any{})
 		require.NoError(t, err)
 		age("events", e.ID.String(), idleFor)
 		return e.ID.String()
@@ -37,7 +37,7 @@ func TestDeleteStale(t *testing.T) {
 	// an event and action pair is unique, so every invocation gets its own recent event
 	const maxRetries = 3
 	newInvocation := func(state constant.ActionInvocationState, retryCount int, idleFor time.Duration) string {
-		inv, err := invocations.Create(newEvent(constant.EventStateEnqueued, recent), action.ID.String(), state.String())
+		inv, err := invocations.Create(t.Context(), newEvent(constant.EventStateEnqueued, recent), action.ID.String(), state.String())
 		require.NoError(t, err)
 		require.NoError(t, db.Exec("UPDATE action_invocations SET retry_count = ? WHERE id = ?", retryCount, inv.ID).Error)
 		age("action_invocations", inv.ID.String(), idleFor)
@@ -56,10 +56,10 @@ func TestDeleteStale(t *testing.T) {
 		newInvocation(constant.ActionInvocationStateSuccess, 0, old)
 
 		// the arguments the actions clean task passes
-		n, err := invocations.DeleteByUpdatedAtBeforeAndStates(cutoff, maxRetries, constant.ActionInvocationStateError.String())
+		n, err := invocations.DeleteByUpdatedAtBeforeAndStates(t.Context(), cutoff, maxRetries, constant.ActionInvocationStateError.String())
 		require.NoError(t, err)
 		require.EqualValues(t, 1, n)
-		n, err = invocations.DeleteByUpdatedAtBeforeAndStates(cutoff, 0, constant.ActionInvocationStateSuccess.String())
+		n, err = invocations.DeleteByUpdatedAtBeforeAndStates(t.Context(), cutoff, 0, constant.ActionInvocationStateSuccess.String())
 		require.NoError(t, err)
 		require.EqualValues(t, 1, n)
 
@@ -73,7 +73,7 @@ func TestDeleteStale(t *testing.T) {
 		newEvent(constant.EventStateEnqueued, old)
 
 		// the arguments the events clean task passes
-		n, err := events.DeleteByUpdatedAtBeforeAndStates(cutoff, constant.EventStateCreated.String(), constant.EventStateEnqueued.String())
+		n, err := events.DeleteByUpdatedAtBeforeAndStates(t.Context(), cutoff, constant.EventStateCreated.String(), constant.EventStateEnqueued.String())
 		require.NoError(t, err)
 		require.EqualValues(t, 2, n)
 

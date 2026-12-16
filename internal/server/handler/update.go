@@ -32,7 +32,7 @@ func (h *UpdateHandler) Paginate(c *gin.Context) {
 
 	states, _ := c.GetQueryArray("state")
 
-	if updates, err = h.service.Paginate(queryParams.Page, queryParams.PageSize, queryParams.OrderBy, queryParams.Order, queryParams.SearchTerm, queryParams.SearchIn, states...); err != nil {
+	if updates, err = h.service.Paginate(c.Request.Context(), queryParams.Page, queryParams.PageSize, queryParams.OrderBy, queryParams.Order, queryParams.SearchTerm, queryParams.SearchIn, states...); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -54,7 +54,7 @@ func (h *UpdateHandler) Paginate(c *gin.Context) {
 	}
 
 	var totalElements int64
-	if totalElements, err = h.service.Count(queryParams.SearchTerm, queryParams.SearchIn, states...); err != nil {
+	if totalElements, err = h.service.Count(c.Request.Context(), queryParams.SearchTerm, queryParams.SearchIn, states...); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -73,7 +73,7 @@ func (h *UpdateHandler) Get(c *gin.Context) {
 	}
 
 	var e *model.Update
-	if e, err = h.service.Get(pathParams.ID); err != nil {
+	if e, err = h.service.Get(c.Request.Context(), pathParams.ID); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -99,7 +99,7 @@ func (h *UpdateHandler) UpdateState(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.UpdateState(pathParams.ID, req.State); err != nil {
+	if e, err = h.service.UpdateState(c.Request.Context(), pathParams.ID, req.State); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -116,7 +116,7 @@ func (h *UpdateHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	if err = h.service.Delete(pathParams.ID); err != nil {
+	if err = h.service.Delete(c.Request.Context(), pathParams.ID); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}

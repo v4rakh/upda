@@ -21,7 +21,7 @@ func (h *SecretHandler) GetAll(c *gin.Context) {
 	var secrets []*model.Secret
 	var err error
 
-	if secrets, err = h.service.GetAll(); err != nil {
+	if secrets, err = h.service.GetAll(c.Request.Context()); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -52,7 +52,7 @@ func (h *SecretHandler) Create(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.Insert(req.Key, req.Value); err != nil {
+	if e, err = h.service.Insert(c.Request.Context(), req.Key, req.Value); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -78,7 +78,7 @@ func (h *SecretHandler) UpdateValue(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.UpdateValue(pathParams.ID, req.Value); err != nil {
+	if e, err = h.service.UpdateValue(c.Request.Context(), pathParams.ID, req.Value); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -96,7 +96,7 @@ func (h *SecretHandler) Get(c *gin.Context) {
 	}
 
 	var e *model.Secret
-	if e, err = h.service.Get(pathParams.ID); err != nil {
+	if e, err = h.service.Get(c.Request.Context(), pathParams.ID); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -113,7 +113,7 @@ func (h *SecretHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	if err = h.service.Delete(pathParams.ID); err != nil {
+	if err = h.service.Delete(c.Request.Context(), pathParams.ID); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}

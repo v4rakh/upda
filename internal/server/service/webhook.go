@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"fmt"
 
 	"git.myservermanager.com/varakh/upda/internal/server/config"
@@ -24,12 +25,12 @@ func NewWebhookService(r repository.WebhookRepository, c *config.Webhook) *Webho
 	}
 }
 
-func (s *WebhookService) Get(id string) (*model.Webhook, error) {
+func (s *WebhookService) Get(ctx context.Context, id string) (*model.Webhook, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	e, err := s.repo.Find(id)
+	e, err := s.repo.Find(ctx, id)
 
 	if err != nil {
 		return nil, err
@@ -38,7 +39,7 @@ func (s *WebhookService) Get(id string) (*model.Webhook, error) {
 	return e, nil
 }
 
-func (s *WebhookService) Create(label string, t constant.WebhookType, ignoreHost bool, ignoreHostReplacement string) (*model.Webhook, error) {
+func (s *WebhookService) Create(ctx context.Context, label string, t constant.WebhookType, ignoreHost bool, ignoreHostReplacement string) (*model.Webhook, error) {
 	if label == "" || ignoreHostReplacement == "" || t == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -51,7 +52,7 @@ func (s *WebhookService) Create(label string, t constant.WebhookType, ignoreHost
 	}
 
 	var e *model.Webhook
-	if e, err = s.repo.Create(label, t.String(), token, ignoreHost, ignoreHostReplacement); err != nil {
+	if e, err = s.repo.Create(ctx, label, t.String(), token, ignoreHost, ignoreHostReplacement); err != nil {
 		return nil, err
 	} else {
 		log.Info().Msg("Created webhook")
@@ -59,7 +60,7 @@ func (s *WebhookService) Create(label string, t constant.WebhookType, ignoreHost
 	}
 }
 
-func (s *WebhookService) UpdateLabel(id string, label string) (*model.Webhook, error) {
+func (s *WebhookService) UpdateLabel(ctx context.Context, id string, label string) (*model.Webhook, error) {
 	if id == "" || label == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -67,11 +68,11 @@ func (s *WebhookService) UpdateLabel(id string, label string) (*model.Webhook, e
 	var e *model.Webhook
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.UpdateLabel(id, label); err != nil {
+	if e, err = s.repo.UpdateLabel(ctx, id, label); err != nil {
 		return nil, err
 	}
 
@@ -79,7 +80,7 @@ func (s *WebhookService) UpdateLabel(id string, label string) (*model.Webhook, e
 	return e, nil
 }
 
-func (s *WebhookService) UpdateIgnoreHostReplacement(id string, ignoreHostReplacement string) (*model.Webhook, error) {
+func (s *WebhookService) UpdateIgnoreHostReplacement(ctx context.Context, id string, ignoreHostReplacement string) (*model.Webhook, error) {
 	if id == "" || ignoreHostReplacement == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -87,11 +88,11 @@ func (s *WebhookService) UpdateIgnoreHostReplacement(id string, ignoreHostReplac
 	var e *model.Webhook
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.UpdateIgnoreHostReplacement(id, ignoreHostReplacement); err != nil {
+	if e, err = s.repo.UpdateIgnoreHostReplacement(ctx, id, ignoreHostReplacement); err != nil {
 		return nil, err
 	}
 
@@ -99,7 +100,7 @@ func (s *WebhookService) UpdateIgnoreHostReplacement(id string, ignoreHostReplac
 	return e, nil
 }
 
-func (s *WebhookService) UpdateIgnoreHost(id string, ignoreHost bool) (*model.Webhook, error) {
+func (s *WebhookService) UpdateIgnoreHost(ctx context.Context, id string, ignoreHost bool) (*model.Webhook, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -107,11 +108,11 @@ func (s *WebhookService) UpdateIgnoreHost(id string, ignoreHost bool) (*model.We
 	var e *model.Webhook
 	var err error
 
-	if _, err = s.Get(id); err != nil {
+	if _, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
-	if e, err = s.repo.UpdateIgnoreHost(id, ignoreHost); err != nil {
+	if e, err = s.repo.UpdateIgnoreHost(ctx, id, ignoreHost); err != nil {
 		return nil, err
 	}
 
@@ -119,17 +120,17 @@ func (s *WebhookService) UpdateIgnoreHost(id string, ignoreHost bool) (*model.We
 	return e, nil
 }
 
-func (s *WebhookService) Delete(id string) error {
+func (s *WebhookService) Delete(ctx context.Context, id string) error {
 	if id == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
-	e, err := s.Get(id)
+	e, err := s.Get(ctx, id)
 	if err != nil {
 		return err
 	}
 
-	if _, err = s.repo.Delete(e.ID.String()); err != nil {
+	if _, err = s.repo.Delete(ctx, e.ID.String()); err != nil {
 		return err
 	}
 
@@ -138,10 +139,10 @@ func (s *WebhookService) Delete(id string) error {
 	return nil
 }
 
-func (s *WebhookService) Paginate(page int, pageSize int, orderBy string, order string) ([]*model.Webhook, error) {
-	return s.repo.Paginate(page, pageSize, orderBy, order)
+func (s *WebhookService) Paginate(ctx context.Context, page int, pageSize int, orderBy string, order string) ([]*model.Webhook, error) {
+	return s.repo.Paginate(ctx, page, pageSize, orderBy, order)
 }
 
-func (s *WebhookService) Count() (int64, error) {
-	return s.repo.Count()
+func (s *WebhookService) Count(ctx context.Context) (int64, error) {
+	return s.repo.Count(ctx)
 }

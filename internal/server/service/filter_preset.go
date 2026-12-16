@@ -1,6 +1,8 @@
 package service
 
 import (
+	"context"
+
 	"git.myservermanager.com/varakh/upda/internal/server/constant"
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/repository"
@@ -18,14 +20,14 @@ func NewFilterPresetService(r repository.FilterPresetRepository) *FilterPresetSe
 	}
 }
 
-func (s *FilterPresetService) GetByType(t constant.FilterPresetType) ([]*model.FilterPreset, error) {
+func (s *FilterPresetService) GetByType(ctx context.Context, t constant.FilterPresetType) ([]*model.FilterPreset, error) {
 	if t == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
-	return s.repo.FindByType(t.String())
+	return s.repo.FindByType(ctx, t.String())
 }
 
-func (s *FilterPresetService) Create(t constant.FilterPresetType, label string, parameters string, color *string) (*model.FilterPreset, error) {
+func (s *FilterPresetService) Create(ctx context.Context, t constant.FilterPresetType, label string, parameters string, color *string) (*model.FilterPreset, error) {
 	if t == "" || label == "" || parameters == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -33,7 +35,7 @@ func (s *FilterPresetService) Create(t constant.FilterPresetType, label string, 
 	var e *model.FilterPreset
 	var err error
 
-	if e, err = s.repo.Create(t.String(), label, parameters, color); err != nil {
+	if e, err = s.repo.Create(ctx, t.String(), label, parameters, color); err != nil {
 		return nil, err
 	}
 
@@ -42,17 +44,17 @@ func (s *FilterPresetService) Create(t constant.FilterPresetType, label string, 
 	return e, err
 }
 
-func (s *FilterPresetService) Delete(id string) error {
+func (s *FilterPresetService) Delete(ctx context.Context, id string) error {
 	if id == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
 	var err error
-	if _, err = s.repo.FindById(id); err != nil {
+	if _, err = s.repo.FindById(ctx, id); err != nil {
 		return err
 	}
 
-	if _, err = s.repo.Delete(id); err != nil {
+	if _, err = s.repo.Delete(ctx, id); err != nil {
 		return err
 	}
 

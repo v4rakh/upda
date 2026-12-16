@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
@@ -25,32 +26,32 @@ func NewUpdateService(r repository.UpdateRepository, e *EventService, stateDefSe
 	}
 }
 
-func (s *UpdateService) Get(id string) (*model.Update, error) {
+func (s *UpdateService) Get(ctx context.Context, id string) (*model.Update, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	return s.repo.Find(id)
+	return s.repo.Find(ctx, id)
 }
 
-func (s *UpdateService) GetAll() ([]*model.Update, error) {
-	return s.repo.FindAll()
+func (s *UpdateService) GetAll(ctx context.Context) ([]*model.Update, error) {
+	return s.repo.FindAll(ctx)
 }
 
 // Upsert inserts or updates an update
 // a concurrent caller can win the race between the lookup and the insert, so the loser retries once and
 // lands in the update branch rather than reporting a conflict
-func (s *UpdateService) Upsert(application string, provider string, host string, version string, metadata interface{}) (*model.Update, error) {
-	e, err := s.upsert(application, provider, host, version, metadata)
+func (s *UpdateService) Upsert(ctx context.Context, application string, provider string, host string, version string, metadata interface{}) (*model.Update, error) {
+	e, err := s.upsert(ctx, application, provider, host, version, metadata)
 	if err != nil && errors.Is(err, service_error.ErrResourceConflict) {
 		log.Debug().Msgf("Update '%s/%s/%s' was created concurrently, retrying as an update", application, provider, host)
-		return s.upsert(application, provider, host, version, metadata)
+		return s.upsert(ctx, application, provider, host, version, metadata)
 	}
 
 	return e, err
 }
 
-func (s *UpdateService) upsert(application string, provider string, host string, version string, metadata interface{}) (*model.Update, error) {
+func (s *UpdateService) upsert(ctx context.Context, application string, provider string, host string, version string, metadata interface{}) (*model.Update, error) {
 	if application == "" || provider == "" || host == "" || version == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -58,27 +59,27 @@ func (s *UpdateService) upsert(application string, provider string, host string,
 	var e *model.Update
 	var err error
 
-	e, err = s.repo.FindBy(application, provider, host)
+	e, err = s.repo.FindBy(ctx, application, provider, host)
 
 	if err != nil && !errors.Is(err, service_error.ErrResourceNotFound) {
 		return nil, err
 	} else if err != nil && errors.Is(err, service_error.ErrResourceNotFound) {
 		// Get dynamic initial state - required
 		// NOTE: must not shadow err, the shared exit below reports it
-		initialState, stateErr := s.stateDefService.GetInitial()
+		initialState, stateErr := s.stateDefService.GetInitial(ctx)
 		if stateErr != nil {
 			return nil, service_error.ErrInitialStateRequired
 		}
-		if e, err = s.repo.Create(application, provider, host, version, initialState.Name, metadata); err != nil {
+		if e, err = s.repo.Create(ctx, application, provider, host, version, initialState.Name, metadata); err != nil {
 			return nil, err
 		}
-		s.eventService.CreateUpdateCreated(e)
+		s.eventService.CreateUpdateCreated(ctx, e)
 		log.Info().Msgf("Created update '%v'", e)
 	} else {
 		old := e
 
 		// Check if current state has SkipOnNewVersion flag
-		currentStateDef, stateErr := s.stateDefService.GetByName(e.State)
+		currentStateDef, stateErr := s.stateDefService.GetByName(ctx, e.State)
 		if stateErr != nil {
 			log.Warn().Msgf("Could not find state definition for '%s', proceeding with update", e.State)
 		} else if currentStateDef.SkipOnNewVersion {
@@ -86,31 +87,31 @@ func (s *UpdateService) upsert(application string, provider string, host string,
 			return e, nil
 		}
 
-		if e, err = s.repo.Update(e.ID.String(), version, metadata); err != nil {
+		if e, err = s.repo.Update(ctx, e.ID.String(), version, metadata); err != nil {
 			return nil, err
 		}
 		log.Info().Msgf("Updated update '%v'", e)
 
 		// this reset is deliberately exempt from the transition policy UpdateState enforces: a new version
 		// must return the update to triage even where that transition edge was removed
-		initialState, initErr := s.stateDefService.GetInitial()
+		initialState, initErr := s.stateDefService.GetInitial(ctx)
 		if initErr != nil {
 			log.Warn().Msg("Could not find initial state for reset")
 		} else if e.State != initialState.Name {
 			log.Info().Msgf("Setting update '%v' state from '%s' to initial state '%s'", e.ID, e.State, initialState.Name)
-			if e, err = s.repo.UpdateState(e.ID.String(), initialState.Name); err != nil {
+			if e, err = s.repo.UpdateState(ctx, e.ID.String(), initialState.Name); err != nil {
 				return nil, err
 			}
 		}
 
 		// after the reset, so the event carries the state the update is left in
-		s.eventService.CreateUpdateUpdated(old, e)
+		s.eventService.CreateUpdateUpdated(ctx, old, e)
 	}
 
 	return e, nil
 }
 
-func (s *UpdateService) UpdateState(id string, state string) (*model.Update, error) {
+func (s *UpdateService) UpdateState(ctx context.Context, id string, state string) (*model.Update, error) {
 	if id == "" || state == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -118,12 +119,12 @@ func (s *UpdateService) UpdateState(id string, state string) (*model.Update, err
 	var e *model.Update
 	var err error
 
-	if e, err = s.Get(id); err != nil {
+	if e, err = s.Get(ctx, id); err != nil {
 		return nil, err
 	}
 
 	// Validate target state exists
-	_, err = s.stateDefService.GetByName(state)
+	_, err = s.stateDefService.GetByName(ctx, state)
 	if err != nil {
 		if errors.Is(err, service_error.ErrResourceNotFound) {
 			return nil, service_error.ErrStateNotFound
@@ -132,7 +133,7 @@ func (s *UpdateService) UpdateState(id string, state string) (*model.Update, err
 	}
 
 	// Validate transition is allowed
-	allowed, err := s.stateTransitionService.IsTransitionAllowed(e.State, state)
+	allowed, err := s.stateTransitionService.IsTransitionAllowed(ctx, e.State, state)
 	if err != nil {
 		return nil, err
 	}
@@ -141,41 +142,41 @@ func (s *UpdateService) UpdateState(id string, state string) (*model.Update, err
 	}
 
 	oldUpdate := e
-	if e, err = s.repo.UpdateState(id, state); err != nil {
+	if e, err = s.repo.UpdateState(ctx, id, state); err != nil {
 		return nil, err
 	}
 
-	s.eventService.CreateUpdateUpdated(oldUpdate, e)
+	s.eventService.CreateUpdateUpdated(ctx, oldUpdate, e)
 
 	log.Info().Msgf("Modified update '%v'", id)
 	return e, nil
 }
 
-func (s *UpdateService) Delete(id string) error {
+func (s *UpdateService) Delete(ctx context.Context, id string) error {
 	if id == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
 	var e *model.Update
 	var err error
-	if e, err = s.Get(id); err != nil {
+	if e, err = s.Get(ctx, id); err != nil {
 		return err
 	}
 
-	if _, err = s.repo.Delete(id); err != nil {
+	if _, err = s.repo.Delete(ctx, id); err != nil {
 		return err
 	}
 
-	s.eventService.CreateUpdateDeleted(e)
+	s.eventService.CreateUpdateDeleted(ctx, e)
 
 	log.Info().Msgf("Deleted update '%v'", id)
 	return nil
 }
 
-func (s *UpdateService) Paginate(page int, pageSize int, orderBy string, order string, searchTerm string, searchIn string, state ...string) ([]*model.Update, error) {
-	return s.repo.Paginate(page, pageSize, orderBy, order, searchTerm, searchIn, state...)
+func (s *UpdateService) Paginate(ctx context.Context, page int, pageSize int, orderBy string, order string, searchTerm string, searchIn string, state ...string) ([]*model.Update, error) {
+	return s.repo.Paginate(ctx, page, pageSize, orderBy, order, searchTerm, searchIn, state...)
 }
 
-func (s *UpdateService) Count(searchTerm string, searchIn string, state ...string) (int64, error) {
-	return s.repo.Count(searchTerm, searchIn, state...)
+func (s *UpdateService) Count(ctx context.Context, searchTerm string, searchIn string, state ...string) (int64, error) {
+	return s.repo.Count(ctx, searchTerm, searchIn, state...)
 }

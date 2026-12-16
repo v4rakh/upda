@@ -1,6 +1,8 @@
 package service
 
 import (
+	"context"
+
 	"git.myservermanager.com/varakh/upda/internal/server/config"
 	"github.com/go-co-op/gocron/v2"
 	"github.com/rs/zerolog/log"
@@ -34,8 +36,8 @@ func (s *ActionsEnqueueTask) configureActionsEnqueueTask() error {
 		return nil
 	}
 
-	runnable := func() {
-		if err := s.actionInvocationService.Enqueue(s.taskConfig.ActionsEnqueueBatchSize); err != nil {
+	runnable := func(ctx context.Context) {
+		if err := s.actionInvocationService.Enqueue(ctx, s.taskConfig.ActionsEnqueueBatchSize); err != nil {
 			log.Error().Err(err).Msg("Could not enqueue actions")
 		}
 	}

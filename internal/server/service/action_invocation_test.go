@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -20,7 +21,7 @@ type fakeSecretRepo struct {
 	values map[string]string
 }
 
-func (r *fakeSecretRepo) FindByKey(key string) (*model.Secret, error) {
+func (r *fakeSecretRepo) FindByKey(_ context.Context, key string) (*model.Secret, error) {
 	if v, ok := r.values[key]; ok {
 		return &model.Secret{Key: key, Value: v}, nil
 	}
@@ -32,7 +33,7 @@ type fakeConstantRepo struct {
 	values map[string]string
 }
 
-func (r *fakeConstantRepo) FindByKey(key string) (*model.Constant, error) {
+func (r *fakeConstantRepo) FindByKey(_ context.Context, key string) (*model.Constant, error) {
 	if v, ok := r.values[key]; ok {
 		return &model.Constant{Key: key, Value: v}, nil
 	}

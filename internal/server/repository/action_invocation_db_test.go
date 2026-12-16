@@ -87,20 +87,20 @@ func TestActionInvocationStateWrites(t *testing.T) {
 	repo := NewActionInvocationDbRepo(db)
 	events := NewEventDbRepo(db)
 
-	action, err := NewActionDbRepo(db).Create("label", constant.ActionTypeShoutrrr.String(), nil, nil, nil, nil, map[string]any{}, true)
+	action, err := NewActionDbRepo(db).Create(t.Context(), "label", constant.ActionTypeShoutrrr.String(), nil, nil, nil, nil, map[string]any{}, true)
 	require.NoError(t, err)
 
 	newInvocation := func(state string, retryCount int, idleFor time.Duration) string {
-		event, err := events.Create(constant.EventNameUpdateCreated.String(), constant.EventStateCreated.String(), map[string]any{})
+		event, err := events.Create(t.Context(), constant.EventNameUpdateCreated.String(), constant.EventStateCreated.String(), map[string]any{})
 		require.NoError(t, err)
-		inv, err := repo.Create(event.ID.String(), action.ID.String(), state)
+		inv, err := repo.Create(t.Context(), event.ID.String(), action.ID.String(), state)
 		require.NoError(t, err)
 		require.NoError(t, db.Exec("UPDATE action_invocations SET retry_count = ?, updated_at = ? WHERE id = ?",
 			retryCount, time.Now().Add(-idleFor), inv.ID).Error)
 		return inv.ID.String()
 	}
 	find := func(id string) *model.ActionInvocation {
-		inv, err := repo.Find(id)
+		inv, err := repo.Find(t.Context(), id)
 		require.NoError(t, err)
 		return inv
 	}
@@ -114,7 +114,7 @@ func TestActionInvocationStateWrites(t *testing.T) {
 		busy := newInvocation(running, 0, time.Minute)
 		waiting := newInvocation(retrying, 0, time.Hour)
 
-		n, err := repo.RequeueRunning(time.Now().Add(-15*time.Minute), 3)
+		n, err := repo.RequeueRunning(t.Context(), time.Now().Add(-15*time.Minute), 3)
 		require.NoError(t, err)
 		require.EqualValues(t, 3, n)
 
@@ -130,30 +130,30 @@ func TestActionInvocationStateWrites(t *testing.T) {
 	t.Run("Claim", func(t *testing.T) {
 		id := newInvocation(constant.ActionInvocationStateCreated.String(), 0, 0)
 
-		claimed, err := repo.Claim(id, running, constant.ActionInvocationStateCreated.String(), retrying)
+		claimed, err := repo.Claim(t.Context(), id, running, constant.ActionInvocationStateCreated.String(), retrying)
 		require.NoError(t, err)
 		require.True(t, claimed)
 
-		claimed, err = repo.Claim(id, running, constant.ActionInvocationStateCreated.String(), retrying)
+		claimed, err = repo.Claim(t.Context(), id, running, constant.ActionInvocationStateCreated.String(), retrying)
 		require.NoError(t, err)
 		require.False(t, claimed, "a second process claimed the same invocation")
 	})
 
 	// a second enqueue of the same pair, after a lock handover or an interrupted pass, must not send twice
 	t.Run("Create", func(t *testing.T) {
-		event, err := events.Create(constant.EventNameUpdateCreated.String(), constant.EventStateCreated.String(), map[string]any{})
+		event, err := events.Create(t.Context(), constant.EventNameUpdateCreated.String(), constant.EventStateCreated.String(), map[string]any{})
 		require.NoError(t, err)
-		_, err = repo.Create(event.ID.String(), action.ID.String(), constant.ActionInvocationStateCreated.String())
+		_, err = repo.Create(t.Context(), event.ID.String(), action.ID.String(), constant.ActionInvocationStateCreated.String())
 		require.NoError(t, err)
 
-		_, err = repo.Create(event.ID.String(), action.ID.String(), constant.ActionInvocationStateCreated.String())
+		_, err = repo.Create(t.Context(), event.ID.String(), action.ID.String(), constant.ActionInvocationStateCreated.String())
 		require.ErrorIs(t, err, service_error.ErrResourceConflict)
 	})
 
 	t.Run("UpdateFailure", func(t *testing.T) {
 		id := newInvocation(running, 1, time.Hour)
 
-		require.NoError(t, repo.UpdateFailure(id, retrying, 2, "boom"))
+		require.NoError(t, repo.UpdateFailure(t.Context(), id, retrying, 2, "boom"))
 
 		inv := find(id)
 		require.Equal(t, retrying, inv.State)

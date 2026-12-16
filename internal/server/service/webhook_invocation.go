@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"crypto/subtle"
 	"errors"
 	"strings"
@@ -26,7 +27,7 @@ func NewWebhookInvocationService(w *WebhookService, u *UpdateService, c *config.
 }
 
 // ExecuteGeneric expects a webhook that passed Authorize
-func (s *WebhookInvocationService) ExecuteGeneric(e *model.Webhook, req api.WebhookGenericRequest) error {
+func (s *WebhookInvocationService) ExecuteGeneric(ctx context.Context, e *model.Webhook, req api.WebhookGenericRequest) error {
 	host := req.Host
 	if e.IgnoreHost {
 		host = e.IgnoreHostReplacement
@@ -39,7 +40,7 @@ func (s *WebhookInvocationService) ExecuteGeneric(e *model.Webhook, req api.Webh
 		provider = req.Provider
 	}
 
-	if _, err := s.updateService.Upsert(req.Application, provider, host, req.Version, req); err != nil {
+	if _, err := s.updateService.Upsert(ctx, req.Application, provider, host, req.Version, req); err != nil {
 		return err
 	}
 
@@ -47,7 +48,7 @@ func (s *WebhookInvocationService) ExecuteGeneric(e *model.Webhook, req api.Webh
 }
 
 // ExecuteDiun expects a webhook that passed Authorize
-func (s *WebhookInvocationService) ExecuteDiun(e *model.Webhook, req api.WebhookDiunRequest) error {
+func (s *WebhookInvocationService) ExecuteDiun(ctx context.Context, e *model.Webhook, req api.WebhookDiunRequest) error {
 	host := req.Hostname
 	if e.IgnoreHost {
 		host = e.IgnoreHostReplacement
@@ -59,7 +60,7 @@ func (s *WebhookInvocationService) ExecuteDiun(e *model.Webhook, req api.Webhook
 	}
 	provider := e.Label
 
-	if _, err := s.updateService.Upsert(app, provider, host, version, req); err != nil {
+	if _, err := s.updateService.Upsert(ctx, app, provider, host, version, req); err != nil {
 		return err
 	}
 
@@ -78,12 +79,12 @@ func splitImage(image string) (string, string) {
 }
 
 // Authorize answers an unknown webhook and a wrong token alike, so a caller cannot probe which ids exist
-func (s *WebhookInvocationService) Authorize(id string, token string) (*model.Webhook, error) {
+func (s *WebhookInvocationService) Authorize(ctx context.Context, id string, token string) (*model.Webhook, error) {
 	if id == "" || token == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	e, err := s.webhookService.Get(id)
+	e, err := s.webhookService.Get(ctx, id)
 	if errors.Is(err, service_error.ErrResourceNotFound) {
 		return nil, service_error.ErrResourceAccessDenied
 	}

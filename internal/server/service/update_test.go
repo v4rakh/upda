@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"testing"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
@@ -18,20 +19,20 @@ func updateKey(application string, provider string, host string) string {
 	return application + "|" + provider + "|" + host
 }
 
-func (r *fakeUpdateRepo) FindBy(application string, provider string, host string) (*model.Update, error) {
+func (r *fakeUpdateRepo) FindBy(_ context.Context, application string, provider string, host string) (*model.Update, error) {
 	if e, ok := r.rows[updateKey(application, provider, host)]; ok {
 		return e, nil
 	}
 	return nil, service_error.ErrResourceNotFound
 }
 
-func (r *fakeUpdateRepo) Create(application string, provider string, host string, version string, state string, _ interface{}) (*model.Update, error) {
+func (r *fakeUpdateRepo) Create(_ context.Context, application string, provider string, host string, version string, state string, _ interface{}) (*model.Update, error) {
 	e := &model.Update{ID: uuid.New(), Application: application, Provider: provider, Host: host, Version: version, State: state}
 	r.rows[updateKey(application, provider, host)] = e
 	return e, nil
 }
 
-func (r *fakeUpdateRepo) Update(id string, version string, _ interface{}) (*model.Update, error) {
+func (r *fakeUpdateRepo) Update(_ context.Context, id string, version string, _ interface{}) (*model.Update, error) {
 	for _, e := range r.rows {
 		if e.ID.String() == id {
 			e.Version = version
@@ -41,7 +42,7 @@ func (r *fakeUpdateRepo) Update(id string, version string, _ interface{}) (*mode
 	return nil, service_error.ErrResourceNotFound
 }
 
-func (r *fakeUpdateRepo) UpdateState(id string, state string) (*model.Update, error) {
+func (r *fakeUpdateRepo) UpdateState(_ context.Context, id string, state string) (*model.Update, error) {
 	for _, e := range r.rows {
 		if e.ID.String() == id {
 			e.State = state
@@ -56,7 +57,7 @@ type fakeStateDefinitionRepo struct {
 	definitions []*model.UpdateStateDefinition
 }
 
-func (r *fakeStateDefinitionRepo) FindInitial() (*model.UpdateStateDefinition, error) {
+func (r *fakeStateDefinitionRepo) FindInitial(_ context.Context) (*model.UpdateStateDefinition, error) {
 	for _, d := range r.definitions {
 		if d.IsInitial {
 			return d, nil
@@ -65,7 +66,7 @@ func (r *fakeStateDefinitionRepo) FindInitial() (*model.UpdateStateDefinition, e
 	return nil, service_error.ErrResourceNotFound
 }
 
-func (r *fakeStateDefinitionRepo) FindByName(name string) (*model.UpdateStateDefinition, error) {
+func (r *fakeStateDefinitionRepo) FindByName(_ context.Context, name string) (*model.UpdateStateDefinition, error) {
 	for _, d := range r.definitions {
 		if d.Name == name {
 			return d, nil
@@ -78,7 +79,7 @@ type fakeEventRepo struct {
 	repository.EventRepository
 }
 
-func (r *fakeEventRepo) Create(_ string, _ string, _ interface{}) (*model.Event, error) {
+func (r *fakeEventRepo) Create(_ context.Context, _ string, _ string, _ interface{}) (*model.Event, error) {
 	return &model.Event{}, nil
 }
 
@@ -102,19 +103,19 @@ type conflictOnceUpdateRepo struct {
 	conflicted bool
 }
 
-func (r *conflictOnceUpdateRepo) Create(application string, provider string, host string, version string, state string, metadata interface{}) (*model.Update, error) {
+func (r *conflictOnceUpdateRepo) Create(ctx context.Context, application string, provider string, host string, version string, state string, metadata interface{}) (*model.Update, error) {
 	if !r.conflicted {
 		r.conflicted = true
 
 		// the concurrent winner's row is now present, exactly as it would be after a unique violation
-		if _, err := r.fakeUpdateRepo.Create(application, provider, host, "9.9.9-winner", state, metadata); err != nil {
+		if _, err := r.fakeUpdateRepo.Create(ctx, application, provider, host, "9.9.9-winner", state, metadata); err != nil {
 			return nil, err
 		}
 
 		return nil, service_error.ErrResourceConflict
 	}
 
-	return r.fakeUpdateRepo.Create(application, provider, host, version, state, metadata)
+	return r.fakeUpdateRepo.Create(ctx, application, provider, host, version, state, metadata)
 }
 
 // the loser of the insert race used to surface the unique violation as a 500
@@ -123,7 +124,7 @@ func TestUpsertRetriesAfterLosingTheInsertRace(t *testing.T) {
 	conflicting := &conflictOnceUpdateRepo{fakeUpdateRepo: repo}
 	s.repo = conflicting
 
-	e, err := s.Upsert("app", "provider", "host", "1.0.0", nil)
+	e, err := s.Upsert(t.Context(), "app", "provider", "host", "1.0.0", nil)
 
 	if err != nil {
 		t.Fatalf("Upsert() error = %v, want nil", err)

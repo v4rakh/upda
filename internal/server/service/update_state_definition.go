@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 
 	"git.myservermanager.com/varakh/upda/internal/server/dto"
@@ -22,45 +23,45 @@ func NewUpdateStateDefinitionService(r repository.UpdateStateDefinitionRepositor
 	}
 }
 
-func (s *UpdateStateDefinitionService) Get(id string) (*model.UpdateStateDefinition, error) {
+func (s *UpdateStateDefinitionService) Get(ctx context.Context, id string) (*model.UpdateStateDefinition, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	return s.repo.Find(id)
+	return s.repo.Find(ctx, id)
 }
 
-func (s *UpdateStateDefinitionService) GetByName(name string) (*model.UpdateStateDefinition, error) {
+func (s *UpdateStateDefinitionService) GetByName(ctx context.Context, name string) (*model.UpdateStateDefinition, error) {
 	if name == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
-	return s.repo.FindByName(name)
+	return s.repo.FindByName(ctx, name)
 }
 
-func (s *UpdateStateDefinitionService) GetInitial() (*model.UpdateStateDefinition, error) {
-	return s.repo.FindInitial()
+func (s *UpdateStateDefinitionService) GetInitial(ctx context.Context) (*model.UpdateStateDefinition, error) {
+	return s.repo.FindInitial(ctx)
 }
 
-func (s *UpdateStateDefinitionService) GetAll() ([]*model.UpdateStateDefinition, error) {
-	return s.repo.FindAll()
+func (s *UpdateStateDefinitionService) GetAll(ctx context.Context) ([]*model.UpdateStateDefinition, error) {
+	return s.repo.FindAll(ctx)
 }
 
-func (s *UpdateStateDefinitionService) ExistsByName(name string) (bool, error) {
+func (s *UpdateStateDefinitionService) ExistsByName(ctx context.Context, name string) (bool, error) {
 	if name == "" {
 		return false, service_error.ErrValidationNotBlank
 	}
 
-	return s.repo.ExistsByName(name)
+	return s.repo.ExistsByName(ctx, name)
 }
 
-func (s *UpdateStateDefinitionService) Create(name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool) (*model.UpdateStateDefinition, error) {
+func (s *UpdateStateDefinitionService) Create(ctx context.Context, name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool) (*model.UpdateStateDefinition, error) {
 	if name == "" || label == "" || color == "" || icon == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
 	// Check if name already exists
-	exists, err := s.repo.ExistsByName(name)
+	exists, err := s.repo.ExistsByName(ctx, name)
 	if err != nil {
 		return nil, err
 	}
@@ -69,13 +70,13 @@ func (s *UpdateStateDefinitionService) Create(name string, label string, color s
 	}
 
 	// Auto-assign sortOrder based on max existing + 1
-	maxSortOrder, err := s.repo.MaxSortOrder()
+	maxSortOrder, err := s.repo.MaxSortOrder(ctx)
 	if err != nil {
 		return nil, err
 	}
 	sortOrder := maxSortOrder + 1
 
-	e, err := s.repo.Create(name, label, color, icon, description, isInitial, skipOnNewVersion, sortOrder)
+	e, err := s.repo.Create(ctx, name, label, color, icon, description, isInitial, skipOnNewVersion, sortOrder)
 	if err != nil {
 		return nil, err
 	}
@@ -84,20 +85,20 @@ func (s *UpdateStateDefinitionService) Create(name string, label string, color s
 	return e, nil
 }
 
-func (s *UpdateStateDefinitionService) Update(id string, name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool, sortOrder int) (*model.UpdateStateDefinition, error) {
+func (s *UpdateStateDefinitionService) Update(ctx context.Context, id string, name string, label string, color string, icon string, description *string, isInitial bool, skipOnNewVersion bool, sortOrder int) (*model.UpdateStateDefinition, error) {
 	if id == "" || name == "" || label == "" || color == "" || icon == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
 
 	// Check if state exists
-	existing, err := s.repo.Find(id)
+	existing, err := s.repo.Find(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 
 	// Check if name is being changed to one that already exists
 	if existing.Name != name {
-		exists, err := s.repo.ExistsByName(name)
+		exists, err := s.repo.ExistsByName(ctx, name)
 		if err != nil {
 			return nil, err
 		}
@@ -106,7 +107,7 @@ func (s *UpdateStateDefinitionService) Update(id string, name string, label stri
 		}
 
 		// updates reference the state by name and nothing cascades, so a rename in use would orphan them
-		updates, err := s.updateRepo.Paginate(1, 1, "id", "asc", "", "", existing.Name)
+		updates, err := s.updateRepo.Paginate(ctx, 1, 1, "id", "asc", "", "", existing.Name)
 		if err != nil && !errors.Is(err, service_error.ErrResourceNotFound) {
 			return nil, err
 		}
@@ -120,7 +121,7 @@ func (s *UpdateStateDefinitionService) Update(id string, name string, label stri
 		return nil, service_error.ErrInitialStateRequired
 	}
 
-	e, err := s.repo.Update(id, name, label, color, icon, description, isInitial, skipOnNewVersion, sortOrder)
+	e, err := s.repo.Update(ctx, id, name, label, color, icon, description, isInitial, skipOnNewVersion, sortOrder)
 	if err != nil {
 		return nil, err
 	}
@@ -129,13 +130,13 @@ func (s *UpdateStateDefinitionService) Update(id string, name string, label stri
 	return e, nil
 }
 
-func (s *UpdateStateDefinitionService) Delete(id string) error {
+func (s *UpdateStateDefinitionService) Delete(ctx context.Context, id string) error {
 	if id == "" {
 		return service_error.ErrValidationNotBlank
 	}
 
 	// Check if state exists
-	existing, err := s.repo.Find(id)
+	existing, err := s.repo.Find(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -146,7 +147,7 @@ func (s *UpdateStateDefinitionService) Delete(id string) error {
 	}
 
 	// Check if any updates are using this state
-	updates, err := s.updateRepo.Paginate(1, 1, "id", "asc", "", "", existing.Name)
+	updates, err := s.updateRepo.Paginate(ctx, 1, 1, "id", "asc", "", "", existing.Name)
 	if err != nil && !errors.Is(err, service_error.ErrResourceNotFound) {
 		return err
 	}
@@ -154,7 +155,7 @@ func (s *UpdateStateDefinitionService) Delete(id string) error {
 		return service_error.ErrStateInUse
 	}
 
-	if _, err := s.repo.Delete(id); err != nil {
+	if _, err := s.repo.Delete(ctx, id); err != nil {
 		return err
 	}
 
@@ -162,12 +163,12 @@ func (s *UpdateStateDefinitionService) Delete(id string) error {
 	return nil
 }
 
-func (s *UpdateStateDefinitionService) Reorder(items []dto.UpdateStateReorderItem) error {
+func (s *UpdateStateDefinitionService) Reorder(ctx context.Context, items []dto.UpdateStateReorderItem) error {
 	if len(items) == 0 {
 		return nil
 	}
 
-	if err := s.repo.Reorder(items); err != nil {
+	if err := s.repo.Reorder(ctx, items); err != nil {
 		return err
 	}
 

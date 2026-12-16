@@ -34,7 +34,7 @@ func (h *WebhookInvocationHandler) Execute(c *gin.Context) {
 	}
 
 	var w *model.Webhook
-	if w, err = h.invocationService.Authorize(pathParams.ID, tokenHeader); err != nil {
+	if w, err = h.invocationService.Authorize(c.Request.Context(), pathParams.ID, tokenHeader); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}
@@ -46,7 +46,7 @@ func (h *WebhookInvocationHandler) Execute(c *gin.Context) {
 			AbortWithValidatorPayload(c, err)
 			return
 		}
-		if err = h.invocationService.ExecuteGeneric(w, req); err != nil {
+		if err = h.invocationService.ExecuteGeneric(c.Request.Context(), w, req); err != nil {
 			_ = c.AbortWithError(ToHttpStatus(err), err)
 			return
 		}
@@ -56,7 +56,7 @@ func (h *WebhookInvocationHandler) Execute(c *gin.Context) {
 			AbortWithValidatorPayload(c, err)
 			return
 		}
-		if err = h.invocationService.ExecuteDiun(w, req); err != nil {
+		if err = h.invocationService.ExecuteDiun(c.Request.Context(), w, req); err != nil {
 			_ = c.AbortWithError(ToHttpStatus(err), err)
 			return
 		}

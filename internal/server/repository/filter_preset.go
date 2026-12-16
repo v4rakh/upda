@@ -1,16 +1,18 @@
 package repository
 
 import (
+	"context"
+
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
 	"gorm.io/gorm"
 )
 
 type FilterPresetRepository interface {
-	FindByType(t string) ([]*model.FilterPreset, error)
-	FindById(id string) (*model.FilterPreset, error)
-	Create(t string, label string, parameters string, color *string) (*model.FilterPreset, error)
-	Delete(id string) (int64, error)
+	FindByType(ctx context.Context, t string) ([]*model.FilterPreset, error)
+	FindById(ctx context.Context, id string) (*model.FilterPreset, error)
+	Create(ctx context.Context, t string, label string, parameters string, color *string) (*model.FilterPreset, error)
+	Delete(ctx context.Context, id string) (int64, error)
 }
 
 type FilterPresetDbRepo struct {
@@ -23,7 +25,7 @@ func NewFilterPresetDbRepo(db *gorm.DB) *FilterPresetDbRepo {
 	}
 }
 
-func (r *FilterPresetDbRepo) FindByType(t string) ([]*model.FilterPreset, error) {
+func (r *FilterPresetDbRepo) FindByType(ctx context.Context, t string) ([]*model.FilterPreset, error) {
 	if t == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -31,14 +33,14 @@ func (r *FilterPresetDbRepo) FindByType(t string) ([]*model.FilterPreset, error)
 	var e []*model.FilterPreset
 	var res *gorm.DB
 
-	if res = r.db.Order("label asc").Find(&e, "type = ?", t); res.Error != nil {
+	if res = r.db.WithContext(ctx).Order("label asc").Find(&e, "type = ?", t); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 
 	return e, nil
 }
 
-func (r *FilterPresetDbRepo) FindById(id string) (*model.FilterPreset, error) {
+func (r *FilterPresetDbRepo) FindById(ctx context.Context, id string) (*model.FilterPreset, error) {
 	if id == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -46,7 +48,7 @@ func (r *FilterPresetDbRepo) FindById(id string) (*model.FilterPreset, error) {
 	var e model.FilterPreset
 	var res *gorm.DB
 
-	if res = r.db.Find(&e, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -56,7 +58,7 @@ func (r *FilterPresetDbRepo) FindById(id string) (*model.FilterPreset, error) {
 	return &e, nil
 }
 
-func (r *FilterPresetDbRepo) Create(t string, label string, parameters string, color *string) (*model.FilterPreset, error) {
+func (r *FilterPresetDbRepo) Create(ctx context.Context, t string, label string, parameters string, color *string) (*model.FilterPreset, error) {
 	if t == "" || label == "" || parameters == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -69,7 +71,7 @@ func (r *FilterPresetDbRepo) Create(t string, label string, parameters string, c
 	}
 
 	var res *gorm.DB
-	if res = r.db.Create(&e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Create(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(res.Error)
 	}
 	if res.RowsAffected == 0 {
@@ -79,13 +81,13 @@ func (r *FilterPresetDbRepo) Create(t string, label string, parameters string, c
 	return e, nil
 }
 
-func (r *FilterPresetDbRepo) Delete(id string) (int64, error) {
+func (r *FilterPresetDbRepo) Delete(ctx context.Context, id string) (int64, error) {
 	if id == "" {
 		return 0, service_error.ErrValidationNotBlank
 	}
 
 	var res *gorm.DB
-	if res = r.db.Delete(&model.FilterPreset{}, "id = ?", id); res.Error != nil {
+	if res = r.db.WithContext(ctx).Delete(&model.FilterPreset{}, "id = ?", id); res.Error != nil {
 		return 0, service_error.NewServiceDatabaseError(res.Error)
 	}
 	return res.RowsAffected, nil
