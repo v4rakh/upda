@@ -76,7 +76,7 @@ type Secret struct {
 
 type Server struct {
 	Port              int           `env:"SERVER_PORT,default=8080"               validate:"gte=1"`
-	Listen            string        `env:"SERVER_LISTEN"`
+	Listen            string        `env:"SERVER_LISTEN,default=127.0.0.1"`
 	BasePath          string        `env:"SERVER_BASE_PATH,default=/"             validate:"required"`
 	TlsEnabled        bool          `env:"SERVER_TLS_ENABLED,default=false"`
 	TlsCertPath       string        `env:"SERVER_TLS_CERT_PATH"`

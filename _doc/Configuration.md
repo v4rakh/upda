@@ -34,17 +34,17 @@ The following tables describe available configuration values.
 
 ### Server
 
-| Env Var                    | Default | Description                               |
-|----------------------------|---------|-------------------------------------------|
-| SERVER_PORT                | 8080    | Server listening port.                    |
-| SERVER_LISTEN              | -       | Network address to bind (e.g. 0.0.0.0).   |
-| SERVER_BASE_PATH           | /       | Base path for API and web interface.      |
-| SERVER_TLS_ENABLED         | false   | Enables TLS/HTTPS.                        |
-| SERVER_TLS_CERT_PATH       | -       | Path to TLS certificate file.             |
-| SERVER_TLS_KEY_PATH        | -       | Path to TLS key file.                     |
-| SERVER_TIMEOUT             | 10s     | Request timeout duration.                 |
-| SERVER_READ_HEADER_TIMEOUT | 30s     | Time allowed for reading request headers. |
-| SERVER_TRUSTED_PROXIES     | -       | Proxies whose forwarding headers count.   |
+| Env Var                    | Default   | Description                                                |
+|----------------------------|-----------|------------------------------------------------------------|
+| SERVER_PORT                | 8080      | Server listening port.                                     |
+| SERVER_LISTEN              | 127.0.0.1 | Network address to bind, `0.0.0.0` in the container image. |
+| SERVER_BASE_PATH           | /         | Base path for API and web interface.                       |
+| SERVER_TLS_ENABLED         | false     | Enables TLS/HTTPS.                                         |
+| SERVER_TLS_CERT_PATH       | -         | Path to TLS certificate file.                              |
+| SERVER_TLS_KEY_PATH        | -         | Path to TLS key file.                                      |
+| SERVER_TIMEOUT             | 10s       | Request timeout duration.                                  |
+| SERVER_READ_HEADER_TIMEOUT | 30s       | Time allowed for reading request headers.                  |
+| SERVER_TRUSTED_PROXIES     | -         | Proxies whose forwarding headers count.                    |
 
 `SERVER_TRUSTED_PROXIES` takes addresses or CIDR ranges, comma-separated. Nothing is trusted by default, so a client
 is identified by the address the connection comes from and an `X-Forwarded-For` header is ignored. Name the reverse
