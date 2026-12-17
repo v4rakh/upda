@@ -1,0 +1,9 @@
+apiVersion: v2
+name: upda
+description: Track updates of your hosts and applications, and act on them
+type: application
+version: 9.0.0
+appVersion: "9.0.0"
+home: https://git.myservermanager.com/varakh/upda
+sources:
+  - https://git.myservermanager.com/varakh/upda

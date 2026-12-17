@@ -1,0 +1,34 @@
+# Postgres, Redis and the identity provider run outside this chart.
+replicaCount: 2
+
+env:
+  TZ: Europe/Berlin
+  WEB_INTERFACE_API_URL: https://upda.example.com/api/
+  WEB_INTERFACE_SH_CSP_ENABLED: true
+  # the ingress controller's pod network, so the login limiter sees client addresses
+  SERVER_TRUSTED_PROXIES: 10.0.0.0/8
+  DB_POSTGRES_HOST: upda-postgres
+  DB_POSTGRES_NAME: upda
+  DB_POSTGRES_USER: upda
+  DB_POSTGRES_SSL_MODE: require
+  AUTH_TYPE: oidc
+  # null drops the default of values.yaml
+  AUTH_SESSION_USER: null
+  AUTH_OIDC_ISSUER_URL: https://idp.example.com/realms/upda
+  AUTH_OIDC_CLIENT_ID: upda
+  LOCK_REDIS_ENABLED: true
+  LOCK_REDIS_HOST: upda-redis
+  LOCK_REDIS_PORT: 6379
+
+# holds SECRET, DB_POSTGRES_PASSWORD and LOCK_REDIS_PASSWORD
+existingSecret: upda
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - upda.example.com
+  tls:
+    - secretName: upda-tls
+      hosts:
+        - upda.example.com

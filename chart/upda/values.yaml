@@ -1,0 +1,57 @@
+# More than one replica needs env.LOCK_REDIS_ENABLED: "true", otherwise every replica runs every task.
+replicaCount: 1
+
+image:
+  repository: git.myservermanager.com/varakh/upda
+  # defaults to the chart's appVersion
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Plain environment variables of upda, see _doc/Configuration.md for all of them.
+# SERVER_PORT and SERVER_BASE_PATH also set the container port, the probes and the ingress path.
+# PROMETHEUS_ENABLED with a PROMETHEUS_PORT other than SERVER_PORT adds a metrics port to the pod and the service.
+env:
+  LOGGING_ENCODING: json
+  DB_POSTGRES_HOST: postgres
+  DB_POSTGRES_NAME: upda
+  DB_POSTGRES_USER: upda
+  AUTH_SESSION_USER: admin
+
+# Secret environment variables of upda, e.g. SECRET, DB_POSTGRES_PASSWORD, AUTH_SESSION_SECRET, AUTH_SESSION_PASSWORD.
+# SECRET encrypts webhook tokens and secrets at rest: keep it stable, all replicas need the same one.
+secretEnv: {}
+
+# An existing Secret whose keys are environment variables of upda, used instead of secretEnv.
+existingSecret: ""
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - upda.example.com
+  tls: []
+
+resources: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

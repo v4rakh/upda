@@ -122,6 +122,7 @@
               golangci-lint
               govulncheck
               grype
+              kubernetes-helm
               nodejs_24
               pnpm_12
             ];

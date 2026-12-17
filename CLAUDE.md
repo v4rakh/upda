@@ -25,7 +25,7 @@ versions matter.
 - Single Go test: `go test ./internal/server/service/ -run TestExecuteExpandsMarkers -v`. Keep
   `CGO_ENABLED=1` when using `-race`.
 - `make checkstyle` / `make checkstyle-fix` — golangci-lint plus the frontend eslint, stylelint,
-  prettier and i18n checks.
+  prettier and i18n checks, and `helm lint` of the chart in `chart/upda` (`checkstyle-fix` leaves the chart alone).
 - `make generate` — regenerates `internal/server/constant/enum_generated.go` through go-enum.
 - `make security` — govulncheck and `pnpm audit`.
 - `make build` — the binary for this platform with the web interface (`-tags prod`) in `bin/`; `make build-all`
@@ -120,5 +120,5 @@ Translation keys are checked in CI. Run `pnpm i18n-sync` after touching them.
   message, and use `Msg` rather than `Msgf` when no other verb remains.
 - Enums are declared in `internal/server/constant/enum.go` and generated into `enum_generated.go`.
   Regenerate with `make generate`; never edit the generated file.
-- A release aligns the version in `flake.nix`, `internal/meta/pkg.go` and
-  `internal/server/web/package.json`. See the README for the full sequence.
+- A release aligns the version in `flake.nix`, `internal/meta/pkg.go`, `internal/server/web/package.json` and
+  `chart/upda/Chart.yaml`. See the README for the full sequence.

@@ -104,6 +104,7 @@ Major updates undergo manual review.
         * `flake.nix`: `version`
         * `internal/meta/pkg.go`: `Version`
         * `internal/server/web/package.json`: `version`
+        * `chart/upda/Chart.yaml`: `version` and `appVersion`
     * Make sure `make clean dependencies checkstyle build-all test-coverage` is fine
     * Make sure `nix build` is fine (you need `nix` for it, update checksums in `flake.nix` if it fails)
       ```shell
@@ -119,5 +120,6 @@ Major updates undergo manual review.
     * `flake.nix`: `version`
     * `internal/meta/pkg.go`: `Version`
     * `internal/server/web/package.json`: `version`
+    * `chart/upda/Chart.yaml`: `version` and `appVersion`
     * Use `release/` as branch prefix and `release: prepare next cycle...` as commit message
 6. Merge to trunk

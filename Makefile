@@ -17,6 +17,7 @@ WEB_BUILD_DIR = $(shell pwd)/internal/server/web/build
 WEB_NODE_DIR = $(shell pwd)/internal/server/web/node_modules
 WEB_COVERAGE_DIR = $(shell pwd)/internal/server/web/coverage
 WEB_CI_DIR = $(shell pwd)/internal/server/web/ci/*.xml
+CHART_DIR = $(shell pwd)/chart
 
 clean: clean-server clean-web
 clean-server:
@@ -38,12 +39,17 @@ dependencies-server:
 dependencies-web:
 	cd ${WEB_DIR}; $(PNPM) install --frozen-lockfile
 
-checkstyle: checkstyle-web checkstyle-server
+checkstyle: checkstyle-web checkstyle-server checkstyle-chart
 checkstyle-server:
 	golangci-lint cache clean
 	golangci-lint run
 checkstyle-web:
 	cd ${WEB_DIR}; $(PNPM) run checkstyle
+checkstyle-chart:
+	helm lint --strict ${CHART_DIR}/upda --set secretEnv.SECRET=lint
+	helm lint --strict ${CHART_DIR}/upda -f ${CHART_DIR}/examples/ha-oidc.yaml
+	helm template ${CHART_DIR}/upda --set secretEnv.SECRET=lint --set replicaCount=2 2>&1 | grep -q 'needs env.LOCK_REDIS_ENABLED'
+	helm template ${CHART_DIR}/upda --set-json secretEnv.SECRET=12345678 --set-json env.WEBHOOKS_MAX_BODY_SIZE=1048576 | grep -c -e '"12345678"' -e '"1048576"' | grep -qx 2
 
 checkstyle-fix: checkstyle-web-fix checkstyle-server-fix
 checkstyle-server-fix:
@@ -118,7 +124,7 @@ dev-web: dependencies-web
 
 .PHONY: clean clean-server clean-web \
 	dependencies dependencies-server dependencies-web \
-	checkstyle checkstyle-server checkstyle-web \
+	checkstyle checkstyle-server checkstyle-web checkstyle-chart \
 	checkstyle-fix checkstyle-web-fix checkstyle-server-fix \
 	generate \
 	test test-web test-coverage test-binary \

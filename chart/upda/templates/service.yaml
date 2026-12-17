@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "upda.fullname" . }}
+  labels:
+    {{- include "upda.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+    {{- with include "upda.metricsPort" . }}
+    - name: metrics
+      port: {{ . }}
+      targetPort: metrics
+    {{- end }}
+  selector:
+    {{- include "upda.selectorLabels" . | nindent 4 }}

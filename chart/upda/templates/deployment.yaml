@@ -1,0 +1,76 @@
+{{- if and (gt (int .Values.replicaCount) 1) (ne (toString .Values.env.LOCK_REDIS_ENABLED) "true") }}
+{{- fail "replicaCount > 1 needs env.LOCK_REDIS_ENABLED: \"true\", otherwise every replica runs every task" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "upda.fullname" . }}
+  labels:
+    {{- include "upda.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  {{- if ne (toString .Values.env.LOCK_REDIS_ENABLED) "true" }}
+  {{- /* a rolling update would run the old and the new pod's tasks side by side */}}
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "upda.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "upda.selectorLabels" . | nindent 8 }}
+      {{- if not .Values.existingSecret }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: upda
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ include "upda.port" . }}
+            {{- with include "upda.metricsPort" . }}
+            - name: metrics
+              containerPort: {{ . }}
+            {{- end }}
+          env:
+            {{- range $name, $value := .Values.env }}
+            - name: {{ $name }}
+              {{- /* Helm reads YAML numbers as floats, toString renders 1048576 as 1.048576e+06 */}}
+              value: {{ ternary $value ($value | toJson) (kindIs "string" $value) | quote }}
+            {{- end }}
+          envFrom:
+            - secretRef:
+                name: {{ include "upda.secretName" . }}
+          readinessProbe:
+            httpGet:
+              path: {{ include "upda.basePath" . }}api/v1/health
+              port: http
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -127,6 +127,27 @@ volumes:
 
 You need a proper load balancer which routes incoming traffic to all of your instances.
 
+## Kubernetes
+
+_upda_ publishes a Helm chart with every release. It deploys _upda_ only: Postgres, REDIS and an identity provider
+run outside the chart.
+
+```shell
+helm repo add upda https://git.myservermanager.com/api/packages/varakh/helm
+helm show values upda/upda > values.yaml
+helm install upda upda/upda -f values.yaml
+```
+
+The chart takes the [configuration](./Configuration.md) of _upda_ as environment variables: plain ones in `env`,
+secret ones in `secretEnv` or in an `existingSecret` whose keys are the variable names.
+
+For [high availability](#high-availability), set `replicaCount` above 1 together with `LOCK_REDIS_ENABLED: true`. The
+chart refuses more than one replica without REDIS, as every replica would run every task.
+[`chart/examples/ha-oidc.yaml`](../chart/examples/ha-oidc.yaml) shows two replicas with REDIS and OIDC login.
+
+Failed logins are counted per replica, so with session login a client gets `AUTH_LOGIN_MAX_FAILURES` attempts on
+each of them.
+
 ## Reverse proxy
 
 The following examples use `nginx` as reverse proxy and Let's Encrypt for transport encryption (https).
