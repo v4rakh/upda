@@ -27,7 +27,7 @@ require (
 	github.com/skynet2/zerolog-gorm v1.1.0
 	github.com/stretchr/testify v1.12.1
 	github.com/testcontainers/testcontainers-go v0.45.0
-	github.com/urfave/cli/v3 v3.14.0
+	github.com/urfave/cli/v3 v3.15.2
 	github.com/wader/gormstore/v2 v2.0.5
 	go.eigsys.de/gin-cachecontrol/v2 v2.6.0
 	go.uber.org/automaxprocs v1.6.0
