@@ -52,8 +52,8 @@ test('sorting by a column round-trips through the URL and the API', async ({ pag
 	await expect(page).not.toHaveURL(/orderBy=/);
 });
 
-// the buttons must offer exactly the moves the API accepts: the configured transitions and the initial state
-test('state buttons offer the configured transitions and the initial state only', async ({ page }) => {
+// the buttons must offer exactly the moves the API accepts: the configured transitions
+test('state buttons offer the configured transitions only', async ({ page }) => {
 	await login(page, 'alice', 'updates');
 	const application = unique('e2e-transition');
 	await ingest(page.request, await createWebhook(page.request), application);
@@ -80,12 +80,14 @@ test('state buttons offer the configured transitions and the initial state only'
 	await row.getByRole('button', { name: 'tag' }).click();
 	await expect(row.getByText('Hold')).toBeVisible();
 
-	// the new state has no outgoing transition, which leaves the initial state only
+	// the new state has no outgoing transition, so not even the initial state is offered
 	await expect(row.getByRole('button', { name: 'check-circle' })).toHaveCount(0);
 	await expect(row.getByRole('button', { name: 'stop' })).toHaveCount(0);
-	await row.getByRole('button', { name: 'interaction' }).click();
-	await expect(row.getByText('Pending')).toBeVisible();
+	await expect(row.getByRole('button', { name: 'interaction' })).toHaveCount(0);
 
+	// a state in use cannot be deleted, and the update has no way out of it
+	const id = await updateId(page.request, application);
+	expect((await page.request.delete(`/api/v1/updates/${id}`)).status()).toBe(204);
 	expect((await page.request.delete(`/api/v1/update-state-definitions/${hold.id}`)).status()).toBe(204);
 });
 

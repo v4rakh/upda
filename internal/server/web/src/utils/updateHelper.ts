@@ -125,5 +125,5 @@ export const allowedTargetStates = (
 		return [];
 	}
 	const targets = new Set(transitions.filter((t) => t.fromState.id === current.id).map((t) => t.toState.id));
-	return states.filter((s) => s.id !== current.id && (s.isInitial || targets.has(s.id)));
+	return states.filter((s) => s.id !== current.id && targets.has(s.id));
 };

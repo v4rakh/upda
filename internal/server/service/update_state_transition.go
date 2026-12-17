@@ -52,7 +52,6 @@ func (s *UpdateStateTransitionService) GetByFromStateName(ctx context.Context, f
 // IsTransitionAllowed checks if a transition from one state to another is allowed.
 // Returns true if:
 // - The source and target state are the same
-// - The target state is the initial state
 // - The transition explicitly exists in the transitions table
 func (s *UpdateStateTransitionService) IsTransitionAllowed(ctx context.Context, fromStateName string, toStateName string) (bool, error) {
 	if fromStateName == "" || toStateName == "" {
@@ -65,13 +64,8 @@ func (s *UpdateStateTransitionService) IsTransitionAllowed(ctx context.Context, 
 	}
 
 	// Check if target state exists
-	target, err := s.stateDefRepo.FindByName(ctx, toStateName)
-	if err != nil {
+	if _, err := s.stateDefRepo.FindByName(ctx, toStateName); err != nil {
 		return false, err
-	}
-	// without this, a state lacking outgoing transitions traps its updates, for good if it skips new versions
-	if target.IsInitial {
-		return true, nil
 	}
 
 	return s.repo.IsTransitionAllowed(ctx, fromStateName, toStateName)

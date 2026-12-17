@@ -378,8 +378,12 @@ func (env *e2eEnv) testUpdateStates(t *testing.T) {
 	relabeled := call[api.UpdateStateDefinitionResponse](t, alice, http.MethodPut, "/update-state-definitions/"+review.ID, modify("e2ereview", "Second look"), http.StatusOK)
 	assert.Equal(t, "Second look", relabeled.Label)
 
-	// a state without outgoing transitions allows only the initial state
+	// a state without outgoing transitions allows no move, not even back to the initial state
 	setState("approved", http.StatusBadRequest)
+	setState("pending", http.StatusBadRequest)
+	call[api.UpdateStateTransitionResponse](t, alice, http.MethodPost, "/update-state-transitions", api.CreateUpdateStateTransitionRequest{
+		FromStateId: review.ID, ToStateId: stateByName("pending").ID,
+	}, http.StatusOK)
 	setState("pending", http.StatusOK)
 	setState("approved", http.StatusOK)
 
