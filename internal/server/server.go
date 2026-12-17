@@ -85,18 +85,10 @@ func (s *Server) Start(ctx context.Context) {
 	appRouter := s.newEngine(cfg.Server.TrustedProxies, appMiddleware...)
 	promRouter := s.newEngine(cfg.Server.TrustedProxies, loggingMiddleware, recoveryMiddleware, errorMiddleware)
 
-	separatePromServer := cfg.Prometheus.Enabled && cfg.Prometheus.Port != cfg.Server.Port
-
 	var prometheusService *service.PrometheusService
-	if cfg.Prometheus.Enabled && separatePromServer {
-		prometheusService = service.NewPrometheusService(promRouter, cfg.Prometheus)
-		log.Info().Msg("Starting separate Prometheus server")
-	} else if cfg.Prometheus.Enabled && !separatePromServer {
-		prometheusService = service.NewPrometheusService(appRouter, cfg.Prometheus)
-		log.Info().Msg("Starting embedded Prometheus server")
-	}
 	if cfg.Prometheus.Enabled {
-		// always instrument tracking for the meta router
+		// metrics are only served on their own server, so an ingress for the app does not expose them
+		prometheusService = service.NewPrometheusService(promRouter, cfg.Prometheus)
 		appRouter.Use(prometheusService.GetProm().Instrument())
 	}
 
@@ -241,7 +233,7 @@ func (s *Server) Start(ctx context.Context) {
 
 	s.startServer(appSrv, cfg.Server)
 
-	if separatePromServer {
+	if cfg.Prometheus.Enabled {
 		s.startServer(prometheusSrv, cfg.Server)
 	}
 

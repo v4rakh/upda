@@ -41,7 +41,7 @@ in
       description = ''
         Files containing additional environment variables for upda.
         Secrets such as SECRET, AUTH_SESSION_SECRET, AUTH_SESSION_PASSWORD,
-        DB_POSTGRES_PASSWORD, and PROMETHEUS_SECURE_TOKEN must be provided here
+        and DB_POSTGRES_PASSWORD must be provided here
         rather than in {option}`environment` to avoid storing them in the nix store.
       '';
     };

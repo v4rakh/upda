@@ -2,7 +2,6 @@ package service
 
 import (
 	"errors"
-	"fmt"
 	"sync"
 
 	"git.myservermanager.com/varakh/upda/internal/meta"
@@ -43,30 +42,13 @@ func NewPrometheusService(e *gin.Engine, c *config.Prometheus) *PrometheusServic
 		}
 	}
 
-	path := fmt.Sprintf("%s%s", c.BasePath, c.Path)
-	// clients control the Host header, every distinct value would create metrics which are never removed
-	hostFunc := ginprom.HostFunc(func(*gin.Context) string { return meta.Name })
-
-	if c.SecureTokenEnabled {
-		p = ginprom.New(
-			ginprom.Engine(e),
-			hostFunc,
-			ginprom.Namespace(""),
-			ginprom.Subsystem(""),
-			ginprom.Path(path),
-			ginprom.Ignore(path),
-			ginprom.Token(c.SecureToken),
-		)
-	} else {
-		p = ginprom.New(
-			ginprom.Engine(e),
-			hostFunc,
-			ginprom.Namespace(""),
-			ginprom.Subsystem(""),
-			ginprom.Ignore(path),
-			ginprom.Path(path),
-		)
-	}
+	p = ginprom.New(
+		ginprom.Engine(e),
+		// clients control the Host header, every distinct value would create metrics which are never removed
+		ginprom.HostFunc(func(*gin.Context) string { return meta.Name }),
+		ginprom.Namespace(""),
+		ginprom.Subsystem(""),
+	)
 
 	s := &PrometheusService{
 		prometheus:       p,

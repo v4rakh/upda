@@ -31,8 +31,7 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 {{- end -}}
 
 {{- define "upda.metricsPort" -}}
-{{- $port := int (.Values.env.PROMETHEUS_PORT | default 8080) -}}
-{{- if and (eq (toString .Values.env.PROMETHEUS_ENABLED) "true") (ne $port (int (include "upda.port" .))) -}}
-{{- $port -}}
+{{- if eq (toString .Values.env.PROMETHEUS_ENABLED) "true" -}}
+{{- .Values.env.PROMETHEUS_PORT | default 9090 -}}
 {{- end -}}
 {{- end -}}

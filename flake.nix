@@ -99,10 +99,12 @@
               User = "65532:0";
               Env = [
                 "SERVER_PORT=8080"
+                "PROMETHEUS_LISTEN=0.0.0.0"
                 "SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
               ];
               ExposedPorts = {
                 "8080/tcp" = { };
+                "9090/tcp" = { };
               };
               Labels = {
                 "org.opencontainers.image.authors" = "Varakh";

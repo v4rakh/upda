@@ -129,6 +129,10 @@ func TestApplication(t *testing.T) {
 
 	appPort := randomUserPort()
 	appURL := fmt.Sprintf("http://%s:%d", appHost, appPort)
+	metricsPort := randomUserPort()
+	for metricsPort == appPort {
+		metricsPort = randomUserPort()
+	}
 	checkReadyFn := testAppHTTPReadyCheck(fmt.Sprintf("%s/api/v1/health", appURL), http.StatusOK)
 
 	app := newTestBinaryApplication(
@@ -149,8 +153,7 @@ func TestApplication(t *testing.T) {
 			"WEB_INTERFACE_ENABLED=true",
 			fmt.Sprintf("WEB_INTERFACE_API_URL=%s/api/", appURL),
 			"PROMETHEUS_ENABLED=true",
-			"PROMETHEUS_SECURE_TOKEN_ENABLED=false",
-			fmt.Sprintf("PROMETHEUS_PORT=%d", appPort),
+			fmt.Sprintf("PROMETHEUS_PORT=%d", metricsPort),
 			"LOGGING_LEVEL=debug",
 			"LOGGING_LEVEL_REQUESTS=debug",
 			"LOGGING_ENCODING=console",
@@ -191,6 +194,19 @@ func TestApplication(t *testing.T) {
 		assert.Equal(t, meta.Name, i.Name)
 		assert.NotEmpty(t, i.TimeZone)
 		assert.NotNil(t, i.Version)
+	})
+
+	t.Run("metrics on their own port", func(t *testing.T) {
+		resp, err := http.Get(fmt.Sprintf("http://%s:%d/metrics", appHost, metricsPort))
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+		assert.Contains(t, string(body), "go_goroutines")
+		// requests to the app are counted on the metrics server
+		assert.Contains(t, string(body), `requests_total{`)
 	})
 
 	// read access to what the binary stored, for assertions the API cannot make

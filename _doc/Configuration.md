@@ -309,17 +309,13 @@ startup fails when it cannot be read, carries no certificate, or is set with TLS
 
 ### Prometheus
 
-| Env Var                         | Default  | Description                                  |
-|---------------------------------|----------|----------------------------------------------|
-| PROMETHEUS_ENABLED              | false    | Enables Prometheus metrics.                  |
-| PROMETHEUS_PORT                 | 8080     | Prometheus server port.                      |
-| PROMETHEUS_LISTEN               | -        | Network address for Prometheus server.       |
-| PROMETHEUS_BASE_PATH            | /        | Base path for Prometheus server.             |
-| PROMETHEUS_METRICS_PATH         | /metrics | Metrics endpoint path.                       |
-| PROMETHEUS_SECURE_TOKEN_ENABLED | true     | Enables secure token protection for metrics. |
-| PROMETHEUS_SECURE_TOKEN         | -        | Token required for accessing metrics.        |
-| PROMETHEUS_REFRESH_INTERVAL     | 60s      | Refresh interval for metrics collection.     |
-| PROMETHEUS_READ_HEADER_TIMEOUT  | 30s      | Time allowed for reading request headers.    |
+| Env Var                        | Default   | Description                                                               |
+|--------------------------------|-----------|---------------------------------------------------------------------------|
+| PROMETHEUS_ENABLED             | false     | Serves Prometheus metrics under `/metrics` on their own server.           |
+| PROMETHEUS_PORT                | 9090      | Port of the metrics server, must differ from `SERVER_PORT`.               |
+| PROMETHEUS_LISTEN              | 127.0.0.1 | Network address for the metrics server, `0.0.0.0` in the container image. |
+| PROMETHEUS_REFRESH_INTERVAL    | 60s       | Refresh interval for metrics collection.                                  |
+| PROMETHEUS_READ_HEADER_TIMEOUT | 30s       | Time allowed for reading request headers.                                 |
 
 ### Tracing
 

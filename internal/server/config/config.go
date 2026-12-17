@@ -238,15 +238,11 @@ type Webhook struct {
 }
 
 type Prometheus struct {
-	Enabled            bool          `env:"PROMETHEUS_ENABLED,default=false"`
-	Port               int           `env:"PROMETHEUS_PORT,default=8080"                 validate:"required_if=Enabled true,gte=1"`
-	Listen             string        `env:"PROMETHEUS_LISTEN"`
-	BasePath           string        `env:"PROMETHEUS_BASE_PATH,default=/"               validate:"required_if=Enabled true"`
-	Path               string        `env:"PROMETHEUS_METRICS_PATH,default=/metrics"     validate:"required_if=Enabled true"`
-	SecureTokenEnabled bool          `env:"PROMETHEUS_SECURE_TOKEN_ENABLED,default=true"`
-	SecureToken        string        `env:"PROMETHEUS_SECURE_TOKEN"                      validate:"required_if=Enabled true SecureTokenEnabled true"`
-	RefreshInterval    time.Duration `env:"PROMETHEUS_REFRESH_INTERVAL,default=60s"      validate:"required_if=Enabled true,gte=0"`
-	ReadHeaderTimeout  time.Duration `env:"PROMETHEUS_READ_HEADER_TIMEOUT,default=30s"   validate:"gte=0"`
+	Enabled           bool          `env:"PROMETHEUS_ENABLED,default=false"`
+	Port              int           `env:"PROMETHEUS_PORT,default=9090"               validate:"required_if=Enabled true,gte=1"`
+	Listen            string        `env:"PROMETHEUS_LISTEN,default=127.0.0.1"`
+	RefreshInterval   time.Duration `env:"PROMETHEUS_REFRESH_INTERVAL,default=60s"    validate:"required_if=Enabled true,gte=0"`
+	ReadHeaderTimeout time.Duration `env:"PROMETHEUS_READ_HEADER_TIMEOUT,default=30s" validate:"gte=0"`
 }
 
 type Configuration struct {
@@ -295,6 +291,10 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 
 	if err = validateServer(c.Server); err != nil {
 		log.Fatal().Err(err).Msg("Cannot validate server configuration")
+	}
+
+	if c.Prometheus.Enabled && c.Prometheus.Port == c.Server.Port {
+		log.Fatal().Msgf("PROMETHEUS_PORT must differ from SERVER_PORT, both are %d", c.Server.Port)
 	}
 
 	if err = validateCors(c.Cors); err != nil {
@@ -403,7 +403,7 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 	log.Info().Msg("Configuration: Database ***REDACTED***")
 	log.Info().Msg("Configuration: Lock ***REDACTED***")
 	log.Info().Msgf("Configuration: Logging %+v", lc)
-	log.Info().Msg("Configuration: Prometheus ***REDACTED***")
+	log.Info().Msgf("Configuration: Prometheus %+v", c.Prometheus)
 	log.Info().Msg("Configuration: Secret ***REDACTED***")
 	log.Info().Msgf("Configuration: Server %+v", c.Server)
 	log.Info().Msgf("Configuration: Task %+v", c.Task)

@@ -11,7 +11,7 @@ imagePullSecrets: []
 
 # Plain environment variables of upda, see _doc/Configuration.md for all of them.
 # SERVER_PORT and SERVER_BASE_PATH also set the container port, the probes and the ingress path.
-# PROMETHEUS_ENABLED with a PROMETHEUS_PORT other than SERVER_PORT adds a metrics port to the pod and the service.
+# PROMETHEUS_ENABLED adds the metrics port (PROMETHEUS_PORT) to the pod and the service, the ingress does not route to it.
 env:
   LOGGING_ENCODING: json
   DB_POSTGRES_HOST: postgres

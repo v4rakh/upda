@@ -14,7 +14,7 @@ import (
 
 func TestHostHeaderDoesNotCreateMetrics(t *testing.T) {
 	e := gin.New()
-	s := NewPrometheusService(e, &config.Prometheus{Enabled: true, BasePath: "/", Path: "/metrics"})
+	s := NewPrometheusService(e, &config.Prometheus{Enabled: true})
 	e.Use(s.GetProm().Instrument())
 	e.GET("/health", func(c *gin.Context) { c.Status(http.StatusOK) })
 
