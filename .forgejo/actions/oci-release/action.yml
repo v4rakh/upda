@@ -31,7 +31,7 @@ runs:
       run: |
         nix build .#oci
         docker load < result
-        docker tag upda:build git.myservermanager.com/varakh/upda:latest
-        docker tag upda:build git.myservermanager.com/varakh/upda:${{ inputs.version }}
-        docker push git.myservermanager.com/varakh/upda:latest
-        docker push git.myservermanager.com/varakh/upda:${{ inputs.version }}
+        docker tag upda:build ${{ inputs.registryFQDN }}/${{ github.repository_owner }}/upda:${{ inputs.version }}
+        docker tag upda:build ${{ inputs.registryFQDN }}/${{ github.repository_owner }}/upda:latest
+        docker push ${{ inputs.registryFQDN }}/${{ github.repository_owner }}/upda:${{ inputs.version }}
+        docker push ${{ inputs.registryFQDN }}/${{ github.repository_owner }}/upda:latest

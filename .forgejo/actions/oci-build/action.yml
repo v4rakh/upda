@@ -6,4 +6,4 @@ runs:
       run: |
         nix build .#oci
         docker load < result
-        docker tag upda:build git.myservermanager.com/varakh/upda:${{ github.sha }}
+        docker tag upda:build git.myservermanager.com/${{ github.repository_owner }}/upda:${{ github.sha }}
