@@ -320,3 +320,16 @@ startup fails when it cannot be read, carries no certificate, or is set with TLS
 | PROMETHEUS_SECURE_TOKEN         | -        | Token required for accessing metrics.        |
 | PROMETHEUS_REFRESH_INTERVAL     | 60s      | Refresh interval for metrics collection.     |
 | PROMETHEUS_READ_HEADER_TIMEOUT  | 30s      | Time allowed for reading request headers.    |
+
+### Tracing
+
+| Env Var                            | Default | Description                                                    |
+|------------------------------------|---------|----------------------------------------------------------------|
+| OTEL_EXPORTER_OTLP_ENDPOINT        | -       | OTLP/HTTP receiver, for example a Jaeger collector.            |
+| OTEL_EXPORTER_OTLP_TRACES_ENDPOINT | -       | OTLP/HTTP receiver for traces only, full URL.                  |
+| OTEL_SERVICE_NAME                  | upda    | Service name the traces are listed under.                      |
+| OTEL_RESOURCE_ATTRIBUTES           | -       | Further resource attributes, for example `k8s.pod.name=$(POD)` |
+| OTEL_BSP_EXPORT_TIMEOUT            | 30000   | Milliseconds an export may take, also of the last on shutdown. |
+
+Tracing is off unless one of the two endpoints is set. The other standard `OTEL_EXPORTER_OTLP_*` variables apply
+too, such as `OTEL_EXPORTER_OTLP_HEADERS`. See [Monitoring](./Monitoring.md#tracing) for what is traced.

@@ -44,7 +44,7 @@ func (r *ActionInvocationDbRepo) Find(ctx context.Context, id string) (*model.Ac
 	var e model.ActionInvocation
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrResourceNotFound
@@ -70,7 +70,7 @@ func (r *ActionInvocationDbRepo) Create(ctx context.Context, eventId string, act
 		if errors.Is(res.Error, gorm.ErrDuplicatedKey) {
 			return nil, service_error.ErrResourceConflict
 		}
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrDatabaseRowsExpected
@@ -87,7 +87,7 @@ func (r *ActionInvocationDbRepo) Claim(ctx context.Context, id string, state str
 
 	res := r.db.WithContext(ctx).Model(&model.ActionInvocation{}).Where("id = ? AND state IN ?", id, from).Update("state", state)
 	if res.Error != nil {
-		return false, service_error.NewServiceDatabaseError(res.Error)
+		return false, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return res.RowsAffected == 1, nil
@@ -150,7 +150,7 @@ func (r *ActionInvocationDbRepo) Delete(ctx context.Context, id string) (int64, 
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Delete(&model.ActionInvocation{}, "id = ?", id); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return res.RowsAffected, nil
@@ -176,7 +176,7 @@ func (r *ActionInvocationDbRepo) Paginate(ctx context.Context, page int, pageSiz
 	}
 
 	if res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -187,7 +187,7 @@ func (r *ActionInvocationDbRepo) Count(ctx context.Context) (int64, error) {
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Model(&model.ActionInvocation{}).Count(&c); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return c, nil
@@ -201,7 +201,7 @@ func (r *ActionInvocationDbRepo) FindAllByState(ctx context.Context, limit int, 
 	var e []*model.ActionInvocation
 
 	if res := r.db.WithContext(ctx).Model(&model.ActionInvocation{}).Scopes(allGetActionInvocationCriterion(state, maxRetries)).Order("created_at asc").Limit(limit).Find(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -214,7 +214,7 @@ func (r *ActionInvocationDbRepo) DeleteByUpdatedAtBeforeAndStates(ctx context.Co
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Where("retry_count >= ?", maxRetries).Where("state IN ?", state).Where("updated_at < ?", time).Delete(&model.ActionInvocation{}); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return res.RowsAffected, nil
@@ -261,7 +261,7 @@ func (r *ActionInvocationDbRepo) RequeueRunning(ctx context.Context, before time
 			"message": "interrupted while running",
 		})
 	if res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return res.RowsAffected, nil
@@ -280,7 +280,7 @@ func (r *ActionInvocationDbRepo) UpdateFailure(ctx context.Context, id string, s
 		"message":     message,
 	})
 	if res.Error != nil {
-		return service_error.NewServiceDatabaseError(res.Error)
+		return service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return service_error.ErrResourceNotFound

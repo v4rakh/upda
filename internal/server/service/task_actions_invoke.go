@@ -38,7 +38,7 @@ func (s *ActionsInvokeTask) configureActionsInvokeTask() error {
 
 	runnable := func(ctx context.Context) {
 		if err := s.actionInvocationService.Invoke(ctx, s.taskConfig.ActionsInvokeBatchSize, s.taskConfig.ActionsInvokeMaxRetries); err != nil {
-			log.Error().Err(err).Msg("Could not invoke actions")
+			log.Ctx(ctx).Error().Err(err).Msg("Could not invoke actions")
 		}
 	}
 

@@ -37,7 +37,7 @@ func (r *UpdateStateDefinitionDbRepo) FindAll(ctx context.Context) ([]*model.Upd
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Order("sort_order asc, name asc").Find(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -52,7 +52,7 @@ func (r *UpdateStateDefinitionDbRepo) Find(ctx context.Context, id string) (*mod
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrResourceNotFound
@@ -70,7 +70,7 @@ func (r *UpdateStateDefinitionDbRepo) FindByName(ctx context.Context, name strin
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Find(&e, "name = ?", name); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrResourceNotFound
@@ -84,7 +84,7 @@ func (r *UpdateStateDefinitionDbRepo) FindInitial(ctx context.Context) (*model.U
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Find(&e, "is_initial = ?", true); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrResourceNotFound
@@ -100,7 +100,7 @@ func (r *UpdateStateDefinitionDbRepo) ExistsByName(ctx context.Context, name str
 
 	var count int64
 	if res := r.db.WithContext(ctx).Model(&model.UpdateStateDefinition{}).Where("name = ?", name).Count(&count); res.Error != nil {
-		return false, service_error.NewServiceDatabaseError(res.Error)
+		return false, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return count > 0, nil
@@ -131,7 +131,7 @@ func (r *UpdateStateDefinitionDbRepo) Create(ctx context.Context, name string, l
 
 		res := tx.Create(&e)
 		if res.Error != nil {
-			return service_error.NewServiceDatabaseError(res.Error)
+			return service_error.NewServiceDatabaseError(ctx, res.Error)
 		}
 		if res.RowsAffected == 0 {
 			return service_error.ErrDatabaseRowsExpected
@@ -175,7 +175,7 @@ func (r *UpdateStateDefinitionDbRepo) Update(ctx context.Context, id string, nam
 
 		res := tx.Model(e).Select("name", "label", "color", "icon", "description", "is_initial", "skip_on_new_version", "sort_order").Updates(e)
 		if res.Error != nil {
-			return service_error.NewServiceDatabaseError(res.Error)
+			return service_error.NewServiceDatabaseError(ctx, res.Error)
 		}
 		if res.RowsAffected == 0 {
 			return service_error.ErrResourceNotFound
@@ -196,7 +196,7 @@ func (r *UpdateStateDefinitionDbRepo) Delete(ctx context.Context, id string) (in
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Delete(&model.UpdateStateDefinition{}, "id = ?", id); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	return res.RowsAffected, nil
 }
@@ -205,7 +205,7 @@ func (r *UpdateStateDefinitionDbRepo) Delete(ctx context.Context, id string) (in
 // so a failed write never leaves new updates without an initial state
 func clearInitial(tx *gorm.DB) error {
 	if res := tx.Model(&model.UpdateStateDefinition{}).Where("is_initial = ?", true).Update("is_initial", false); res.Error != nil {
-		return service_error.NewServiceDatabaseError(res.Error)
+		return service_error.NewServiceDatabaseError(tx.Statement.Context, res.Error)
 	}
 	return nil
 }
@@ -213,7 +213,7 @@ func clearInitial(tx *gorm.DB) error {
 func (r *UpdateStateDefinitionDbRepo) MaxSortOrder(ctx context.Context) (int, error) {
 	var maxSortOrder *int
 	if res := r.db.WithContext(ctx).Model(&model.UpdateStateDefinition{}).Select("MAX(sort_order)").Scan(&maxSortOrder); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if maxSortOrder == nil {
 		return -1, nil
@@ -229,7 +229,7 @@ func (r *UpdateStateDefinitionDbRepo) Reorder(ctx context.Context, items []dto.U
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, item := range items {
 			if res := tx.Model(&model.UpdateStateDefinition{}).Where("id = ?", item.ID).Update("sort_order", item.SortOrder); res.Error != nil {
-				return service_error.NewServiceDatabaseError(res.Error)
+				return service_error.NewServiceDatabaseError(ctx, res.Error)
 			}
 		}
 		return nil

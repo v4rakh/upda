@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"git.myservermanager.com/varakh/upda/internal/json"
+	"git.myservermanager.com/varakh/upda/internal/meta"
 	"git.myservermanager.com/varakh/upda/internal/server/constant"
 	"git.myservermanager.com/varakh/upda/internal/server/dto"
 	"git.myservermanager.com/varakh/upda/internal/server/model"
@@ -16,6 +17,10 @@ import (
 	strutil "git.myservermanager.com/varakh/upda/internal/str"
 	"github.com/nicholas-fedor/shoutrrr"
 	"github.com/rs/zerolog/log"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 )
 
 var errEnqueueIncomplete = errors.New("could not enqueue every matching action")
@@ -60,7 +65,7 @@ func (s *ActionInvocationService) Enqueue(ctx context.Context, batchSize int) er
 
 	for _, event := range events {
 		if err = s.EnqueueFromEvent(ctx, event, actions); err != nil {
-			log.Error().Err(err).Msgf("Could not enqueue action for event '%s' (%s)", event.Name, event.ID)
+			log.Ctx(ctx).Error().Err(err).Msgf("Could not enqueue action for event '%s' (%s)", event.Name, event.ID)
 		}
 	}
 
@@ -94,7 +99,7 @@ func (s *ActionInvocationService) EnqueueFromEvent(ctx context.Context, event *m
 	}
 
 	if len(filteredActions) == 0 {
-		log.Debug().Msgf("No actions found which match event '%s', nothing to enqueue", event.Name)
+		log.Ctx(ctx).Debug().Msgf("No actions found which match event '%s', nothing to enqueue", event.Name)
 	}
 
 	enqueueFailed := false
@@ -103,10 +108,10 @@ func (s *ActionInvocationService) EnqueueFromEvent(ctx context.Context, event *m
 		if _, err = s.Create(ctx, event, action, constant.ActionInvocationStateCreated); err != nil {
 			// an earlier attempt already enqueued this action, e.g. one interrupted before the event was marked
 			if errors.Is(err, service_error.ErrResourceConflict) {
-				log.Debug().Msgf("Action '%s' (%v) is already enqueued for event '%v'", action.Label, action.ID, event.ID)
+				log.Ctx(ctx).Debug().Msgf("Action '%s' (%v) is already enqueued for event '%v'", action.Label, action.ID, event.ID)
 				continue
 			}
-			log.Error().Err(err).Msgf("Could not enqueue action '%s' (%v)", action.Label, action.ID)
+			log.Ctx(ctx).Error().Err(err).Msgf("Could not enqueue action '%s' (%v)", action.Label, action.ID)
 			enqueueFailed = true
 			continue
 		}
@@ -141,9 +146,9 @@ func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, max
 
 	var requeued int64
 	if requeued, err = s.repo.RequeueRunning(ctx, time.Now().Add(-staleRunningAfter), maxRetries); err != nil {
-		log.Error().Err(err).Msg("Could not requeue action invocations stuck in running")
+		log.Ctx(ctx).Error().Err(err).Msg("Could not requeue action invocations stuck in running")
 	} else if requeued > 0 {
-		log.Warn().Int64("count", requeued).Msg("Requeued action invocations stuck in running")
+		log.Ctx(ctx).Warn().Int64("count", requeued).Msg("Requeued action invocations stuck in running")
 	}
 
 	if actionInvocations, err = s.GetByState(ctx, batchSize, maxRetries, constant.ActionInvocationStateCreated, constant.ActionInvocationStateRetrying); err != nil {
@@ -151,7 +156,7 @@ func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, max
 	}
 
 	if len(actionInvocations) == 0 {
-		log.Debug().Msgf("No action invocations found to process")
+		log.Ctx(ctx).Debug().Msgf("No action invocations found to process")
 		return nil
 	}
 
@@ -164,68 +169,94 @@ func (s *ActionInvocationService) Invoke(ctx context.Context, batchSize int, max
 		var claimed bool
 		if claimed, err = s.repo.Claim(ctx, actionInvocation.ID.String(), constant.ActionInvocationStateRunning.String(),
 			constant.ActionInvocationStateCreated.String(), constant.ActionInvocationStateRetrying.String()); err != nil {
-			log.Error().Err(err).Msgf("Could not mark action invocation '%v' as running", actionInvocation.ID)
+			log.Ctx(ctx).Error().Err(err).Msgf("Could not mark action invocation '%v' as running", actionInvocation.ID)
 			continue
 		}
 		if !claimed {
-			log.Debug().Msgf("Action invocation '%v' was claimed by another process", actionInvocation.ID)
+			log.Ctx(ctx).Debug().Msgf("Action invocation '%v' was claimed by another process", actionInvocation.ID)
 			continue
 		}
 
-		log.Debug().Msgf("Invoking action '%v' for event '%v'", actionInvocation.ActionID, actionInvocation.EventID)
-
-		var event *model.Event
-		if event, err = s.eventService.Get(ctx, actionInvocation.EventID); err != nil {
-			log.Error().Err(err).Msgf("Could not find event '%v' for action '%v' and action invocation '%v'", actionInvocation.EventID, actionInvocation.ActionID, actionInvocation.ID)
-			s.fail(ctx, actionInvocation, maxRetries, err)
-			continue
-		}
-
-		var eventPayload *dto.EventPayloadInformationDto
-		if eventPayload, err = s.eventService.ExtractPayloadInfo(event); err != nil {
-			log.Error().Err(err).Msgf("Could not extract event's '%v' information for action '%v' and action invocation '%v'", actionInvocation.EventID, actionInvocation.ActionID, actionInvocation.ID)
-			s.fail(ctx, actionInvocation, maxRetries, err)
-			continue
-		}
-
-		var action *model.Action
-		if action, err = s.actionService.Get(ctx, actionInvocation.ActionID); err != nil {
-			log.Error().Err(err).Msgf("Could not find action '%v' for action invocation '%v'", actionInvocation.ActionID, actionInvocation.ID)
-			s.fail(ctx, actionInvocation, maxRetries, err)
-			continue
-		}
-
-		if err = s.Execute(ctx, action, eventPayload); err != nil {
-			log.Error().Err(err).Msgf("Could not invoke action '%s' (%v) for action invocation '%v'", action.Label, action.ID, actionInvocation.ID)
-			s.fail(ctx, actionInvocation, maxRetries, err)
-			continue
-		}
-
-		log.Debug().Msgf("Processed action invocation '%v' for event '%s' (%v) and action '%s' (%v)", actionInvocation.ID, event.Name, event.ID, action.Label, action.ID)
-		if _, err = s.UpdateState(ctx, actionInvocation.ID.String(), constant.ActionInvocationStateSuccess); err != nil {
-			log.Error().Err(err).Msgf("Could not mark action invocation '%v' as success", actionInvocation.ID)
-		}
-		if _, err = s.UpdateMessage(ctx, actionInvocation.ID.String(), nil); err != nil {
-			log.Error().Err(err).Msgf("Could not update action invocation '%v' message", actionInvocation.ID)
-		}
+		s.invokeClaimed(ctx, actionInvocation, maxRetries)
 	}
 
 	return nil
 }
 
+// invokeClaimed runs one claimed invocation in its own span, as the polling tick around it is no trace worth keeping
+func (s *ActionInvocationService) invokeClaimed(ctx context.Context, actionInvocation *model.ActionInvocation, maxRetries int) {
+	ctx, span := otel.Tracer(meta.Name).Start(ctx, "action invocation", trace.WithAttributes(
+		attribute.String("upda.action_invocation.id", actionInvocation.ID.String()),
+		attribute.String("upda.action.id", actionInvocation.ActionID),
+		attribute.String("upda.event.id", actionInvocation.EventID),
+		attribute.Int("upda.action_invocation.retry_count", actionInvocation.RetryCount),
+	))
+	defer span.End()
+	if sc := span.SpanContext(); sc.IsValid() {
+		ctx = log.With().Str("trace_id", sc.TraceID().String()).Logger().WithContext(ctx)
+	}
+	// shutdown cancels only the action itself: the claimed invocation must still record its outcome, or it
+	// stays running until requeued and sends again
+	execCtx := ctx
+	ctx = context.WithoutCancel(ctx)
+
+	log.Ctx(ctx).Debug().Msgf("Invoking action '%v' for event '%v'", actionInvocation.ActionID, actionInvocation.EventID)
+
+	var err error
+	var event *model.Event
+	if event, err = s.eventService.Get(ctx, actionInvocation.EventID); err != nil {
+		log.Ctx(ctx).Error().Err(err).Msgf("Could not find event '%v' for action '%v' and action invocation '%v'", actionInvocation.EventID, actionInvocation.ActionID, actionInvocation.ID)
+		s.fail(ctx, actionInvocation, maxRetries, err)
+		return
+	}
+
+	var eventPayload *dto.EventPayloadInformationDto
+	if eventPayload, err = s.eventService.ExtractPayloadInfo(event); err != nil {
+		log.Ctx(ctx).Error().Err(err).Msgf("Could not extract event's '%v' information for action '%v' and action invocation '%v'", actionInvocation.EventID, actionInvocation.ActionID, actionInvocation.ID)
+		s.fail(ctx, actionInvocation, maxRetries, err)
+		return
+	}
+
+	var action *model.Action
+	if action, err = s.actionService.Get(ctx, actionInvocation.ActionID); err != nil {
+		log.Ctx(ctx).Error().Err(err).Msgf("Could not find action '%v' for action invocation '%v'", actionInvocation.ActionID, actionInvocation.ID)
+		s.fail(ctx, actionInvocation, maxRetries, err)
+		return
+	}
+	span.SetAttributes(attribute.String("upda.action.type", action.Type), attribute.String("upda.event.name", event.Name))
+
+	if err = s.Execute(execCtx, action, eventPayload); err != nil {
+		log.Ctx(ctx).Error().Err(err).Msgf("Could not invoke action '%s' (%v) for action invocation '%v'", action.Label, action.ID, actionInvocation.ID)
+		s.fail(ctx, actionInvocation, maxRetries, err)
+		return
+	}
+
+	log.Ctx(ctx).Debug().Msgf("Processed action invocation '%v' for event '%s' (%v) and action '%s' (%v)", actionInvocation.ID, event.Name, event.ID, action.Label, action.ID)
+	if _, err = s.UpdateState(ctx, actionInvocation.ID.String(), constant.ActionInvocationStateSuccess); err != nil {
+		log.Ctx(ctx).Error().Err(err).Msgf("Could not mark action invocation '%v' as success", actionInvocation.ID)
+	}
+	if _, err = s.UpdateMessage(ctx, actionInvocation.ID.String(), nil); err != nil {
+		log.Ctx(ctx).Error().Err(err).Msgf("Could not update action invocation '%v' message", actionInvocation.ID)
+	}
+}
+
 // fail moves a claimed invocation to retrying, or to error once it used up its retries. Every error
 // path after the claim calls it, so an invocation never stays in running
 func (s *ActionInvocationService) fail(ctx context.Context, actionInvocation *model.ActionInvocation, maxRetries int, cause error) {
+	span := trace.SpanFromContext(ctx)
+	span.RecordError(cause)
+	span.SetStatus(codes.Error, cause.Error())
+
 	newRetryCount := actionInvocation.RetryCount + 1
 	newState := constant.ActionInvocationStateRetrying
 
 	if newRetryCount >= maxRetries {
-		log.Info().Msgf("Action invocation '%v' exceeded max retry count of '%d'. Not trying again.", actionInvocation.ID, newRetryCount)
+		log.Ctx(ctx).Info().Msgf("Action invocation '%v' exceeded max retry count of '%d'. Not trying again.", actionInvocation.ID, newRetryCount)
 		newState = constant.ActionInvocationStateError
 	}
 
 	if err := s.repo.UpdateFailure(ctx, actionInvocation.ID.String(), newState.String(), newRetryCount, cause.Error()); err != nil {
-		log.Error().Err(err).Msgf("Could not mark action invocation '%v' as '%v'", actionInvocation.ID, newState)
+		log.Ctx(ctx).Error().Err(err).Msgf("Could not mark action invocation '%v' as '%v'", actionInvocation.ID, newState)
 	}
 }
 
@@ -284,7 +315,7 @@ func (s *ActionInvocationService) Execute(ctx context.Context, action *model.Act
 		if jobID, err = enqueueYafeJob(ctx, url, apiKey, flow, inputs); err != nil {
 			return err
 		}
-		log.Info().Str("jobId", jobID).Str("flow", flow).Msg("Enqueued yafe job")
+		log.Ctx(ctx).Info().Str("jobId", jobID).Str("flow", flow).Msg("Enqueued yafe job")
 	default:
 		return service_error.NewServiceError(service_error.ErrCodeGeneral, errors.New("no matching action type found for invocation"))
 	}
@@ -303,7 +334,7 @@ func (s *ActionInvocationService) replaceSecrets(ctx context.Context, str string
 	for _, match := range matches {
 		var val string
 		if val, err = s.secretService.GetValueByKey(ctx, match[1]); err != nil {
-			log.Warn().Err(err).Msgf("Could not inject secret '%s'", match[1])
+			log.Ctx(ctx).Warn().Err(err).Msgf("Could not inject secret '%s'", match[1])
 			continue
 		}
 		str = strings.ReplaceAll(str, match[0], val)
@@ -323,7 +354,7 @@ func (s *ActionInvocationService) replaceConstants(ctx context.Context, str stri
 	for _, match := range matches {
 		var val string
 		if val, err = s.constantService.GetValueByKey(ctx, match[1]); err != nil {
-			log.Warn().Err(err).Msgf("Could not inject constant '%s'", match[1])
+			log.Ctx(ctx).Warn().Err(err).Msgf("Could not inject constant '%s'", match[1])
 			continue
 		}
 		str = strings.ReplaceAll(str, match[0], val)
@@ -409,7 +440,7 @@ func (s *ActionInvocationService) Delete(ctx context.Context, id string) error {
 		return err
 	}
 
-	log.Info().Msgf("Deleted action '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Deleted action '%v'", id)
 
 	return nil
 }
@@ -430,7 +461,7 @@ func (s *ActionInvocationService) UpdateState(ctx context.Context, id string, st
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified action invocation '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified action invocation '%v'", id)
 	return e, nil
 }
 
@@ -450,7 +481,7 @@ func (s *ActionInvocationService) UpdateMessage(ctx context.Context, id string, 
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified action invocation '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified action invocation '%v'", id)
 	return e, nil
 }
 
@@ -467,7 +498,7 @@ func (s *ActionInvocationService) Create(ctx context.Context, event *model.Event
 	if e, err = s.repo.Create(ctx, event.ID.String(), action.ID.String(), state.String()); err != nil {
 		return nil, err
 	} else {
-		log.Info().Msg("Created action invocation")
+		log.Ctx(ctx).Info().Msg("Created action invocation")
 		return e, nil
 	}
 }

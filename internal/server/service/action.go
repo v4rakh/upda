@@ -53,7 +53,7 @@ func (s *ActionService) Create(ctx context.Context, label string, t constant.Act
 	if e, err = s.repo.Create(ctx, label, t.String(), matchEvent, matchHost, matchApplication, matchProvider, payload, enabled); err != nil {
 		return nil, err
 	} else {
-		log.Info().Msg("Created action")
+		log.Ctx(ctx).Info().Msg("Created action")
 		return e, nil
 	}
 }
@@ -110,7 +110,7 @@ func (s *ActionService) UpdateLabel(ctx context.Context, id string, label string
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified action '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified action '%v'", id)
 	return e, nil
 }
 
@@ -130,7 +130,7 @@ func (s *ActionService) UpdateMatchEvent(ctx context.Context, id string, matchEv
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified action '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified action '%v'", id)
 	return e, nil
 }
 
@@ -150,7 +150,7 @@ func (s *ActionService) UpdateMatchApplication(ctx context.Context, id string, m
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified action '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified action '%v'", id)
 	return e, nil
 }
 
@@ -170,7 +170,7 @@ func (s *ActionService) UpdateMatchProvider(ctx context.Context, id string, matc
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified action '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified action '%v'", id)
 	return e, nil
 }
 
@@ -190,7 +190,7 @@ func (s *ActionService) UpdateMatchHost(ctx context.Context, id string, matchHos
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified action '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified action '%v'", id)
 	return e, nil
 }
 
@@ -217,7 +217,7 @@ func (s *ActionService) UpdateTypeAndPayload(ctx context.Context, id string, t c
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified action '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified action '%v'", id)
 	return e, nil
 }
 
@@ -237,7 +237,7 @@ func (s *ActionService) UpdateEnabled(ctx context.Context, id string, enabled bo
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified action '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified action '%v'", id)
 	return e, nil
 }
 
@@ -255,7 +255,7 @@ func (s *ActionService) Delete(ctx context.Context, id string) error {
 		return err
 	}
 
-	log.Info().Msgf("Deleted action '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Deleted action '%v'", id)
 
 	return nil
 }

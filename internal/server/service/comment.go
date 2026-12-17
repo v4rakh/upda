@@ -68,7 +68,7 @@ func (s *CommentService) Delete(ctx context.Context, id string, authorId string,
 		return err
 	}
 
-	log.Info().Msgf("Deleted comment '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Deleted comment '%v'", id)
 
 	return nil
 }
@@ -87,7 +87,7 @@ func (s *CommentService) Create(ctx context.Context, authorId string, author str
 		return nil, err
 	}
 
-	log.Info().Msg("Created comment")
+	log.Ctx(ctx).Info().Msg("Created comment")
 	s.eventService.CreateCommentCreated(ctx, e, update)
 
 	return e, nil
@@ -113,6 +113,6 @@ func (s *CommentService) UpdateContent(ctx context.Context, id string, authorId 
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified comment '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified comment '%v'", id)
 	return e, nil
 }

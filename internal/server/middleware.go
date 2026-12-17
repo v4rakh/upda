@@ -24,13 +24,14 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	cachecontrol "go.eigsys.de/gin-cachecontrol/v2"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // middlewareLoginLimiter blocks a client which got too many logins wrong per process
 func middlewareLoginLimiter(limiter *auth.LoginLimiter) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !limiter.Allow(c.Request) {
-			log.Warn().Msgf("Too many login attempts for %s %s", c.Request.Method, c.Request.URL.Path)
+			log.Ctx(c.Request.Context()).Warn().Msgf("Too many login attempts for %s %s", c.Request.Method, c.Request.URL.Path)
 			c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
 			c.AbortWithStatusJSON(http.StatusTooManyRequests,
 				api.NewErrorResponseWithStatusAndMessage(service_error.ErrCodeTooManyRequests.String(), auth.ErrTooManyLogins.Error()))
@@ -74,8 +75,14 @@ func middlewareLogging(lc *config.Logging) gin.HandlerFunc {
 		logLevel = zerolog.Disabled
 	}
 	return func(c *gin.Context) {
+		// log.Ctx on the request context then carries the trace ID, so an error line leads to its trace
+		if sc := trace.SpanContextFromContext(c.Request.Context()); sc.IsValid() {
+			l := log.With().Str("trace_id", sc.TraceID().String()).Logger()
+			c.Request = c.Request.WithContext(l.WithContext(c.Request.Context()))
+		}
+
 		c.Next()
-		log.WithLevel(logLevel).Msgf("Handled request %s %s: %d", c.Request.Method, c.Request.URL.Path, c.Writer.Status())
+		log.Ctx(c.Request.Context()).WithLevel(logLevel).Msgf("Handled request %s %s: %d", c.Request.Method, c.Request.URL.Path, c.Writer.Status())
 	}
 }
 

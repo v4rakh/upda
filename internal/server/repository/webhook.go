@@ -37,7 +37,7 @@ func (r *WebhookDbRepo) Find(ctx context.Context, id string) (*model.Webhook, er
 	var e model.Webhook
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrResourceNotFound
@@ -61,7 +61,7 @@ func (r *WebhookDbRepo) Create(ctx context.Context, label string, t string, toke
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Create(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrDatabaseRowsExpected
@@ -152,7 +152,7 @@ func (r *WebhookDbRepo) Delete(ctx context.Context, id string) (int64, error) {
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Delete(&model.Webhook{}, "id = ?", id); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return res.RowsAffected, nil
@@ -178,7 +178,7 @@ func (r *WebhookDbRepo) Paginate(ctx context.Context, page int, pageSize int, or
 	}
 
 	if res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -189,7 +189,7 @@ func (r *WebhookDbRepo) Count(ctx context.Context) (int64, error) {
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Model(&model.Webhook{}).Count(&c); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return c, nil

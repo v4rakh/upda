@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -41,6 +42,8 @@ type testAppSpawner interface {
 	Name() string
 	Start(maxWait time.Duration, interval time.Duration, t *testing.T) error
 	Stop(maxWait time.Duration) error
+	// Logs returns everything the application wrote so far
+	Logs() string
 }
 
 // testBinaryApplication is a simple implementation of the testAppSpawner interface that starts a binary application as a subprocess and checks its readiness using a provided testAppReadyFunc.
@@ -52,6 +55,7 @@ type testBinaryApplication struct {
 	checkReadyFn testAppReadyFunc
 	ctx          context.Context
 	cancel       context.CancelFunc
+	logs         *syncBuilder
 }
 
 // Name returns the name of the application.
@@ -72,6 +76,7 @@ func newTestBinaryApplication(name string, binaryPath string, env []string, chec
 		checkReadyFn: checkReadyFn,
 		ctx:          ctx,
 		cancel:       cancel,
+		logs:         &syncBuilder{},
 	}
 }
 
@@ -79,7 +84,7 @@ func newTestBinaryApplication(name string, binaryPath string, env []string, chec
 func (a *testBinaryApplication) Start(maxWait time.Duration, interval time.Duration, t *testing.T) error {
 	a.cmd.Env = append(os.Environ(), a.env...)
 
-	logger := &appVerboseLogWriter{Name: a.appName, t: t}
+	logger := &appVerboseLogWriter{Name: a.appName, t: t, logs: a.logs}
 	a.cmd.Stdout = logger
 	a.cmd.Stderr = logger
 
@@ -127,11 +132,13 @@ func (a *testBinaryApplication) Stop(maxWait time.Duration) error {
 type appVerboseLogWriter struct {
 	Name string
 	t    *testing.T
+	logs *syncBuilder
 }
 
 // Write implements the io.Writer interface, writing the log output to the testing.T log with the application name as a prefix.
 func (w *appVerboseLogWriter) Write(p []byte) (n int, err error) {
 	w.t.Logf("App[%s]:\t%s", w.Name, p)
+	w.logs.Write(p)
 	return len(p), nil
 }
 
@@ -171,4 +178,27 @@ func stripPortSuffix(s string) string {
 		return s[:i]
 	}
 	return s
+}
+
+// Logs returns everything the application wrote so far.
+func (a *testBinaryApplication) Logs() string {
+	return a.logs.String()
+}
+
+// syncBuilder is a strings.Builder the process output goroutine and a test can share.
+type syncBuilder struct {
+	mu sync.Mutex
+	b  strings.Builder
+}
+
+func (s *syncBuilder) Write(p []byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.b.Write(p)
+}
+
+func (s *syncBuilder) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
 }

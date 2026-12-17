@@ -9,11 +9,13 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 const yafeHeaderAPIKey = "X-Api-Key" //nolint:gosec
 
-var yafeClient = &http.Client{Timeout: 10 * time.Second}
+var yafeClient = &http.Client{Timeout: 10 * time.Second, Transport: otelhttp.NewTransport(http.DefaultTransport)}
 
 // enqueueYafeJob enqueues a job through yafe's REST API and returns its ID
 func enqueueYafeJob(ctx context.Context, baseURL string, apiKey string, flow string, inputs map[string]string) (string, error) {

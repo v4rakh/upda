@@ -55,7 +55,7 @@ func (s *WebhookService) Create(ctx context.Context, label string, t constant.We
 	if e, err = s.repo.Create(ctx, label, t.String(), token, ignoreHost, ignoreHostReplacement); err != nil {
 		return nil, err
 	} else {
-		log.Info().Msg("Created webhook")
+		log.Ctx(ctx).Info().Msg("Created webhook")
 		return e, nil
 	}
 }
@@ -76,7 +76,7 @@ func (s *WebhookService) UpdateLabel(ctx context.Context, id string, label strin
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified webhook '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified webhook '%v'", id)
 	return e, nil
 }
 
@@ -96,7 +96,7 @@ func (s *WebhookService) UpdateIgnoreHostReplacement(ctx context.Context, id str
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified webhook '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified webhook '%v'", id)
 	return e, nil
 }
 
@@ -116,7 +116,7 @@ func (s *WebhookService) UpdateIgnoreHost(ctx context.Context, id string, ignore
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified webhook '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified webhook '%v'", id)
 	return e, nil
 }
 
@@ -134,7 +134,7 @@ func (s *WebhookService) Delete(ctx context.Context, id string) error {
 		return err
 	}
 
-	log.Info().Msgf("Deleted webhook '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Deleted webhook '%v'", id)
 
 	return nil
 }

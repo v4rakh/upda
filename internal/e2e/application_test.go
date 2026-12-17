@@ -125,6 +125,8 @@ func TestApplication(t *testing.T) {
 	secret, _ := str.GenerateSecureRandomString(32)
 	sessionSecret, _ := str.GenerateSecureRandomString(16)
 
+	traces := newOTLPReceiver(t)
+
 	appPort := randomUserPort()
 	appURL := fmt.Sprintf("http://%s:%d", appHost, appPort)
 	checkReadyFn := testAppHTTPReadyCheck(fmt.Sprintf("%s/api/v1/health", appURL), http.StatusOK)
@@ -152,6 +154,8 @@ func TestApplication(t *testing.T) {
 			"LOGGING_LEVEL=debug",
 			"LOGGING_LEVEL_REQUESTS=debug",
 			"LOGGING_ENCODING=console",
+			fmt.Sprintf("OTEL_EXPORTER_OTLP_ENDPOINT=%s", traces.URL),
+			"OTEL_BSP_SCHEDULE_DELAY=100",
 			// the binary is built with -race: stop at the first race, and exit without the default one second delay
 			"GORACE=halt_on_error=1 atexit_sleep_ms=0",
 			// the action pipeline is polled, so short intervals keep the tests quick
@@ -200,5 +204,7 @@ func TestApplication(t *testing.T) {
 		users:       map[string]string{"alice": alicePass, "bob": bobPass},
 		binary:      testBinaryPath,
 		coverageDir: coverageDir,
+		traces:      traces,
+		logs:        app.Logs,
 	})
 }

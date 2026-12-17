@@ -33,7 +33,7 @@ func (r *SecretDbRepo) FindAll(ctx context.Context) ([]*model.Secret, error) {
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Order("key asc").Find(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -48,7 +48,7 @@ func (r *SecretDbRepo) FindById(ctx context.Context, id string) (*model.Secret, 
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrResourceNotFound
@@ -66,7 +66,7 @@ func (r *SecretDbRepo) FindByKey(ctx context.Context, key string) (*model.Secret
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Find(&e, "key = ?", key); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrResourceNotFound
@@ -87,7 +87,7 @@ func (r *SecretDbRepo) Create(ctx context.Context, key string, value string) (*m
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Create(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrDatabaseRowsExpected
@@ -128,7 +128,7 @@ func (r *SecretDbRepo) Delete(ctx context.Context, id string) (int64, error) {
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Delete(&model.Secret{}, "id = ?", id); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	return res.RowsAffected, nil
 }

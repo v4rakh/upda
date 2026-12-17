@@ -134,7 +134,7 @@ func (s *EventService) CreateWithWarnOnly(ctx context.Context, name constant.Eve
 	var err error
 
 	if e, err = s.Create(ctx, name, payload); err != nil {
-		log.Warn().Err(err).Msgf("Could not create event '%s'", name)
+		log.Ctx(ctx).Warn().Err(err).Msgf("Could not create event '%s'", name)
 		return nil
 	}
 
@@ -153,7 +153,7 @@ func (s *EventService) Create(ctx context.Context, name constant.EventName, payl
 		return nil, err
 	}
 
-	log.Info().Msgf("Created event '%v'", e.Name)
+	log.Ctx(ctx).Info().Msgf("Created event '%v'", e.Name)
 
 	return e, err
 }
@@ -179,7 +179,7 @@ func (s *EventService) Delete(ctx context.Context, id string) error {
 		return err
 	}
 
-	log.Info().Msgf("Deleted event '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Deleted event '%v'", id)
 	return nil
 }
 
@@ -230,7 +230,7 @@ func (s *EventService) UpdateState(ctx context.Context, id string, state constan
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified event '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified event '%v'", id)
 	return e, nil
 }
 

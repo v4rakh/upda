@@ -46,21 +46,21 @@ func (s *ActionsCleanTask) configureActionsCleanTask() error {
 		var err error
 
 		if cError, err = s.actionInvocationService.CleanStale(ctx, t, s.taskConfig.ActionsInvokeMaxRetries, constant.ActionInvocationStateError); err != nil {
-			log.Error().Err(err).Msgf("Could not clean up error stale actions older than %s (%s)", s.taskConfig.ActionsCleanStaleMaxAge, t)
+			log.Ctx(ctx).Error().Err(err).Msgf("Could not clean up error stale actions older than %s (%s)", s.taskConfig.ActionsCleanStaleMaxAge, t)
 			return
 		}
 
 		var cSuccess int64
 		if cSuccess, err = s.actionInvocationService.CleanStale(ctx, t, 0, constant.ActionInvocationStateSuccess); err != nil {
-			log.Error().Err(err).Msgf("Could not clean up success stale actions older than %s (%s)", s.taskConfig.ActionsCleanStaleMaxAge, t)
+			log.Ctx(ctx).Error().Err(err).Msgf("Could not clean up success stale actions older than %s (%s)", s.taskConfig.ActionsCleanStaleMaxAge, t)
 			return
 		}
 
 		c := cError + cSuccess
 		if c > 0 {
-			log.Info().Msgf("Cleaned up '%d' stale actions", c)
+			log.Ctx(ctx).Info().Msgf("Cleaned up '%d' stale actions", c)
 		} else {
-			log.Debug().Msg("No stale actions found to clean up")
+			log.Ctx(ctx).Debug().Msg("No stale actions found to clean up")
 		}
 	}
 

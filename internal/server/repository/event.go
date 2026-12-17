@@ -43,7 +43,7 @@ func (r *EventDbRepo) Find(ctx context.Context, id string) (*model.Event, error)
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrResourceNotFound
@@ -74,7 +74,7 @@ func (r *EventDbRepo) Create(ctx context.Context, name string, state string, pay
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Create(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrDatabaseRowsExpected
@@ -115,7 +115,7 @@ func (r *EventDbRepo) Delete(ctx context.Context, id string) (int64, error) {
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Delete(&model.Event{}, "id = ?", id); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	return res.RowsAffected, nil
 }
@@ -127,7 +127,7 @@ func (r *EventDbRepo) DeleteByUpdatedAtBeforeAndStates(ctx context.Context, time
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Where("state IN ?", state).Where("updated_at < ?", time).Delete(&model.Event{}); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return res.RowsAffected, nil
@@ -151,7 +151,7 @@ func (r *EventDbRepo) Window(ctx context.Context, size int, skip int, orderBy st
 		Offset(skip).
 		Limit(size).
 		Find(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -168,7 +168,7 @@ func (r *EventDbRepo) WindowHasNext(ctx context.Context, size int, skip int, ord
 	var e []*model.Event
 
 	if res := r.db.WithContext(ctx).Model(&model.Event{}).Scopes(CriterionEventUpdateID(updateId)).Order(orderBy + " " + order).Offset(skip + size).Limit(1).Find(&e); res.Error != nil {
-		return false, service_error.NewServiceDatabaseError(res.Error)
+		return false, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return len(e) > 0, nil
@@ -185,7 +185,7 @@ func (r *EventDbRepo) FindAllByState(ctx context.Context, limit int, state ...st
 	var e []*model.Event
 
 	if res := r.db.WithContext(ctx).Model(&model.Event{}).Scopes(CriterionEventState(state)).Order("created_at asc").Limit(limit).Find(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -195,7 +195,7 @@ func (r *EventDbRepo) Count(ctx context.Context, state ...string) (int64, error)
 	var c int64
 
 	if res := r.db.WithContext(ctx).Model(&model.Event{}).Scopes(CriterionEventState(state)).Count(&c); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return c, nil

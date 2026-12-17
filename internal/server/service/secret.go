@@ -64,7 +64,7 @@ func (s *SecretService) Insert(ctx context.Context, key string, value string) (*
 		if e, err = s.repo.Create(ctx, key, value); err != nil {
 			return nil, err
 		}
-		log.Info().Msgf("Created secret '%s'", e.Key)
+		log.Ctx(ctx).Info().Msgf("Created secret '%s'", e.Key)
 	} else {
 		return nil, service_error.ErrResourceConflict
 	}
@@ -88,7 +88,7 @@ func (s *SecretService) UpdateValue(ctx context.Context, id string, value string
 		return nil, err
 	}
 
-	log.Info().Msgf("Modified secret '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified secret '%v'", id)
 	return e, nil
 }
 
@@ -106,6 +106,6 @@ func (s *SecretService) Delete(ctx context.Context, id string) error {
 		return err
 	}
 
-	log.Info().Msgf("Deleted secret '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Deleted secret '%v'", id)
 	return nil
 }

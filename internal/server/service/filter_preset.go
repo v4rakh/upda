@@ -39,7 +39,7 @@ func (s *FilterPresetService) Create(ctx context.Context, t constant.FilterPrese
 		return nil, err
 	}
 
-	log.Info().Msgf("Created filter preset '%s' ('%s')", e.Type, e.Label)
+	log.Ctx(ctx).Info().Msgf("Created filter preset '%s' ('%s')", e.Type, e.Label)
 
 	return e, err
 }
@@ -58,6 +58,6 @@ func (s *FilterPresetService) Delete(ctx context.Context, id string) error {
 		return err
 	}
 
-	log.Info().Msgf("Deleted filter preset '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Deleted filter preset '%v'", id)
 	return nil
 }

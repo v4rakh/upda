@@ -67,8 +67,22 @@ func (s *Server) Start(ctx context.Context) {
 	recoveryMiddleware := middlewarePanicRecoveryHandler(cfg.Logging)
 	errorMiddleware := middlewareErrorTransformer()
 
-	// routers init
-	appRouter := s.newEngine(cfg.Server.TrustedProxies, middlewareDetachCancel(), loggingMiddleware, recoveryMiddleware, corsMiddleware, middlewareAppName(), middlewareAppVersion(), errorMiddleware)
+	// tracing is on once an OTLP endpoint is set, nothing is exported otherwise
+	tracingEnabled := os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") != "" || os.Getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") != ""
+	shutdownTracing := func(context.Context) error { return nil }
+	if tracingEnabled {
+		if shutdownTracing, err = initTracing(ctx, db); err != nil {
+			log.Fatal().Err(err).Msg("Cannot initialize tracing")
+		}
+		log.Info().Msg("Tracing enabled, exporting spans over OTLP/HTTP")
+	}
+
+	// routers init, the span comes first so every later middleware logs with its trace ID
+	appMiddleware := []gin.HandlerFunc{middlewareDetachCancel(), loggingMiddleware, recoveryMiddleware, corsMiddleware, middlewareAppName(), middlewareAppVersion(), errorMiddleware}
+	if tracingEnabled {
+		appMiddleware = append([]gin.HandlerFunc{middlewareTracing()}, appMiddleware...)
+	}
+	appRouter := s.newEngine(cfg.Server.TrustedProxies, appMiddleware...)
 	promRouter := s.newEngine(cfg.Server.TrustedProxies, loggingMiddleware, recoveryMiddleware, errorMiddleware)
 
 	separatePromServer := cfg.Prometheus.Enabled && cfg.Prometheus.Port != cfg.Server.Port
@@ -251,6 +265,9 @@ func (s *Server) Start(ctx context.Context) {
 		taskService.Stop()
 		s.stopServer(ctx, appSrv)
 		s.stopServer(ctx, prometheusSrv)
+		if err := shutdownTracing(timeoutCtx); err != nil {
+			log.Warn().Err(err).Msg("Could not flush traces")
+		}
 		close(shutdownDone)
 	}()
 

@@ -100,6 +100,8 @@ type yafeJob struct {
 	apiKey string
 	flow   string
 	inputs map[string]string
+	// the trace of the invocation, continued in yafe
+	traceparent string
 }
 
 // a yafe action enqueues a job through yafe's REST API, which a stub stands in for
@@ -113,7 +115,7 @@ func (env *e2eEnv) testYafeAction(t *testing.T) {
 			Inputs map[string]string `json:"inputs"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
-		jobs <- yafeJob{path: r.URL.Path, apiKey: r.Header.Get("X-Api-Key"), flow: body.Flow, inputs: body.Inputs}
+		jobs <- yafeJob{path: r.URL.Path, apiKey: r.Header.Get("X-Api-Key"), flow: body.Flow, inputs: body.Inputs, traceparent: r.Header.Get("traceparent")}
 		w.WriteHeader(http.StatusAccepted)
 		_, _ = w.Write([]byte(`{"job_id":"e2e-job"}`))
 	}))
@@ -144,6 +146,7 @@ func (env *e2eEnv) testYafeAction(t *testing.T) {
 		assert.Equal(t, "yafe-key", job.apiKey)
 		assert.Equal(t, "deploy", job.flow)
 		assert.Equal(t, map[string]string{"VERSION": "1.2.3"}, job.inputs)
+		assert.NotEmpty(t, job.traceparent, "yafe must continue the invocation's trace")
 	case <-time.After(e2eEventually):
 		t.Fatal("the action did not enqueue a job")
 	}

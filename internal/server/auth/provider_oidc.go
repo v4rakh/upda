@@ -58,7 +58,7 @@ func (p *OidcProvider) ProtectedMiddleware() []gin.HandlerFunc {
 		}
 
 		if profile, err := p.verify(c, header[len(bearerPrefix):]); err != nil {
-			log.Debug().Err(err).Msg("Rejecting access token")
+			log.Ctx(c.Request.Context()).Debug().Err(err).Msg("Rejecting access token")
 		} else {
 			c.Set(contextKeyOidcProfile, profile)
 		}

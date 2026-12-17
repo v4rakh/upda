@@ -1,6 +1,7 @@
 package service_error
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -56,8 +57,8 @@ func NewServiceErrorHttp(status int, err error) error {
 }
 
 // NewServiceDatabaseError returns an error that formats as the given text and aligns with builtin error
-func NewServiceDatabaseError(err error) error {
-	log.Error().Err(err).Msg("database error")
+func NewServiceDatabaseError(ctx context.Context, err error) error {
+	log.Ctx(ctx).Error().Err(err).Msg("database error")
 	return NewServiceError(ErrCodeGeneral, errors.New("a database error occurred"))
 }
 

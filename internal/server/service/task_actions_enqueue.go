@@ -38,7 +38,7 @@ func (s *ActionsEnqueueTask) configureActionsEnqueueTask() error {
 
 	runnable := func(ctx context.Context) {
 		if err := s.actionInvocationService.Enqueue(ctx, s.taskConfig.ActionsEnqueueBatchSize); err != nil {
-			log.Error().Err(err).Msg("Could not enqueue actions")
+			log.Ctx(ctx).Error().Err(err).Msg("Could not enqueue actions")
 		}
 	}
 

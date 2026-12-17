@@ -81,7 +81,7 @@ func (s *UpdateStateDefinitionService) Create(ctx context.Context, name string, 
 		return nil, err
 	}
 
-	log.Info().Msgf("Created update state definition '%s'", e.Name)
+	log.Ctx(ctx).Info().Msgf("Created update state definition '%s'", e.Name)
 	return e, nil
 }
 
@@ -126,7 +126,7 @@ func (s *UpdateStateDefinitionService) Update(ctx context.Context, id string, na
 		return nil, err
 	}
 
-	log.Info().Msgf("Updated update state definition '%s'", e.Name)
+	log.Ctx(ctx).Info().Msgf("Updated update state definition '%s'", e.Name)
 	return e, nil
 }
 
@@ -159,7 +159,7 @@ func (s *UpdateStateDefinitionService) Delete(ctx context.Context, id string) er
 		return err
 	}
 
-	log.Info().Msgf("Deleted update state definition '%s'", existing.Name)
+	log.Ctx(ctx).Info().Msgf("Deleted update state definition '%s'", existing.Name)
 	return nil
 }
 
@@ -172,6 +172,6 @@ func (s *UpdateStateDefinitionService) Reorder(ctx context.Context, items []dto.
 		return err
 	}
 
-	log.Info().Msgf("Reordered %d update state definitions", len(items))
+	log.Ctx(ctx).Info().Msgf("Reordered %d update state definitions", len(items))
 	return nil
 }

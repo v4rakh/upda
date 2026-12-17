@@ -46,14 +46,14 @@ func (s *EventsCleanTask) configureEventsCleanTask() error {
 		var c int64
 
 		if c, err = s.eventService.CleanStale(ctx, t, constant.EventStateCreated, constant.EventStateEnqueued); err != nil {
-			log.Error().Err(err).Msgf("Could not clean up stale events older than %s (%s)", s.taskConfig.EventCleanStaleMaxAge, t)
+			log.Ctx(ctx).Error().Err(err).Msgf("Could not clean up stale events older than %s (%s)", s.taskConfig.EventCleanStaleMaxAge, t)
 			return
 		}
 
 		if c > 0 {
-			log.Info().Msgf("Cleaned up '%d' stale events", c)
+			log.Ctx(ctx).Info().Msgf("Cleaned up '%d' stale events", c)
 		} else {
-			log.Debug().Msg("No stale events found to clean up")
+			log.Ctx(ctx).Debug().Msg("No stale events found to clean up")
 		}
 	}
 

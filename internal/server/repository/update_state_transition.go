@@ -34,7 +34,7 @@ func (r *UpdateStateTransitionDbRepo) FindAll(ctx context.Context) ([]*model.Upd
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Preload("FromState").Preload("ToState").Find(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -49,7 +49,7 @@ func (r *UpdateStateTransitionDbRepo) Find(ctx context.Context, id string) (*mod
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Preload("FromState").Preload("ToState").Find(&e, "id = ?", id); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrResourceNotFound
@@ -67,7 +67,7 @@ func (r *UpdateStateTransitionDbRepo) FindByFromStateId(ctx context.Context, fro
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Preload("FromState").Preload("ToState").Where("from_state_id = ?", fromStateId).Find(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -85,7 +85,7 @@ func (r *UpdateStateTransitionDbRepo) FindByFromStateName(ctx context.Context, f
 		Joins("JOIN update_state_definitions ON update_state_definitions.id = update_state_transitions.from_state_id").
 		Where("update_state_definitions.name = ?", fromStateName).
 		Find(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -102,7 +102,7 @@ func (r *UpdateStateTransitionDbRepo) IsTransitionAllowed(ctx context.Context, f
 		Joins("JOIN update_state_definitions AS to_state ON to_state.id = update_state_transitions.to_state_id").
 		Where("from_state.name = ? AND to_state.name = ?", fromStateName, toStateName).
 		Count(&count); res.Error != nil {
-		return false, service_error.NewServiceDatabaseError(res.Error)
+		return false, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return count > 0, nil
@@ -115,7 +115,7 @@ func (r *UpdateStateTransitionDbRepo) Exists(ctx context.Context, fromStateId st
 
 	var count int64
 	if res := r.db.WithContext(ctx).Model(&model.UpdateStateTransition{}).Where("from_state_id = ? AND to_state_id = ?", fromStateId, toStateId).Count(&count); res.Error != nil {
-		return false, service_error.NewServiceDatabaseError(res.Error)
+		return false, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return count > 0, nil
@@ -133,7 +133,7 @@ func (r *UpdateStateTransitionDbRepo) Create(ctx context.Context, fromStateId st
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Create(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrDatabaseRowsExpected
@@ -150,7 +150,7 @@ func (r *UpdateStateTransitionDbRepo) Delete(ctx context.Context, id string) (in
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Delete(&model.UpdateStateTransition{}, "id = ?", id); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	return res.RowsAffected, nil
 }

@@ -44,7 +44,7 @@ func (s *UpdateService) GetAll(ctx context.Context) ([]*model.Update, error) {
 func (s *UpdateService) Upsert(ctx context.Context, application string, provider string, host string, version string, metadata interface{}) (*model.Update, error) {
 	e, err := s.upsert(ctx, application, provider, host, version, metadata)
 	if err != nil && errors.Is(err, service_error.ErrResourceConflict) {
-		log.Debug().Msgf("Update '%s/%s/%s' was created concurrently, retrying as an update", application, provider, host)
+		log.Ctx(ctx).Debug().Msgf("Update '%s/%s/%s' was created concurrently, retrying as an update", application, provider, host)
 		return s.upsert(ctx, application, provider, host, version, metadata)
 	}
 
@@ -74,31 +74,31 @@ func (s *UpdateService) upsert(ctx context.Context, application string, provider
 			return nil, err
 		}
 		s.eventService.CreateUpdateCreated(ctx, e)
-		log.Info().Msgf("Created update '%v'", e)
+		log.Ctx(ctx).Info().Msgf("Created update '%v'", e)
 	} else {
 		old := e
 
 		// Check if current state has SkipOnNewVersion flag
 		currentStateDef, stateErr := s.stateDefService.GetByName(ctx, e.State)
 		if stateErr != nil {
-			log.Warn().Msgf("Could not find state definition for '%s', proceeding with update", e.State)
+			log.Ctx(ctx).Warn().Msgf("Could not find state definition for '%s', proceeding with update", e.State)
 		} else if currentStateDef.SkipOnNewVersion {
-			log.Info().Msgf("Skipping update '%v' in state '%s' (skipOnNewVersion=true)", e.ID, e.State)
+			log.Ctx(ctx).Info().Msgf("Skipping update '%v' in state '%s' (skipOnNewVersion=true)", e.ID, e.State)
 			return e, nil
 		}
 
 		if e, err = s.repo.Update(ctx, e.ID.String(), version, metadata); err != nil {
 			return nil, err
 		}
-		log.Info().Msgf("Updated update '%v'", e)
+		log.Ctx(ctx).Info().Msgf("Updated update '%v'", e)
 
 		// this reset is deliberately exempt from the transition policy UpdateState enforces: a new version
 		// must return the update to triage even where that transition edge was removed
 		initialState, initErr := s.stateDefService.GetInitial(ctx)
 		if initErr != nil {
-			log.Warn().Msg("Could not find initial state for reset")
+			log.Ctx(ctx).Warn().Msg("Could not find initial state for reset")
 		} else if e.State != initialState.Name {
-			log.Info().Msgf("Setting update '%v' state from '%s' to initial state '%s'", e.ID, e.State, initialState.Name)
+			log.Ctx(ctx).Info().Msgf("Setting update '%v' state from '%s' to initial state '%s'", e.ID, e.State, initialState.Name)
 			if e, err = s.repo.UpdateState(ctx, e.ID.String(), initialState.Name); err != nil {
 				return nil, err
 			}
@@ -148,7 +148,7 @@ func (s *UpdateService) UpdateState(ctx context.Context, id string, state string
 
 	s.eventService.CreateUpdateUpdated(ctx, oldUpdate, e)
 
-	log.Info().Msgf("Modified update '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Modified update '%v'", id)
 	return e, nil
 }
 
@@ -169,7 +169,7 @@ func (s *UpdateService) Delete(ctx context.Context, id string) error {
 
 	s.eventService.CreateUpdateDeleted(ctx, e)
 
-	log.Info().Msgf("Deleted update '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Deleted update '%v'", id)
 	return nil
 }
 

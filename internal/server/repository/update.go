@@ -37,7 +37,7 @@ func (r *UpdateDbRepo) FindAll(ctx context.Context) ([]*model.Update, error) {
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Find(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -52,7 +52,7 @@ func (r *UpdateDbRepo) Find(ctx context.Context, id string) (*model.Update, erro
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrResourceNotFound
@@ -70,7 +70,7 @@ func (r *UpdateDbRepo) FindBy(ctx context.Context, application string, provider 
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Find(&e, &model.Update{Application: application, Provider: provider, Host: host}); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	if res.RowsAffected == 0 || e == nil {
@@ -107,7 +107,7 @@ func (r *UpdateDbRepo) Create(ctx context.Context, application string, provider 
 		if errors.Is(res.Error, gorm.ErrDuplicatedKey) {
 			return nil, service_error.ErrResourceConflict
 		}
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrDatabaseRowsExpected
@@ -181,7 +181,7 @@ func (r *UpdateDbRepo) Delete(ctx context.Context, id string) (int64, error) {
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Delete(&model.Update{}, "id = ?", id); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	return res.RowsAffected, nil
 }
@@ -206,7 +206,7 @@ func (r *UpdateDbRepo) Paginate(ctx context.Context, page int, pageSize int, ord
 	}
 
 	if res := r.db.WithContext(ctx).Scopes(allGetUpdateCriterion(searchTerm, searchIn, state)).Order(orderBy + " " + order).Offset(offset).Limit(pageSize).Find(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -216,7 +216,7 @@ func (r *UpdateDbRepo) Count(ctx context.Context, searchTerm string, searchIn st
 	var c int64
 
 	if res := r.db.WithContext(ctx).Model(&model.Update{}).Scopes(allGetUpdateCriterion(searchTerm, searchIn, state)).Count(&c); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return c, nil

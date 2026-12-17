@@ -113,7 +113,7 @@ func (s *UpdateStateTransitionService) Create(ctx context.Context, fromStateId s
 		return nil, err
 	}
 
-	log.Info().Msgf("Created update state transition from '%s' to '%s'", e.FromState.Name, e.ToState.Name)
+	log.Ctx(ctx).Info().Msgf("Created update state transition from '%s' to '%s'", e.FromState.Name, e.ToState.Name)
 	return e, nil
 }
 
@@ -131,6 +131,6 @@ func (s *UpdateStateTransitionService) Delete(ctx context.Context, id string) er
 		return err
 	}
 
-	log.Info().Msgf("Deleted update state transition from '%s' to '%s'", existing.FromState.Name, existing.ToState.Name)
+	log.Ctx(ctx).Info().Msgf("Deleted update state transition from '%s' to '%s'", existing.FromState.Name, existing.ToState.Name)
 	return nil
 }

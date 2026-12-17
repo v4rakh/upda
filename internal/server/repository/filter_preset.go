@@ -34,7 +34,7 @@ func (r *FilterPresetDbRepo) FindByType(ctx context.Context, t string) ([]*model
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Order("label asc").Find(&e, "type = ?", t); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil
@@ -49,7 +49,7 @@ func (r *FilterPresetDbRepo) FindById(ctx context.Context, id string) (*model.Fi
 	var res *gorm.DB
 
 	if res = r.db.WithContext(ctx).Find(&e, "id = ?", id); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrResourceNotFound
@@ -72,7 +72,7 @@ func (r *FilterPresetDbRepo) Create(ctx context.Context, t string, label string,
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Create(&e); res.Error != nil {
-		return nil, service_error.NewServiceDatabaseError(res.Error)
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return nil, service_error.ErrDatabaseRowsExpected
@@ -88,7 +88,7 @@ func (r *FilterPresetDbRepo) Delete(ctx context.Context, id string) (int64, erro
 
 	var res *gorm.DB
 	if res = r.db.WithContext(ctx).Delete(&model.FilterPreset{}, "id = ?", id); res.Error != nil {
-		return 0, service_error.NewServiceDatabaseError(res.Error)
+		return 0, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 	return res.RowsAffected, nil
 }

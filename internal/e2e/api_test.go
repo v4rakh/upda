@@ -38,6 +38,10 @@ type e2eEnv struct {
 	// the binary under test and where it writes its coverage, for the commands it runs as a client
 	binary      string
 	coverageDir string
+	// every span the binary exported
+	traces *otlpReceiver
+	// everything the binary logged so far
+	logs func() string
 }
 
 func runE2E(t *testing.T, env *e2eEnv) {
@@ -59,6 +63,7 @@ func runE2E(t *testing.T, env *e2eEnv) {
 	t.Run("state transitions", env.testStateTransitions)
 	t.Run("state reorder", env.testStateReorder)
 	t.Run("cli webhook send", env.testCLIWebhookSend)
+	t.Run("tracing", env.testTracing)
 	t.Run("web interface", env.testWebInterface)
 }
 
