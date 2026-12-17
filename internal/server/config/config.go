@@ -241,7 +241,6 @@ type Prometheus struct {
 	Enabled           bool          `env:"PROMETHEUS_ENABLED,default=false"`
 	Port              int           `env:"PROMETHEUS_PORT,default=9090"               validate:"required_if=Enabled true,gte=1"`
 	Listen            string        `env:"PROMETHEUS_LISTEN,default=127.0.0.1"`
-	RefreshInterval   time.Duration `env:"PROMETHEUS_REFRESH_INTERVAL,default=60s"    validate:"required_if=Enabled true,gte=0"`
 	ReadHeaderTimeout time.Duration `env:"PROMETHEUS_READ_HEADER_TIMEOUT,default=30s" validate:"gte=0"`
 }
 

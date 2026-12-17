@@ -314,7 +314,6 @@ startup fails when it cannot be read, carries no certificate, or is set with TLS
 | PROMETHEUS_ENABLED             | false     | Serves Prometheus metrics under `/metrics` on their own server.           |
 | PROMETHEUS_PORT                | 9090      | Port of the metrics server, must differ from `SERVER_PORT`.               |
 | PROMETHEUS_LISTEN              | 127.0.0.1 | Network address for the metrics server, `0.0.0.0` in the container image. |
-| PROMETHEUS_REFRESH_INTERVAL    | 60s       | Refresh interval for metrics collection.                                  |
 | PROMETHEUS_READ_HEADER_TIMEOUT | 30s       | Time allowed for reading request headers.                                 |
 
 ### Tracing

@@ -85,11 +85,9 @@ func (s *Server) Start(ctx context.Context) {
 	appRouter := s.newEngine(cfg.Server.TrustedProxies, appMiddleware...)
 	promRouter := s.newEngine(cfg.Server.TrustedProxies, loggingMiddleware, recoveryMiddleware, errorMiddleware)
 
-	var prometheusService *service.PrometheusService
 	if cfg.Prometheus.Enabled {
 		// metrics are only served on their own server, so an ingress for the app does not expose them
-		prometheusService = service.NewPrometheusService(promRouter, cfg.Prometheus)
-		appRouter.Use(prometheusService.GetProm().Instrument())
+		appRouter.Use(newPrometheus(promRouter).Instrument())
 	}
 
 	// repositories init
@@ -140,10 +138,6 @@ func (s *Server) Start(ctx context.Context) {
 	actionsInvokeTask := service.NewActionsInvokeTask(actionInvocationService, taskService, cfg.Task)
 	if err = actionsInvokeTask.Init(); err != nil {
 		log.Fatal().Err(err).Msg("Task actions invoke initialization failed")
-	}
-	prometheusTask := service.NewPrometheusTask(updateService, updateStateDefinitionService, eventService, webhookService, actionService, prometheusService, taskService, cfg.Prometheus)
-	if err = prometheusTask.Init(); err != nil {
-		log.Fatal().Err(err).Msg("Task prometheus task initialization failed")
 	}
 
 	taskService.Start()

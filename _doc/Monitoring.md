@@ -1,28 +1,13 @@
 # Monitoring
 
-_upda_ exposes managed _updates_ as [prometheus](https://prometheus.io) metrics, so that you can easily build a
-dashboard in [Grafana](https://grafana.com), or even attach alerts to pending updates
-via [alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/).
+_upda_ exposes [Prometheus](https://prometheus.io) metrics about itself: memory, garbage collection and goroutines of
+the Go runtime, and the requests to its API with their status and duration. To be notified about updates, use
+[actions](./Usage.md#actions) instead.
 
-To enable prometheus exporters of _upda_, please visit the [Configuration](./Configuration.md) section.
-
-When `PROMETHEUS_ENABLED` is set to `true`, default metrics about memory utilization, but also custom metrics specific
-to _upda_ are exposed under `/metrics` on a server of their own, listening on `PROMETHEUS_PORT` (default `9090`). It is
-not protected, so it only listens on `127.0.0.1` unless `PROMETHEUS_LISTEN` says otherwise (`0.0.0.0` in the container
-image). Keep the port off public networks, e.g., don't route an ingress or reverse proxy to it.
-
-The custom metrics are gauges, refreshed every `PROMETHEUS_REFRESH_INTERVAL`:
-
-| Metric                  | Labels  | Description                                            |
-|:------------------------|:--------|:-------------------------------------------------------|
-| `upda_updates_all`      | -       | Number of all updates                                  |
-| `upda_updates_by_state` | `state` | Number of updates per state, `0` for unused states     |
-| `upda_webhooks`         | -       | Number of webhooks                                     |
-| `upda_events`           | -       | Number of events                                       |
-| `upda_actions`          | -       | Number of actions                                      |
-
-When the database cannot be read, the gauges keep their last values. For example, alert on pending updates with
-`upda_updates_by_state{state="pending"} > 0`.
+When `PROMETHEUS_ENABLED` is set to `true`, the metrics are exposed under `/metrics` on a server of their own, listening
+on `PROMETHEUS_PORT` (default `9090`), see [Configuration](./Configuration.md). It is not protected, so it only listens
+on `127.0.0.1` unless `PROMETHEUS_LISTEN` says otherwise (`0.0.0.0` in the container image). Keep the port off public
+networks, e.g., don't route an ingress or reverse proxy to it.
 
 A Prometheus scrape configuration might look like the following.
 
@@ -33,14 +18,11 @@ scrape_configs:
       - targets: ['<ip address of upda>:9090']
 ```
 
-There are two types of [Grafana](https://grafana.com) dashboards:
-
-* [upda specific with custom metrics](./grafana/upda.json)
-* [general Go resource and HTTP request/response](./grafana/go_ginprom.json)
+There is a [Grafana](https://grafana.com) [dashboard](./grafana/go_ginprom.json) for these metrics.
 
 > Instead of importing the dashboard directly with Grafana, create a new Dashboard from scratch, directly go into
-> Settings and inside the JSON Model, replace all contents with the contents of either of the above files. This keeps
-> the generic "datasource" selection.
+> Settings and inside the JSON Model, replace all contents with the contents of the above file. This keeps the generic
+> "datasource" selection.
 
 ## Tracing
 

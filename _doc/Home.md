@@ -40,8 +40,8 @@ Curious about **[Use Cases](./UseCases.md)** or an **[example workflow](./Exampl
 - **History of actions**: You can view logs of [past actions](./Usage.md#history-of-actions) triggered by updates.
 - **Events**: _upda_ records [events](./Usage.md#see-what-has-changed), such as when an update changes state or version,
   providing an audit trail of what changed and when.
-- **Metrics exporter**: It provides a Prometheus endpoint so that update-related statistics can
-  be [monitored](./Monitoring.md) externally.
+- **Monitoring**: It provides a Prometheus endpoint and traces over OTLP, so that _upda_ itself can
+  be [monitored](./Monitoring.md).
 
 In short, _upda_ acts as a **central orchestrator for updates**, combining data ingestion, state management, and
 event-triggered integrations to external systems.
