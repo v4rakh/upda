@@ -4,6 +4,7 @@ enum ApiTags {
 	Updates = 'Updates',
 	Webhooks = 'Webhooks',
 	Secrets = 'Secrets',
+	ApiKeys = 'ApiKeys',
 	Constants = 'Constants',
 	Comments = 'Comments',
 	Actions = 'Actions',

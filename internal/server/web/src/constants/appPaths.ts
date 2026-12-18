@@ -5,6 +5,7 @@ enum AppPaths {
 	UPDATES = 'updates',
 	WEBHOOKS = 'webhooks',
 	SECRETS = 'secrets',
+	API_KEYS = 'api-keys',
 	CONSTANTS = 'constants',
 	ACTIONS = 'actions',
 	ACTION_INVOCATIONS = 'action-invocations',

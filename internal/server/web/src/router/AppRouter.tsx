@@ -6,6 +6,7 @@ import getConfiguration from '../getConfiguration';
 import AppLayout from '../layout/AppLayout';
 import ActionInvocationsPage from '../pages/action-invocations/ActionInvocationsPage';
 import ActionsPage from '../pages/actions/ActionsPage';
+import ApiKeysPage from '../pages/api-keys/ApiKeysPage';
 import ConstantsPage from '../pages/constants/ConstantsPage';
 import ErrorPage404 from '../pages/error-pages/ErrorPage404';
 import EventsPage from '../pages/events/EventsPage';
@@ -80,6 +81,14 @@ const AppRouter = () => {
 					element={
 						<RequireAuth role={Role.ADMIN}>
 							<SecretsPage />
+						</RequireAuth>
+					}
+				/>
+				<Route
+					path={AppPaths.API_KEYS}
+					element={
+						<RequireAuth>
+							<ApiKeysPage />
 						</RequireAuth>
 					}
 				/>

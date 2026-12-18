@@ -102,7 +102,11 @@ describe('PrimaryMenu on a phone', () => {
 		expect(drawer?.querySelector('.ant-menu-submenu-open .ant-menu-sub')).not.toBeNull();
 
 		const titles = drawer?.querySelectorAll('.ant-menu-item-group-title');
-		expect([...(titles ?? [])].map((e) => e.textContent)).toEqual(['group_automation', 'group_workflow']);
+		expect([...(titles ?? [])].map((e) => e.textContent)).toEqual([
+			'group_automation',
+			'group_workflow',
+			'group_access'
+		]);
 		expect(drawer?.textContent).toContain('secrets');
 		expect(drawer?.textContent).toContain('state_transitions');
 	});
@@ -144,6 +148,7 @@ describe('PrimaryMenu per role', () => {
 		const text = entries();
 		expect(text).toContain('updates');
 		expect(text).toContain('events');
+		expect(text).toContain('api_keys');
 		expect(text).not.toContain('group_configuration');
 		expect(text).not.toContain('action_invocations');
 	});

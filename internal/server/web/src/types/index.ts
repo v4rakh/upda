@@ -4,6 +4,7 @@ export * from './info';
 export * from './update';
 export * from './webhook';
 export * from './secret';
+export * from './apiKey';
 export * from './constant';
 export * from './comment';
 export * from './actions';

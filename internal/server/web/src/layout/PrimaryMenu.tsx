@@ -12,6 +12,7 @@ import {
 	ClockCircleOutlined,
 	FolderOutlined,
 	HistoryOutlined,
+	KeyOutlined,
 	LinkOutlined,
 	LoadingOutlined,
 	LockOutlined,
@@ -95,6 +96,7 @@ const PrimaryMenu: FC<PrimaryMenuProps> = ({ t }): ReactNode => {
 			return [
 				navItem(AppPaths.UPDATES, t('updates'), <UnorderedListOutlined />),
 				navItem(AppPaths.EVENTS, t('events'), <ClockCircleOutlined />),
+				navItem(AppPaths.API_KEYS, t('api_keys'), <KeyOutlined />),
 				logoutItem
 			];
 		}
@@ -125,6 +127,12 @@ const PrimaryMenu: FC<PrimaryMenuProps> = ({ t }): ReactNode => {
 							navItem(AppPaths.STATE_DEFINITIONS, t('state_definitions'), <PartitionOutlined />),
 							navItem(AppPaths.STATE_TRANSITIONS, t('state_transitions'), <SwapOutlined />)
 						]
+					},
+					{
+						type: 'group',
+						label: t('group_access'),
+						key: 'menu_access',
+						children: [navItem(AppPaths.API_KEYS, t('api_keys'), <KeyOutlined />)]
 					}
 				]
 			},
