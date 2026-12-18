@@ -237,6 +237,10 @@ type Webhook struct {
 	MaxBodySize int64 `env:"WEBHOOKS_MAX_BODY_SIZE,default=1048576" validate:"required,gte=1"`
 }
 
+type Mcp struct {
+	Enabled bool `env:"MCP_ENABLED,default=false"`
+}
+
 type Prometheus struct {
 	Enabled           bool          `env:"PROMETHEUS_ENABLED,default=false"`
 	Port              int           `env:"PROMETHEUS_PORT,default=9090"               validate:"required_if=Enabled true,gte=1"`
@@ -251,6 +255,7 @@ type Configuration struct {
 	Database                    *Database
 	Lock                        *Lock
 	Logging                     *Logging
+	Mcp                         *Mcp
 	Prometheus                  *Prometheus
 	Secret                      *Secret
 	Server                      *Server
@@ -402,6 +407,7 @@ func LoadFromEnvironment(ctx context.Context) (*Configuration, *gorm.DB) {
 	log.Info().Msg("Configuration: Database ***REDACTED***")
 	log.Info().Msg("Configuration: Lock ***REDACTED***")
 	log.Info().Msgf("Configuration: Logging %+v", lc)
+	log.Info().Msgf("Configuration: Mcp %+v", c.Mcp)
 	log.Info().Msgf("Configuration: Prometheus %+v", c.Prometheus)
 	log.Info().Msg("Configuration: Secret ***REDACTED***")
 	log.Info().Msgf("Configuration: Server %+v", c.Server)

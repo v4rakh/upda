@@ -6,9 +6,14 @@ import { createRoot, Root } from 'react-dom/client';
 
 const navigate = vi.fn();
 const profile = vi.hoisted(() => ({ preferredUsername: 'tester', roles: ['viewer', 'operator', 'admin'] }));
+const mcp = vi.hoisted(() => ({ enabled: true }));
 
 vi.mock('react-router', () => ({
 	useNavigate: () => navigate
+}));
+
+vi.mock('../utils/featureHelper', () => ({
+	mcpEnabled: () => mcp.enabled
 }));
 
 vi.mock('../auth/AuthContext', () => ({
@@ -68,6 +73,7 @@ afterEach(() => {
 	document.body.innerHTML = '';
 	navigate.mockReset();
 	profile.roles = ['viewer', 'operator', 'admin'];
+	mcp.enabled = true;
 });
 
 describe('PrimaryMenu on a phone', () => {
@@ -158,6 +164,13 @@ describe('PrimaryMenu per role', () => {
 		render(375);
 
 		expect(entries()).not.toContain('group_configuration');
+	});
+
+	it('hides API keys without MCP', () => {
+		mcp.enabled = false;
+		render(375);
+
+		expect(entries()).not.toContain('api_keys');
 	});
 
 	it('leaves a user without a role only the logout', () => {

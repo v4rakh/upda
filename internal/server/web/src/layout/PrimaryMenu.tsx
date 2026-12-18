@@ -5,6 +5,7 @@ import { useHasRole } from '../auth/useHasRole';
 import AppPaths from '../constants/appPaths';
 import { Role } from '../types';
 import { useLargestScreenSize } from '../use/useLargestScreenSize';
+import { mcpEnabled } from '../utils/featureHelper';
 import { getPageFullPath } from '../utils/urlHelper';
 import {
 	BarsOutlined,
@@ -96,7 +97,7 @@ const PrimaryMenu: FC<PrimaryMenuProps> = ({ t }): ReactNode => {
 			return [
 				navItem(AppPaths.UPDATES, t('updates'), <UnorderedListOutlined />),
 				navItem(AppPaths.EVENTS, t('events'), <ClockCircleOutlined />),
-				navItem(AppPaths.API_KEYS, t('api_keys'), <KeyOutlined />),
+				...(mcpEnabled() ? [navItem(AppPaths.API_KEYS, t('api_keys'), <KeyOutlined />)] : []),
 				logoutItem
 			];
 		}
@@ -128,12 +129,16 @@ const PrimaryMenu: FC<PrimaryMenuProps> = ({ t }): ReactNode => {
 							navItem(AppPaths.STATE_TRANSITIONS, t('state_transitions'), <SwapOutlined />)
 						]
 					},
-					{
-						type: 'group',
-						label: t('group_access'),
-						key: 'menu_access',
-						children: [navItem(AppPaths.API_KEYS, t('api_keys'), <KeyOutlined />)]
-					}
+					...(mcpEnabled()
+						? [
+								{
+									type: 'group' as const,
+									label: t('group_access'),
+									key: 'menu_access',
+									children: [navItem(AppPaths.API_KEYS, t('api_keys'), <KeyOutlined />)]
+								}
+							]
+						: [])
 				]
 			},
 			{

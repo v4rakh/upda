@@ -10,6 +10,7 @@ import (
 
 	"git.myservermanager.com/varakh/upda/internal/server/auth"
 	"git.myservermanager.com/varakh/upda/internal/server/constant"
+	"git.myservermanager.com/varakh/upda/internal/server/handler"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,7 +60,7 @@ func TestProtectedRouteRoles(t *testing.T) {
 		r.Use(gin.RecoveryWithWriter(io.Discard), middlewareErrorTransformer(), func(c *gin.Context) {
 			c.Set(auth.RouteContext, &auth.Profile{Subject: "s", Roles: roles})
 		})
-		registerProtectedRoutes(r.Group(""), protectedHandlers{})
+		registerProtectedRoutes(r.Group(""), protectedHandlers{apiKey: &handler.ApiKeyHandler{}})
 		return r
 	}
 
@@ -91,5 +92,16 @@ func TestProtectedRouteRoles(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestApiKeyRoutesNeedMcp(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	r := gin.New()
+	registerProtectedRoutes(r.Group(""), protectedHandlers{})
+
+	for _, route := range r.Routes() {
+		assert.NotContains(t, route.Path, "/api-keys")
 	}
 }

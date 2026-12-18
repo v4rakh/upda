@@ -313,3 +313,35 @@ application with the ease of one click.
 For a full activity view, head over to the Events page or the tab for a specific update.
 
 ![img](./img/events.png)
+
+## MCP
+
+With `MCP_ENABLED=true`, AI agents such as Claude Code, Cursor or VS Code reach _upda_ through the
+[Model Context Protocol](https://modelcontextprotocol.io) over streamable HTTP at `<SERVER_BASE_PATH>api/v1/mcp`.
+
+An agent authenticates with an API key, created under _API keys_ in the web interface. The key is shown once.
+It acts as the user who created it, with a role chosen at creation and at most that user's own, and it works the same
+with session and OpenID Connect authentication. Keys expire after 90 days unless another date or none is chosen.
+Users see and revoke their own keys, admins every key. With OpenID Connect, a key keeps its role after the
+identity provider takes the user's role away, until it expires or is revoked.
+
+```shell
+claude mcp add --transport http upda https://upda.example.com/api/v1/mcp \
+  --header "Authorization: Bearer upda_..."
+```
+
+| Tool               | Role     | Does                                                          |
+|--------------------|----------|---------------------------------------------------------------|
+| list_updates       | viewer   | Lists updates, filtered by search term and states.            |
+| get_update         | viewer   | Gets an update with its metadata.                             |
+| list_update_states | viewer   | Lists states and the transitions allowed between them.        |
+| list_events        | viewer   | Lists events, optionally those of one update.                 |
+| list_comments      | viewer   | Lists the comments of an update.                              |
+| set_update_state   | operator | Moves an update into another state.                           |
+| add_comment        | operator | Comments on an update as the key's owner.                     |
+
+An agent only sees the tools its key's role allows. Both writing tools are marked destructive, because they create
+events which may run [actions](#actions) against external systems, so agents ask before calling them.
+
+Webhooks are public, so whoever can send one controls the application, host, version and metadata an agent reads.
+Give keys the least role the agent needs, and keep confirmation prompts for writing tools on.

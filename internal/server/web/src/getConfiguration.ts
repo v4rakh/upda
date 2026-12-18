@@ -11,6 +11,7 @@ interface Configuration {
 	VITE_BASE_PATH: string;
 	VITE_TITLE: string;
 	VITE_ENABLE_FOOTER: number;
+	VITE_MCP_ENABLED: number;
 	VITE_AUTH_TYPE: AuthType;
 	VITE_AUTH_OIDC_AUTHORITY: string;
 	VITE_AUTH_OIDC_CLIENT_ID: string;

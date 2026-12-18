@@ -157,7 +157,11 @@ func (s *Server) Start(ctx context.Context) {
 	commentHandler := handler.NewCommentHandler(updateService, commentService)
 	updateStateDefinitionHandler := handler.NewUpdateStateDefinitionHandler(updateStateDefinitionService)
 	updateStateTransitionHandler := handler.NewUpdateStateTransitionHandler(updateStateTransitionService)
-	apiKeyHandler := handler.NewApiKeyHandler(apiKeyService)
+	// only MCP accepts API keys, without it they would be credentials nothing takes
+	var apiKeyHandler *handler.ApiKeyHandler
+	if cfg.Mcp.Enabled {
+		apiKeyHandler = handler.NewApiKeyHandler(apiKeyService)
+	}
 
 	infoHandler := handler.NewInfoHandler(cfg.App)
 	healthHandler := handler.NewHealthHandler()
@@ -166,7 +170,7 @@ func (s *Server) Start(ctx context.Context) {
 	if cfg.Webinterface.Enabled && !cfg.App.Development {
 		cacheControl := middlewareCacheControl(cfg.WebinterfaceCacheControl)
 		securityHeaders := middlewareSecurityHeaders(cfg.WebinterfaceSecurityHeaders)
-		webinterfaceHandler := handler.NewWebinterfaceHandler(cfg.Webinterface, cfg.Auth)
+		webinterfaceHandler := handler.NewWebinterfaceHandler(cfg.Webinterface, cfg.Auth, cfg.Mcp)
 		appRouter.GET(cfg.Server.BasePath+"ui/conf/runtime-config.js", cacheControl, securityHeaders, webinterfaceHandler.GetConfig)
 
 		targetFSPath := "web/build"
@@ -224,6 +228,13 @@ func (s *Server) Start(ctx context.Context) {
 		updateStateTransition: updateStateTransitionHandler,
 		apiKey:                apiKeyHandler,
 	})
+
+	if cfg.Mcp.Enabled {
+		mcpHandler := handler.NewMcpHandler(apiKeyService, updateService, eventService, commentService, updateStateDefinitionService, updateStateTransitionService)
+		// outside the protected group: an API key authenticates here, the same with session and OIDC
+		appRouter.POST(cfg.Server.BasePath+"api/v1/mcp", mcpHandler.Serve)
+		log.Info().Msg("Serving MCP")
+	}
 
 	// start servers (run in separate goroutines)
 	appSrv := s.newServer(appRouter, fmt.Sprintf("%s:%d", cfg.Server.Listen, cfg.Server.Port), cfg.Server.ReadHeaderTimeout)
@@ -570,7 +581,9 @@ func registerProtectedRoutes(protected *gin.RouterGroup, h protectedHandlers) {
 	admin.POST("/update-state-transitions", middlewareEnforceJsonContentType(), h.updateStateTransition.Create)
 	admin.DELETE("/update-state-transitions/:id", h.updateStateTransition.Delete)
 
-	viewer.GET("/api-keys", h.apiKey.GetAll)
-	viewer.POST("/api-keys", middlewareEnforceJsonContentType(), h.apiKey.Create)
-	viewer.DELETE("/api-keys/:id", h.apiKey.Delete)
+	if h.apiKey != nil {
+		viewer.GET("/api-keys", h.apiKey.GetAll)
+		viewer.POST("/api-keys", middlewareEnforceJsonContentType(), h.apiKey.Create)
+		viewer.DELETE("/api-keys/:id", h.apiKey.Delete)
+	}
 }

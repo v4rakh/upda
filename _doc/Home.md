@@ -40,6 +40,8 @@ Curious about **[Use Cases](./UseCases.md)** or an **[example workflow](./Exampl
 - **History of actions**: You can view logs of [past actions](./Usage.md#history-of-actions) triggered by updates.
 - **Events**: _upda_ records [events](./Usage.md#see-what-has-changed), such as when an update changes state or version,
   providing an audit trail of what changed and when.
+- **MCP**: AI agents read updates and, with the right role, change states and comment through the
+  [Model Context Protocol](./Usage.md#mcp).
 - **Monitoring**: It provides a Prometheus endpoint and traces over OTLP, so that _upda_ itself can
   be [monitored](./Monitoring.md).
 

@@ -22,6 +22,7 @@ import UpdateSinglePage from '../pages/updates/UpdateSinglePage';
 import UpdatesPage from '../pages/updates/UpdatesPage';
 import WebhooksPage from '../pages/webhooks/WebhooksPage';
 import { Role } from '../types';
+import { mcpEnabled } from '../utils/featureHelper';
 import { getAppBasePath } from '../utils/urlHelper';
 import React from 'react';
 import { Route, Routes } from 'react-router';
@@ -84,14 +85,16 @@ const AppRouter = () => {
 						</RequireAuth>
 					}
 				/>
-				<Route
-					path={AppPaths.API_KEYS}
-					element={
-						<RequireAuth>
-							<ApiKeysPage />
-						</RequireAuth>
-					}
-				/>
+				{mcpEnabled() && (
+					<Route
+						path={AppPaths.API_KEYS}
+						element={
+							<RequireAuth>
+								<ApiKeysPage />
+							</RequireAuth>
+						}
+					/>
+				)}
 				<Route
 					path={AppPaths.CONSTANTS}
 					element={

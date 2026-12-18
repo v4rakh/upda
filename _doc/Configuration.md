@@ -307,6 +307,12 @@ startup fails when it cannot be read, carries no certificate, or is set with TLS
 | WEBHOOKS_TOKEN_LENGTH  | 32      | Length of generated webhook tokens.                                         |
 | WEBHOOKS_MAX_BODY_SIZE | 1048576 | Largest webhook request body in bytes. A larger body is answered with 413. |
 
+### MCP
+
+| Env Var     | Default | Description                                                                                   |
+|-------------|---------|-----------------------------------------------------------------------------------------------|
+| MCP_ENABLED | false   | Serves the [Model Context Protocol](./Usage.md#mcp) under `api/v1/mcp` of `SERVER_BASE_PATH`. |
+
 ### Prometheus
 
 | Env Var                        | Default   | Description                                                               |

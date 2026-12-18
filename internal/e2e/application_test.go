@@ -151,6 +151,7 @@ func TestApplication(t *testing.T) {
 			fmt.Sprintf("AUTH_SESSION_SECRET=%s", sessionSecret),
 			fmt.Sprintf("SECRET=%s", secret),
 			"WEB_INTERFACE_ENABLED=true",
+			"MCP_ENABLED=true",
 			fmt.Sprintf("WEB_INTERFACE_API_URL=%s/api/", appURL),
 			"PROMETHEUS_ENABLED=true",
 			fmt.Sprintf("PROMETHEUS_PORT=%d", metricsPort),
