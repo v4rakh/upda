@@ -297,3 +297,22 @@ type UpdateStateTransition struct {
 	CreatedAt   time.Time             `gorm:"time;autoCreateTime;not null"`
 	UpdatedAt   time.Time             `gorm:"time;autoUpdateTime;not null"`
 }
+
+// BeforeCreate creates a new UUID
+func (e *ApiKey) BeforeCreate(tx *gorm.DB) (err error) {
+	e.ID = uuid.New()
+	return
+}
+
+// ApiKey entity holding a key's hash, never the key itself, and the role it grants its owner
+type ApiKey struct {
+	ID        uuid.UUID `gorm:"type:uuid;primary_key;unique;not null"`
+	Label     string    `gorm:"not null"`
+	KeyHash   string    `gorm:"unique;not null"`
+	Role      string    `gorm:"not null"`
+	OwnerID   string    `gorm:"not null"`
+	Owner     string    `gorm:"not null"`
+	ExpiresAt *time.Time
+	CreatedAt time.Time `gorm:"time;autoCreateTime;not null"`
+	UpdatedAt time.Time `gorm:"time;autoUpdateTime;not null"`
+}

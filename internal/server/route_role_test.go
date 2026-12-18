@@ -25,6 +25,7 @@ var routeRoles = map[constant.Role][]string{
 		"GET /comments/:updateId",
 		"GET /update-state-definitions", "GET /update-state-definitions/:id",
 		"GET /update-state-transitions", "GET /update-state-transitions/from/:stateId",
+		"GET /api-keys", "POST /api-keys", "DELETE /api-keys/:id",
 	},
 	constant.RoleOperator: {
 		"PATCH /updates/:id/state", "DELETE /updates/:id",

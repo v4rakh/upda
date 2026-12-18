@@ -102,6 +102,7 @@ func (s *Server) Start(ctx context.Context) {
 	commentRepo := repository.NewCommentDbRepo(db)
 	updateStateDefinitionRepo := repository.NewUpdateStateDefinitionDbRepo(db)
 	updateStateTransitionRepo := repository.NewUpdateStateTransitionDbRepo(db)
+	apiKeyRepo := repository.NewApiKeyDbRepo(db)
 
 	// services init
 	var taskService *service.TaskService
@@ -121,6 +122,7 @@ func (s *Server) Start(ctx context.Context) {
 	actionInvocationService := service.NewActionInvocationService(actionInvocationRepo, actionService, eventService, secretService, constantService)
 	filterPresetService := service.NewFilterPresetService(filterPresetRepo)
 	commentService := service.NewCommentService(commentRepo, eventService)
+	apiKeyService := service.NewApiKeyService(apiKeyRepo)
 
 	// tasks init
 	eventsCleanTask := service.NewEventsCleanTask(eventService, taskService, cfg.Task)
@@ -155,6 +157,7 @@ func (s *Server) Start(ctx context.Context) {
 	commentHandler := handler.NewCommentHandler(updateService, commentService)
 	updateStateDefinitionHandler := handler.NewUpdateStateDefinitionHandler(updateStateDefinitionService)
 	updateStateTransitionHandler := handler.NewUpdateStateTransitionHandler(updateStateTransitionService)
+	apiKeyHandler := handler.NewApiKeyHandler(apiKeyService)
 
 	infoHandler := handler.NewInfoHandler(cfg.App)
 	healthHandler := handler.NewHealthHandler()
@@ -219,6 +222,7 @@ func (s *Server) Start(ctx context.Context) {
 		comment:               commentHandler,
 		updateStateDefinition: updateStateDefinitionHandler,
 		updateStateTransition: updateStateTransitionHandler,
+		apiKey:                apiKeyHandler,
 	})
 
 	// start servers (run in separate goroutines)
@@ -490,6 +494,7 @@ type protectedHandlers struct {
 	comment               *handler.CommentHandler
 	updateStateDefinition *handler.UpdateStateDefinitionHandler
 	updateStateTransition *handler.UpdateStateTransitionHandler
+	apiKey                *handler.ApiKeyHandler
 }
 
 // registerProtectedRoutes puts every protected route on the group of the least role it needs
@@ -564,4 +569,8 @@ func registerProtectedRoutes(protected *gin.RouterGroup, h protectedHandlers) {
 	viewer.GET("/update-state-transitions/from/:stateId", h.updateStateTransition.GetByFromStateId)
 	admin.POST("/update-state-transitions", middlewareEnforceJsonContentType(), h.updateStateTransition.Create)
 	admin.DELETE("/update-state-transitions/:id", h.updateStateTransition.Delete)
+
+	viewer.GET("/api-keys", h.apiKey.GetAll)
+	viewer.POST("/api-keys", middlewareEnforceJsonContentType(), h.apiKey.Create)
+	viewer.DELETE("/api-keys/:id", h.apiKey.Delete)
 }

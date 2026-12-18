@@ -828,3 +828,30 @@ func NewUpdateStateTransitionPageResponse(content []*UpdateStateTransitionRespon
 	e.Content = content
 	return e
 }
+
+type CreateApiKeyRequest struct {
+	Label     string     `binding:"required,min=1,max=255"               json:"label"`
+	Role      string     `binding:"required,oneof=viewer operator admin" json:"role"`
+	ExpiresAt *time.Time `json:"expiresAt"`
+}
+
+type ApiKeyResponse struct {
+	ID        string     `json:"id"`
+	Label     string     `json:"label"`
+	Role      string     `json:"role"`
+	OwnerID   string     `json:"ownerId"`
+	Owner     string     `json:"owner"`
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+	// only set in the response to its creation
+	Key       string    `json:"key,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type ApiKeySingleResponse struct {
+	Data ApiKeyResponse `json:"data"`
+}
+
+type ApiKeyPageResponse struct {
+	Content []*ApiKeyResponse `json:"content"`
+}

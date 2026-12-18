@@ -52,6 +52,7 @@ func runE2E(t *testing.T, env *e2eEnv) {
 	t.Run("action pipeline", env.testActionPipeline)
 	t.Run("comments", env.testComments)
 	t.Run("filter presets", env.testFilterPresets)
+	t.Run("api keys", env.testApiKeys)
 	t.Run("credentials at rest", env.testCredentialsAtRest)
 	t.Run("constants", env.testConstants)
 	t.Run("secrets", env.testSecrets)
