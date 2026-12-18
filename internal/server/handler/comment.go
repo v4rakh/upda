@@ -51,15 +51,7 @@ func (h *CommentHandler) GetAllByUpdateId(c *gin.Context) {
 	data = make([]*api.CommentResponse, 0, len(comments))
 
 	for _, e := range comments {
-		data = append(data, &api.CommentResponse{
-			ID:        e.ID.String(),
-			AuthorID:  e.AuthorID,
-			Author:    e.Author,
-			Content:   e.Content,
-			UpdateID:  e.UpdateID,
-			CreatedAt: e.CreatedAt,
-			UpdatedAt: e.UpdatedAt,
-		})
+		data = append(data, toCommentResponse(e))
 	}
 
 	var totalElements int64

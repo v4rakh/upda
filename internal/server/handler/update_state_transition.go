@@ -30,7 +30,7 @@ func (h *UpdateStateTransitionHandler) GetAll(c *gin.Context) {
 	data = make([]*api.UpdateStateTransitionResponse, 0, len(transitions))
 
 	for _, e := range transitions {
-		data = append(data, h.toResponse(e))
+		data = append(data, toUpdateStateTransitionResponse(e))
 	}
 
 	c.JSON(http.StatusOK, api.NewDataResponseWithPayload(api.NewUpdateStateTransitionPageResponse(data)))
@@ -55,7 +55,7 @@ func (h *UpdateStateTransitionHandler) GetByFromStateId(c *gin.Context) {
 	data = make([]*api.UpdateStateTransitionResponse, 0, len(transitions))
 
 	for _, e := range transitions {
-		data = append(data, h.toResponse(e))
+		data = append(data, toUpdateStateTransitionResponse(e))
 	}
 
 	c.JSON(http.StatusOK, api.NewDataResponseWithPayload(api.NewUpdateStateTransitionPageResponse(data)))
@@ -77,37 +77,8 @@ func (h *UpdateStateTransitionHandler) Create(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, api.NewUpdateStateTransitionSingleResponse(
-		e.ID.String(),
-		api.UpdateStateDefinitionResponse{
-			ID:               e.FromState.ID.String(),
-			Name:             e.FromState.Name,
-			Label:            e.FromState.Label,
-			Color:            e.FromState.Color,
-			Icon:             e.FromState.Icon,
-			Description:      e.FromState.Description,
-			IsInitial:        e.FromState.IsInitial,
-			SkipOnNewVersion: e.FromState.SkipOnNewVersion,
-			SortOrder:        e.FromState.SortOrder,
-			CreatedAt:        e.FromState.CreatedAt,
-			UpdatedAt:        e.FromState.UpdatedAt,
-		},
-		api.UpdateStateDefinitionResponse{
-			ID:               e.ToState.ID.String(),
-			Name:             e.ToState.Name,
-			Label:            e.ToState.Label,
-			Color:            e.ToState.Color,
-			Icon:             e.ToState.Icon,
-			Description:      e.ToState.Description,
-			IsInitial:        e.ToState.IsInitial,
-			SkipOnNewVersion: e.ToState.SkipOnNewVersion,
-			SortOrder:        e.ToState.SortOrder,
-			CreatedAt:        e.ToState.CreatedAt,
-			UpdatedAt:        e.ToState.UpdatedAt,
-		},
-		e.CreatedAt,
-		e.UpdatedAt,
-	))
+	r := toUpdateStateTransitionResponse(e)
+	c.JSON(http.StatusOK, api.NewUpdateStateTransitionSingleResponse(r.ID, r.FromState, r.ToState, r.CreatedAt, r.UpdatedAt))
 }
 
 func (h *UpdateStateTransitionHandler) Delete(c *gin.Context) {
@@ -126,38 +97,4 @@ func (h *UpdateStateTransitionHandler) Delete(c *gin.Context) {
 
 	c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
 	c.Status(http.StatusNoContent)
-}
-
-func (h *UpdateStateTransitionHandler) toResponse(e *model.UpdateStateTransition) *api.UpdateStateTransitionResponse {
-	return &api.UpdateStateTransitionResponse{
-		ID: e.ID.String(),
-		FromState: api.UpdateStateDefinitionResponse{
-			ID:               e.FromState.ID.String(),
-			Name:             e.FromState.Name,
-			Label:            e.FromState.Label,
-			Color:            e.FromState.Color,
-			Icon:             e.FromState.Icon,
-			Description:      e.FromState.Description,
-			IsInitial:        e.FromState.IsInitial,
-			SkipOnNewVersion: e.FromState.SkipOnNewVersion,
-			SortOrder:        e.FromState.SortOrder,
-			CreatedAt:        e.FromState.CreatedAt,
-			UpdatedAt:        e.FromState.UpdatedAt,
-		},
-		ToState: api.UpdateStateDefinitionResponse{
-			ID:               e.ToState.ID.String(),
-			Name:             e.ToState.Name,
-			Label:            e.ToState.Label,
-			Color:            e.ToState.Color,
-			Icon:             e.ToState.Icon,
-			Description:      e.ToState.Description,
-			IsInitial:        e.ToState.IsInitial,
-			SkipOnNewVersion: e.ToState.SkipOnNewVersion,
-			SortOrder:        e.ToState.SortOrder,
-			CreatedAt:        e.ToState.CreatedAt,
-			UpdatedAt:        e.ToState.UpdatedAt,
-		},
-		CreatedAt: e.CreatedAt,
-		UpdatedAt: e.UpdatedAt,
-	}
 }

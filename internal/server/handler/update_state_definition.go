@@ -31,19 +31,7 @@ func (h *UpdateStateDefinitionHandler) GetAll(c *gin.Context) {
 	data = make([]*api.UpdateStateDefinitionResponse, 0, len(states))
 
 	for _, e := range states {
-		data = append(data, &api.UpdateStateDefinitionResponse{
-			ID:               e.ID.String(),
-			Name:             e.Name,
-			Label:            e.Label,
-			Color:            e.Color,
-			Icon:             e.Icon,
-			Description:      e.Description,
-			IsInitial:        e.IsInitial,
-			SkipOnNewVersion: e.SkipOnNewVersion,
-			SortOrder:        e.SortOrder,
-			CreatedAt:        e.CreatedAt,
-			UpdatedAt:        e.UpdatedAt,
-		})
+		data = append(data, toUpdateStateDefinitionResponse(e))
 	}
 
 	c.JSON(http.StatusOK, api.NewDataResponseWithPayload(api.NewUpdateStateDefinitionPageResponse(data)))

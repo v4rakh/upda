@@ -41,16 +41,7 @@ func (h *UpdateHandler) Paginate(c *gin.Context) {
 	data = make([]*api.UpdateResponse, 0)
 
 	for _, e := range updates {
-		data = append(data, &api.UpdateResponse{
-			ID:          e.ID.String(),
-			Application: e.Application,
-			Provider:    e.Provider,
-			Host:        e.Host,
-			Version:     e.Version,
-			State:       e.State,
-			CreatedAt:   e.CreatedAt,
-			UpdatedAt:   e.UpdatedAt,
-		})
+		data = append(data, toUpdateResponse(e))
 	}
 
 	var totalElements int64

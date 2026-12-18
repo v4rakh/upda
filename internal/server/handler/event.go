@@ -35,13 +35,7 @@ func (h *EventHandler) Window(c *gin.Context) {
 	data = make([]*api.EventResponse, 0, len(events))
 
 	for _, e := range events {
-		data = append(data, &api.EventResponse{
-			ID:        e.ID.String(),
-			Name:      e.Name,
-			CreatedAt: e.CreatedAt,
-			UpdatedAt: e.UpdatedAt,
-			Payload:   e.Payload,
-		})
+		data = append(data, toEventResponse(e))
 	}
 
 	var hasNext bool
