@@ -24,7 +24,6 @@ import WebhooksPage from '../pages/webhooks/WebhooksPage';
 import { Role } from '../types';
 import { mcpEnabled } from '../utils/featureHelper';
 import { getAppBasePath } from '../utils/urlHelper';
-import React from 'react';
 import { Route, Routes } from 'react-router';
 
 const AppRouter = () => {
