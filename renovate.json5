@@ -41,16 +41,19 @@
   ],
   postUpgradeTasks: {
     commands: [
+      'make playwright-sync',
       'flakehash .#frontend .#server',
     ],
     fileFilters: [
       'flake.nix',
+      'internal/server/web/package.json',
+      'internal/server/web/pnpm-lock.yaml',
     ],
     executionMode: 'branch',
   },
   packageRules: [
     {
-      description: 'The browsers come from nixpkgs playwright-driver, which only runs the same @playwright/test version. Bump both together.',
+      description: 'The browsers come from nixpkgs playwright-driver, which only runs the same @playwright/test version. postUpgradeTasks sets it to that version.',
       matchPackageNames: [
         '@playwright/test',
       ],

@@ -18,7 +18,8 @@ versions matter.
   `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock`. `TestApplication` spawns that binary against Postgres
   and runs the API end-to-end tests (`internal/e2e`), then the Playwright suite in
   `internal/server/web/e2e` against the embedded UI. The browsers come from the Nix dev shell, so run it
-  inside `nix develop`; `@playwright/test` must match nixpkgs' `playwright-driver` version.
+  inside `nix develop`; `@playwright/test` must match nixpkgs' `playwright-driver` version,
+  which `make playwright-sync` sets. Renovate runs it after every update.
 - `make test-web` — only the Playwright suite, against the binary `TestApplication` starts.
 - Playwright against your own instance: `E2E_BASE_URL=http://localhost:8080 E2E_ALICE_PASSWORD=…
   E2E_BOB_PASSWORD=… pnpm exec playwright test` in `internal/server/web`, with session users `alice` and `bob`.
