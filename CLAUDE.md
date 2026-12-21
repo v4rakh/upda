@@ -121,5 +121,6 @@ Translation keys are checked in CI. Run `pnpm i18n-sync` after touching them.
   message, and use `Msg` rather than `Msgf` when no other verb remains.
 - Enums are declared in `internal/server/constant/enum.go` and generated into `enum_generated.go`.
   Regenerate with `make generate`; never edit the generated file.
-- A release aligns the version in `flake.nix`, `internal/meta/pkg.go`, `internal/server/web/package.json` and
-  `chart/upda/Chart.yaml`. See the README for the full sequence.
+- Releases are automatic, from the version in the files `.versync.yaml` lists. CI fails unless that version matches
+  the commits since the last tag, so a `feat` needs `versync bump minor` and a breaking change `versync bump major` in
+  the same MR. See the README.
