@@ -3,7 +3,7 @@ import UpdateSearchIn from '../../constants/api/updateSearchIn';
 import AppPaths from '../../constants/appPaths';
 import { getPageFullPathWithQueryParameters } from '../../utils/urlHelper';
 import { Typography } from 'antd';
-import React, { ReactNode, useCallback } from 'react';
+import { ReactNode, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 
 interface UpdateFilterLinkProps {

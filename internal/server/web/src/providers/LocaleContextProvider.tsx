@@ -6,7 +6,7 @@ import { Locale } from 'antd/lib/locale';
 import en_US from 'antd/lib/locale/en_US';
 // vite cannot bundle locales of moment, see https://github.com/moment/moment/issues/5926
 import moment from 'moment-timezone';
-import React, { createContext, FC, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, FC, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export interface LocaleProviderContextType {

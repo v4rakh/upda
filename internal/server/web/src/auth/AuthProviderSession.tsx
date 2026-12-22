@@ -7,7 +7,7 @@ import { AuthProfileResponse, AuthTypeSessionLoginRequest } from '../types';
 import { useNotification } from '../use/useNotification';
 import { getPageFullPath } from '../utils/urlHelper';
 import { noop } from 'lodash';
-import React, { FC, ReactNode, useCallback } from 'react';
+import { FC, ReactNode, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router';

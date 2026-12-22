@@ -5,7 +5,7 @@ import useEventsFilterQueryParams from '../../use/useEventsFilterQueryParams';
 import { DownOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Button, Col, Flex, Result, Row, Skeleton, Timeline, Tooltip } from 'antd';
 import { concat, filter, unionBy, values } from 'lodash';
-import React, { FC, useCallback, useEffect, useState } from 'react';
+import { FC, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export interface EventsTreeProps {

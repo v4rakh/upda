@@ -13,7 +13,7 @@ import { formatDateTimeWithTimeZone } from '../../utils/datetimeHelper';
 import { DownOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Avatar, Button, Flex, List, Result, Skeleton, Tooltip } from 'antd';
 import { filter, map, unionBy } from 'lodash';
-import React, { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface CommentProps {

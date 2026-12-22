@@ -1,7 +1,7 @@
 import { useAuth } from './AuthContext';
 import { LoadingOutlined } from '@ant-design/icons';
 import { Col, Row, Spin } from 'antd';
-import React, { FC, ReactNode, useCallback, useEffect, useState } from 'react';
+import { FC, ReactNode, useCallback, useEffect, useState } from 'react';
 
 interface AuthProviderRehydrateState {
 	initialLoad: boolean;

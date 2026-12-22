@@ -12,7 +12,7 @@ import { getUpdateStateColorFromDefinitions } from '../../utils/updateHelper';
 import { getPageFullPath } from '../../utils/urlHelper';
 import { FieldTimeOutlined } from '@ant-design/icons';
 import { Badge, Button, Card, Descriptions, DescriptionsProps, Space, Tooltip, Typography } from 'antd';
-import React, { FC, ReactNode, useCallback, useMemo } from 'react';
+import { FC, ReactNode, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
