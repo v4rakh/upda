@@ -41,6 +41,8 @@ export default defineConfig(({ mode }) => {
 			dir: 'src',
 			globals: true,
 			environment: 'jsdom',
+			// without the github-actions reporter, which writes a job summary in Forgejo
+			reporters: ['default'],
 			coverage: {
 				provider: 'v8',
 				reporter: ['text', 'html'],
