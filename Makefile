@@ -101,6 +101,7 @@ build-web: dependencies-web
 	cd ${WEB_DIR}; $(PNPM) run build; rm -rf build/conf
 
 build-all: build-freebsd-amd64 build-freebsd-arm64 build-darwin-amd64 build-darwin-arm64 build-linux-amd64 build-linux-arm64 build-windows-amd64 build-windows-arm64
+	cd ${BIN_DIR}; sha256sum upda-* > SHA256SUMS
 
 build-freebsd-amd64: build-web
 	GOOS=freebsd GOARCH=amd64 $(GO) build -tags prod -trimpath -ldflags="-s -w" -o ${BIN_DIR}/upda-freebsd-amd64 ${CMD_GO_FILES}

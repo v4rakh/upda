@@ -217,8 +217,9 @@ location = /robots.txt {
 
 Deploying _upda_ natively is also possible.
 
-First, download the binary for your operating system, make it executable, e.g., with `chmod +x upda`, then
-place it into the directory you want, e.g., `/usr/local/bin`. Afterward, run the binary with `./upda server serve`.
+First, download the binary for your operating system, check it against the release's `SHA256SUMS`, make it
+executable, e.g., with `chmod +x upda`, then place it into the directory you want, e.g., `/usr/local/bin`. Afterward,
+run the binary with `./upda server serve`.
 
 For a native deployment, it's recommended to use a service orchestrator like systemd on UNIX/Linux machines. Here's an
 example file `upda.service` which you can put into `/etc/systemd/system` or alike, then reload available systemd
