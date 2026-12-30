@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
@@ -26,16 +27,20 @@ func (r *fakeUpdateRepo) FindBy(_ context.Context, application string, provider 
 	return nil, service_error.ErrResourceNotFound
 }
 
-func (r *fakeUpdateRepo) Create(_ context.Context, application string, provider string, host string, version string, state string, _ interface{}) (*model.Update, error) {
+func (r *fakeUpdateRepo) Create(_ context.Context, application string, provider string, host string, version string, state string, metadata interface{}) (*model.Update, error) {
 	e := &model.Update{ID: uuid.New(), Application: application, Provider: provider, Host: host, Version: version, State: state}
+	e.Metadata, _ = json.Marshal(metadata)
 	r.rows[updateKey(application, provider, host)] = e
 	return e, nil
 }
 
-func (r *fakeUpdateRepo) Update(_ context.Context, id string, version string, _ interface{}) (*model.Update, error) {
+func (r *fakeUpdateRepo) Update(_ context.Context, id string, version string, metadata interface{}) (*model.Update, error) {
 	for _, e := range r.rows {
 		if e.ID.String() == id {
 			e.Version = version
+			if metadata != nil {
+				e.Metadata, _ = json.Marshal(metadata)
+			}
 			return e, nil
 		}
 	}
@@ -137,5 +142,47 @@ func TestUpsertRetriesAfterLosingTheInsertRace(t *testing.T) {
 	}
 	if len(repo.rows) != 1 {
 		t.Errorf("rows = %d, want 1", len(repo.rows))
+	}
+}
+
+// scheduled reporters repeat the same payload on every run and must not reopen triage
+func TestUpsertKeepsStateWhenNothingChanged(t *testing.T) {
+	tests := []struct {
+		name      string
+		version   string
+		metadata  interface{}
+		wantState string
+	}{
+		{name: "same version and metadata", version: "1.0.0", metadata: map[string]interface{}{"a": "x", "b": 1}, wantState: "approved"},
+		{name: "same version without metadata", version: "1.0.0", metadata: nil, wantState: "approved"},
+		{name: "same version, new metadata", version: "1.0.0", metadata: map[string]interface{}{"a": "y", "b": 1}, wantState: "pending"},
+		{name: "new version", version: "1.1.0", metadata: map[string]interface{}{"a": "x", "b": 1}, wantState: "pending"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, repo := newUpsertService()
+			e, err := s.Upsert(t.Context(), "app", "provider", "host", "1.0.0", nil)
+			if err != nil {
+				t.Fatalf("Upsert() error = %v", err)
+			}
+			e.State = "approved"
+			// jsonb hands keys back reordered and reformatted
+			e.Metadata = []byte(`{"b": 1, "a": "x"}`)
+
+			if e, err = s.Upsert(t.Context(), "app", "provider", "host", tt.version, tt.metadata); err != nil {
+				t.Fatalf("Upsert() error = %v", err)
+			}
+
+			if e.State != tt.wantState {
+				t.Errorf("state = %q, want %q", e.State, tt.wantState)
+			}
+			if e.Version != tt.version {
+				t.Errorf("version = %q, want %q", e.Version, tt.version)
+			}
+			if len(repo.rows) != 1 {
+				t.Errorf("rows = %d, want 1", len(repo.rows))
+			}
+		})
 	}
 }

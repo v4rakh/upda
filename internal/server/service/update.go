@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"reflect"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/repository"
@@ -78,6 +80,10 @@ func (s *UpdateService) upsert(ctx context.Context, application string, provider
 	} else {
 		old := e
 
+		if unchanged(e, version, metadata) {
+			return e, nil
+		}
+
 		// Check if current state has SkipOnNewVersion flag
 		currentStateDef, stateErr := s.stateDefService.GetByName(ctx, e.State)
 		if stateErr != nil {
@@ -109,6 +115,29 @@ func (s *UpdateService) upsert(ctx context.Context, application string, provider
 	}
 
 	return e, nil
+}
+
+// unchanged reports whether a payload repeats the stored version and metadata, so scheduled reporters don't reopen
+// triage or trigger actions on every run. Metadata is compared as decoded JSON because jsonb reorders keys.
+func unchanged(e *model.Update, version string, metadata interface{}) bool {
+	if e.Version != version {
+		return false
+	}
+	if metadata == nil {
+		return true
+	}
+
+	b, err := json.Marshal(metadata)
+	if err != nil {
+		return false
+	}
+
+	var stored, reported interface{}
+	if json.Unmarshal(e.Metadata, &stored) != nil || json.Unmarshal(b, &reported) != nil {
+		return false
+	}
+
+	return reflect.DeepEqual(stored, reported)
 }
 
 func (s *UpdateService) UpdateState(ctx context.Context, id string, state string) (*model.Update, error) {

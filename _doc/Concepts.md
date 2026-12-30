@@ -5,14 +5,15 @@ This section explains how _upda_ treats incoming updates and their attributes.
 _upda_ retrieves new updates when webhooks of _upda_ are invoked, e.g., [diun](https://crazymax.dev/diun/) invokes it or
 any other application/script which can reach the instance. Tracked updates are unique for the
 attributes `(application,provider,host)` which means that subsequent updates for an identical _application_, _provider_
-and _host_ simply updates the `version` and `metadata` attributes for that tracked _update_ (regardless if the version
-or metadata payload _actually_ changed - reasoning behind this is to get reflected metadata updates independent if
-version attribute has changed).
+and _host_ simply updates the `version` and `metadata` attributes for that tracked _update_, also when only the metadata
+changed. An invocation which repeats the tracked version and metadata changes nothing, so scripts can report on every
+run.
 
 State management of tracked updates:
 
 * On first creation, state is set to the _initial_ state (_pending_ by default).
-* When an _update_ is in any other state, an invocation for it resets its state back to the initial one.
+* When an _update_ is in any other state, an invocation with a new version or new metadata resets its state back to the
+  initial one.
 * Updates in a state flagged _skip on new version_ (_ignored_ by default) are skipped entirely and no attribute is
   updated.
 
