@@ -7,13 +7,13 @@ The main git repository is hosted at
 _[https://git.myservermanager.com/varakh/upda](https://git.myservermanager.com/varakh/upda)_.
 Other repositories are mirrors and pull requests, issues, and planning are managed there.
 
-Contributions are very welcome, please see [Development & contribution](#development--contribution).
+Contributions are very welcome, please see [Development and contribution](#development-and-contribution).
 
 ## [Official documentation](./_doc/Home.md)
 
 Please head over to the documentation for setup, usage, and operation. This section mainly focuses on development.
 
-## Development & contribution
+## Development and contribution
 
 The most straight forward way to get started is by looking into available commands inside the `Makefile`.
 
