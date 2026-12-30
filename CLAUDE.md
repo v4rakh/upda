@@ -115,6 +115,7 @@ Translation keys are checked in CI. Run `pnpm i18n-sync` after touching them.
 
 ## Conventions
 
+- User-facing docs: `_doc/`, starting at `Home.md`. `README.md` only covers development.
 - Conventional commits, used for branch prefixes too (`feat/`, `fix/`, `refactor/`, `chore/`, `ci/`).
   Keep commits atomic, state the why in the message, and separate preparatory from functional changes.
 - zerolog for logging: pass errors in the `.Err(err)` field instead of interpolating them into the
