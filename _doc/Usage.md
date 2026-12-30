@@ -78,8 +78,7 @@ curl -X POST https://upda.domain.tld/api/v1/webhooks/<id> \
 ```
 
 A wrong token and an unknown webhook both answer `403`. A body larger than `WEBHOOKS_MAX_BODY_SIZE` (1 MiB by
-default) answers `413`. The [GitHub release checker](./contrib/github-public-release-checker) script is a complete
-example.
+default) answers `413`.
 
 Furthermore, a webhook in _upda_ can be set to ignore the host. Please read more on that in
 the [Concepts](./Concepts.md) section.

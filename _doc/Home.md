@@ -56,6 +56,3 @@ _upda_ [deployed](./Deployment.md).
 _upda_ is **NOT** a scraper to watch docker registries or GitHub releases, it simply tracks and consolidates updates
 from different sources, but you need to feed in these information on your own, e.g., via Webhooks. If you like to watch
 GitHub releases, write a scraper and use the binary `upda` to report back to _upda_.
-
-_Though_, in the documentation section, there are some contributed scripts to report into _upda_, for example to check
-public GitHub releases. See [contrib/](./contrib/).
