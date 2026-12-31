@@ -191,14 +191,14 @@ importers:
         specifier: 2.17.0
         version: 2.17.0(@types/react@19.3.4)(react-redux@9.3.3(@types/react@19.3.4)(react@19.3.1)(redux@5.0.1))(react@19.3.1)
       '@uiw/react-md-editor':
-        specifier: 4.2.8
-        version: 4.2.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 4.2.9
+        version: 4.2.9(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       antd:
         specifier: 6.7.5
         version: 6.7.5(moment@2.31.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       html-react-parser:
-        specifier: 6.1.14
-        version: 6.1.14(@types/react@19.3.4)(react@19.3.1)
+        specifier: 6.1.15
+        version: 6.1.15(@types/react@19.3.4)(react@19.3.1)
       i18next:
         specifier: 27.2.17
         version: 27.2.17(typescript@6.0.3)
@@ -1401,8 +1401,8 @@ packages:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
 
-  '@uiw/react-md-editor@4.2.8':
-    resolution: {integrity: sha512-rS78UNe2E2bEW5RP+bjIB8/z1i3cwhIzcsu4DyE7MUV8x5HprnwH8giMFGAD34BdT2bpA8yTSxE2O4h+eaMcWw==}
+  '@uiw/react-md-editor@4.2.9':
+    resolution: {integrity: sha512-r49pBxWFHhe7gllZzQHV1M31G0D50isTlau+JoQL5SpLCrcHV8neuo3L1Mxjg3aAW6U+YMklvvm2gUK08eyRhw==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
@@ -2392,8 +2392,8 @@ packages:
   html-parse-stringify@4.0.1:
     resolution: {integrity: sha512-0zHsZJrK7S3K2aucXWL6ycoYJ/iNtIcFHC/nYQgFklPtrv5LpJctIiSCroWZWeuoXvuyFdzp6KzjJQ+OT5MfFw==}
 
-  html-react-parser@6.1.14:
-    resolution: {integrity: sha512-eJjfnkk/c/UWUH4umPAjUOE/luTnqR9rU4LhKQqfPEmLfZtp7twPGD5VUv6lUG79NH9Iigz8Qe/AQUtT9xjxWw==}
+  html-react-parser@6.1.15:
+    resolution: {integrity: sha512-TUXr0ViEfRZM+MZPgu+ELFC21AC7Ji7bdJ7SxcBFLBqoI7e89Xc/wuZO8hGW7jtNAB+ZA1+UX2s9GE/ef2zu0A==}
     peerDependencies:
       '@types/react': 0.14 || 15 || 16 || 17 || 18 || 19
       react: 0.14 || 15 || 16 || 17 || 18 || 19
@@ -3301,8 +3301,8 @@ packages:
       oidc-client-ts: ^3.1.0
       react: '>=16.14.0'
 
-  react-property@2.1.1:
-    resolution: {integrity: sha512-6jKFM5DItIkDillqRUb9Re9sTrOtQ6Qx/lRwI6fY3oYvlhWr2jvzluHY4Kc7/KOeThHTIfZZ25XCmMrz8VgzmQ==}
+  react-property@2.1.2:
+    resolution: {integrity: sha512-ZBoWFgz6K0Jc56+2YuAj9JMFGfbqxP4APRfqRUYIRPNDg0EMRybrxpCkAvbZiEZV3qcTvLjesAvVbzBOjShcOA==}
 
   react-redux@9.3.3:
     resolution: {integrity: sha512-fP3qV5wbxt6frixn4FPlFrwNZU2fbw2c8L3Xu8p0dpmP+YM9JFG3/A+tFb2559t84ZWJRRBERG+y9Ck/pXE66A==}
@@ -5169,7 +5169,7 @@ snapshots:
       - '@types/react'
       - supports-color
 
-  '@uiw/react-md-editor@4.2.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@uiw/react-md-editor@4.2.9(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@babel/runtime': 7.29.16
       '@uiw/react-markdown-preview': 5.2.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -6386,12 +6386,12 @@ snapshots:
 
   html-parse-stringify@4.0.1: {}
 
-  html-react-parser@6.1.14(@types/react@19.3.4)(react@19.3.1):
+  html-react-parser@6.1.15(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       domhandler: 6.0.1
       html-dom-parser: 8.1.0
       react: 19.3.1
-      react-property: 2.1.1
+      react-property: 2.1.2
       style-to-js: 2.0.2
     optionalDependencies:
       '@types/react': 19.3.4
@@ -7507,7 +7507,7 @@ snapshots:
       oidc-client-ts: 3.5.0
       react: 19.3.1
 
-  react-property@2.1.1: {}
+  react-property@2.1.2: {}
 
   react-redux@9.3.3(@types/react@19.3.4)(react@19.3.1)(redux@5.0.1):
     dependencies:
