@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
@@ -19,6 +20,7 @@ type UpdateRepository interface {
 	Create(ctx context.Context, application string, provider string, host string, version string, state string, metadata interface{}) (*model.Update, error)
 	Update(ctx context.Context, id string, version string, metadata interface{}) (*model.Update, error)
 	UpdateState(ctx context.Context, id string, state string) (*model.Update, error)
+	UpdateReportedAt(ctx context.Context, id string, reportedAt time.Time) error
 	Delete(ctx context.Context, id string) (int64, error)
 }
 
@@ -162,9 +164,10 @@ func (r *UpdateDbRepo) Update(ctx context.Context, id string, version string, me
 	}
 
 	e.Version = version
+	e.ReportedAt = time.Now()
 
 	var res *gorm.DB
-	if res = r.db.WithContext(ctx).Model(e).Select("version", "metadata").Updates(e); res.Error != nil {
+	if res = r.db.WithContext(ctx).Model(e).Select("version", "metadata", "reported_at").Updates(e); res.Error != nil {
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
@@ -172,6 +175,23 @@ func (r *UpdateDbRepo) Update(ctx context.Context, id string, version string, me
 	}
 
 	return e, nil
+}
+
+// UpdateReportedAt writes the column alone, without hooks, so updated_at keeps the time of the last actual change
+func (r *UpdateDbRepo) UpdateReportedAt(ctx context.Context, id string, reportedAt time.Time) error {
+	if id == "" {
+		return service_error.ErrValidationNotBlank
+	}
+
+	var res *gorm.DB
+	if res = r.db.WithContext(ctx).Model(&model.Update{}).Where("id = ?", id).UpdateColumn("reported_at", reportedAt); res.Error != nil {
+		return service_error.NewServiceDatabaseError(ctx, res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return service_error.ErrResourceNotFound
+	}
+
+	return nil
 }
 
 func (r *UpdateDbRepo) Delete(ctx context.Context, id string) (int64, error) {

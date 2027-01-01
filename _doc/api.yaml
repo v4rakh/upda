@@ -114,6 +114,7 @@ paths:
               - version
               - created_at
               - updated_at
+              - reported_at
         - name: state
           in: query
           description: the state name (from update-state-definitions, list via &state=...&state=...)
@@ -3401,6 +3402,9 @@ components:
           type: string
         updatedAt:
           type: string
+        reportedAt:
+          type: string
+          description: when a webhook last reported this update, also when nothing changed
         metadata:
           type: object
           nullable: true

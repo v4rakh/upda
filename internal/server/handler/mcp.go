@@ -213,7 +213,7 @@ type mcpListUpdatesInput struct {
 	States     []string `json:"states,omitempty"     jsonschema:"only updates in one of these states, see list_update_states"`
 	Page       int      `json:"page,omitempty"       jsonschema:"page to return, starting at 1"`
 	PageSize   int      `json:"pageSize,omitempty"   jsonschema:"updates per page, at most 1000, default 20"`
-	OrderBy    string   `json:"orderBy,omitempty"    jsonschema:"one of id, application, provider, host, version, created_at, updated_at (default)"`
+	OrderBy    string   `json:"orderBy,omitempty"    jsonschema:"one of id, application, provider, host, version, created_at, updated_at (default), reported_at"`
 	Order      string   `json:"order,omitempty"      jsonschema:"asc or desc (default)"`
 }
 

@@ -222,6 +222,10 @@ const UpdatePageFilter: FC<UpdatePageFilterProps> = ({ loading }) => {
 												label: t(`order_by_${UpdateOrderBy.UPDATED_AT.toLowerCase()}`)
 											},
 											{
+												value: UpdateOrderBy.REPORTED_AT,
+												label: t(`order_by_${UpdateOrderBy.REPORTED_AT.toLowerCase()}`)
+											},
+											{
 												value: UpdateOrderBy.APPLICATION,
 												label: t(`order_by_${UpdateOrderBy.APPLICATION.toLowerCase()}`)
 											},

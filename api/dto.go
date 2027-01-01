@@ -146,12 +146,12 @@ type WebhookDiunRequest struct {
 // query parameters
 
 type PaginateUpdateRequest struct {
-	PageSize   int    `binding:"numeric,gte=1,lte=1000"                                           form:"pageSize,default=5"`
-	Page       int    `binding:"numeric,gte=1"                                                    form:"page,default=1"`
-	Order      string `binding:"oneof=asc desc"                                                   form:"order,default=desc"`
-	OrderBy    string `binding:"oneof=id application provider host version created_at updated_at" form:"orderBy,default=updated_at"`
+	PageSize   int    `binding:"numeric,gte=1,lte=1000"                                                       form:"pageSize,default=5"`
+	Page       int    `binding:"numeric,gte=1"                                                                form:"page,default=1"`
+	Order      string `binding:"oneof=asc desc"                                                               form:"order,default=desc"`
+	OrderBy    string `binding:"oneof=id application provider host version created_at updated_at reported_at" form:"orderBy,default=updated_at"`
 	SearchTerm string `form:"searchTerm"`
-	SearchIn   string `binding:"oneof=application provider host version"                          form:"searchIn,default=application"`
+	SearchIn   string `binding:"oneof=application provider host version"                                      form:"searchIn,default=application"`
 }
 
 type PaginateWebhookRequest struct {
@@ -264,6 +264,7 @@ type UpdateResponse struct {
 	State       string      `json:"state"`
 	CreatedAt   time.Time   `json:"createdAt"`
 	UpdatedAt   time.Time   `json:"updatedAt"`
+	ReportedAt  time.Time   `json:"reportedAt"`
 	Metadata    interface{} `json:"metadata,omitempty"`
 }
 
@@ -271,7 +272,7 @@ type UpdateSingleResponse struct {
 	Data UpdateResponse `json:"data"`
 }
 
-func NewUpdateSingleResponse(id string, application string, provider string, host string, version string, state string, createdAt time.Time, updatedAt time.Time, metadata interface{}) *UpdateSingleResponse {
+func NewUpdateSingleResponse(id string, application string, provider string, host string, version string, state string, createdAt time.Time, updatedAt time.Time, reportedAt time.Time, metadata interface{}) *UpdateSingleResponse {
 	e := new(UpdateSingleResponse)
 	e.Data.ID = id
 	e.Data.Application = application
@@ -281,6 +282,7 @@ func NewUpdateSingleResponse(id string, application string, provider string, hos
 	e.Data.State = state
 	e.Data.CreatedAt = createdAt
 	e.Data.UpdatedAt = updatedAt
+	e.Data.ReportedAt = reportedAt
 	e.Data.Metadata = metadata
 	return e
 }

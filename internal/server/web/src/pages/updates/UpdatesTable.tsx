@@ -145,6 +145,16 @@ const UpdatesTable: FC<UpdatesTableProps> = ({ content, page, pageSize, total })
 				render: (value) => formatDateTimeWithTimeZone(value, DateTimeStyle.LONG, DateTimeStyle.MEDIUM, locale)
 			},
 			{
+				title: t('col_reported_at'),
+				dataIndex: 'reportedAt',
+				key: 'reportedAt',
+				ellipsis: true,
+				responsive: ['lg', 'xl', 'xxl'],
+				sorter: true,
+				sortOrder: sortOrderOf('reportedAt'),
+				render: (value) => formatDateTimeWithTimeZone(value, DateTimeStyle.LONG, DateTimeStyle.MEDIUM, locale)
+			},
+			{
 				title: t('col_actions'),
 				key: 'actions',
 				align: 'right',

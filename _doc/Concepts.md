@@ -9,6 +9,10 @@ and _host_ simply updates the `version` and `metadata` attributes for that track
 changed. An invocation which repeats the tracked version and metadata changes nothing, so scripts can report on every
 run.
 
+Every invocation records when the _update_ was last reported, also one that changes nothing or is skipped. Sort by
+_Reported_ to find updates of hosts that stopped reporting. This works only for reporters that send on a schedule:
+[diun](https://crazymax.dev/diun/), for example, reports an image only when it finds a new version.
+
 State management of tracked updates:
 
 * On first creation, state is set to the _initial_ state (_pending_ by default).

@@ -30,6 +30,7 @@ export interface UpdateResponse {
 	state: UpdateStateValue;
 	createdAt: string;
 	updatedAt: string;
+	reportedAt: string;
 }
 
 export interface UpdateMetadataResponse {

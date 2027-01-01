@@ -144,6 +144,14 @@ const UpdateSinglePage: FC = (): ReactNode => {
 									locale
 								)}
 							</Item>
+							<Item label={t('reported')}>
+								{formatDateTimeWithTimeZone(
+									data.data.reportedAt,
+									DateTimeStyle.LONG,
+									DateTimeStyle.MEDIUM,
+									locale
+								)}
+							</Item>
 						</Descriptions>
 						<Descriptions
 							layout="vertical"

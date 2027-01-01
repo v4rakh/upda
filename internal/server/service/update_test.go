@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"time"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/repository"
@@ -38,6 +39,7 @@ func (r *fakeUpdateRepo) Update(_ context.Context, id string, version string, me
 	for _, e := range r.rows {
 		if e.ID.String() == id {
 			e.Version = version
+			e.ReportedAt = time.Now()
 			if metadata != nil {
 				e.Metadata, _ = json.Marshal(metadata)
 			}
@@ -45,6 +47,16 @@ func (r *fakeUpdateRepo) Update(_ context.Context, id string, version string, me
 		}
 	}
 	return nil, service_error.ErrResourceNotFound
+}
+
+func (r *fakeUpdateRepo) UpdateReportedAt(_ context.Context, id string, reportedAt time.Time) error {
+	for _, e := range r.rows {
+		if e.ID.String() == id {
+			e.ReportedAt = reportedAt
+			return nil
+		}
+	}
+	return service_error.ErrResourceNotFound
 }
 
 func (r *fakeUpdateRepo) UpdateState(_ context.Context, id string, state string) (*model.Update, error) {
@@ -93,6 +105,7 @@ func newUpsertService() (*UpdateService, *fakeUpdateRepo) {
 	stateDefRepo := &fakeStateDefinitionRepo{definitions: []*model.UpdateStateDefinition{
 		{Name: "pending", Label: "Pending", IsInitial: true},
 		{Name: "approved", Label: "Approved"},
+		{Name: "ignored", Label: "Ignored", SkipOnNewVersion: true},
 	}}
 
 	stateDefService := NewUpdateStateDefinitionService(stateDefRepo, updateRepo)
@@ -182,6 +195,39 @@ func TestUpsertKeepsStateWhenNothingChanged(t *testing.T) {
 			}
 			if len(repo.rows) != 1 {
 				t.Errorf("rows = %d, want 1", len(repo.rows))
+			}
+		})
+	}
+}
+
+// a host that stopped reporting must stand out, so every report moves reported_at, also one that changes nothing
+func TestUpsertRecordsEveryReport(t *testing.T) {
+	tests := []struct {
+		name    string
+		state   string
+		version string
+	}{
+		{name: "same version", state: "approved", version: "1.0.0"},
+		{name: "new version", state: "approved", version: "1.1.0"},
+		{name: "new version skipped by the state", state: "ignored", version: "1.1.0"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, repo := newUpsertService()
+			e, err := s.Upsert(t.Context(), "app", "provider", "host", "1.0.0", nil)
+			if err != nil {
+				t.Fatalf("Upsert() error = %v", err)
+			}
+			e.State = tt.state
+			e.ReportedAt = time.Time{}
+
+			if _, err = s.Upsert(t.Context(), "app", "provider", "host", tt.version, nil); err != nil {
+				t.Fatalf("Upsert() error = %v", err)
+			}
+
+			if stored := repo.rows[updateKey("app", "provider", "host")]; stored.ReportedAt.IsZero() {
+				t.Error("reported_at was not moved")
 			}
 		})
 	}

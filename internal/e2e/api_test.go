@@ -235,6 +235,19 @@ func (env *e2eEnv) testWebhookIngest(t *testing.T) {
 		assert.ElementsMatch(t, []string{"update_created", "update_updated_version"}, env.eventNames(t, alice, created.ID))
 	})
 
+	t.Run("a repeated report moves only reportedAt", func(t *testing.T) {
+		w := env.createWebhook(t, alice, "e2e-reported", "generic", false)
+
+		env.ingestGeneric(t, w, "e2e-reported", "1.0.0")
+		first := env.findUpdate(t, alice, "e2e-reported")
+		env.ingestGeneric(t, w, "e2e-reported", "1.0.0")
+		again := env.findUpdate(t, alice, "e2e-reported")
+
+		assert.True(t, again.ReportedAt.After(first.ReportedAt), "reportedAt %s did not move past %s", again.ReportedAt, first.ReportedAt)
+		assert.True(t, again.UpdatedAt.Equal(first.UpdatedAt), "updatedAt moved without a change")
+		assert.ElementsMatch(t, []string{"update_created"}, env.eventNames(t, alice, first.ID))
+	})
+
 	t.Run("diun splits the image and replaces the host", func(t *testing.T) {
 		w := env.createWebhook(t, alice, "e2e-diun", "diun", true)
 

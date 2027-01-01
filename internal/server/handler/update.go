@@ -69,7 +69,7 @@ func (h *UpdateHandler) Get(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, api.NewUpdateSingleResponse(e.ID.String(), e.Application, e.Provider, e.Host, e.Version, e.State, e.CreatedAt, e.UpdatedAt, e.Metadata))
+	c.JSON(http.StatusOK, api.NewUpdateSingleResponse(e.ID.String(), e.Application, e.Provider, e.Host, e.Version, e.State, e.CreatedAt, e.UpdatedAt, e.ReportedAt, e.Metadata))
 }
 
 func (h *UpdateHandler) UpdateState(c *gin.Context) {
@@ -95,7 +95,7 @@ func (h *UpdateHandler) UpdateState(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, api.NewUpdateSingleResponse(e.ID.String(), e.Application, e.Provider, e.Host, e.Version, e.State, e.CreatedAt, e.UpdatedAt, e.Metadata))
+	c.JSON(http.StatusOK, api.NewUpdateSingleResponse(e.ID.String(), e.Application, e.Provider, e.Host, e.Version, e.State, e.CreatedAt, e.UpdatedAt, e.ReportedAt, e.Metadata))
 }
 
 func (h *UpdateHandler) Delete(c *gin.Context) {

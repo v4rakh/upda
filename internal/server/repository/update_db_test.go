@@ -1,0 +1,34 @@
+package repository
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+// updated_at tells when an update last changed, so a report that changes nothing may only move reported_at
+func TestUpdateReportedAt(t *testing.T) {
+	db := newTestDB(t)
+	repo := NewUpdateDbRepo(db)
+
+	e, err := repo.Create(t.Context(), "app", "provider", "host", "1.0.0", "pending", nil)
+	require.NoError(t, err)
+	require.False(t, e.ReportedAt.IsZero(), "a created update counts as reported")
+
+	past := time.Now().Add(-48 * time.Hour)
+	require.NoError(t, db.Exec("UPDATE updates SET updated_at = ?, reported_at = ? WHERE id = ?", past, past, e.ID).Error)
+
+	reported := time.Now()
+	require.NoError(t, repo.UpdateReportedAt(t.Context(), e.ID.String(), reported))
+	found, err := repo.Find(t.Context(), e.ID.String())
+	require.NoError(t, err)
+	require.WithinDuration(t, reported, found.ReportedAt, time.Millisecond)
+	require.WithinDuration(t, past, found.UpdatedAt, time.Millisecond, "a report without change moved updated_at")
+
+	_, err = repo.Update(t.Context(), e.ID.String(), "1.1.0", nil)
+	require.NoError(t, err)
+	found, err = repo.Find(t.Context(), e.ID.String())
+	require.NoError(t, err)
+	require.True(t, found.ReportedAt.After(reported), "a new version is a report too")
+}

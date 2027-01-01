@@ -28,6 +28,8 @@ type Update struct {
 	Metadata    datatypes.JSON `gorm:"jsonb"`
 	CreatedAt   time.Time      `gorm:"time;autoCreateTime;not null"`
 	UpdatedAt   time.Time      `gorm:"time;autoUpdateTime;not null"`
+	// ReportedAt moves on every report, even one that changes nothing, so hosts that stopped reporting stand out
+	ReportedAt time.Time `gorm:"time;autoCreateTime;not null"`
 }
 
 // BeforeCreate encrypts webhook token before storing to database

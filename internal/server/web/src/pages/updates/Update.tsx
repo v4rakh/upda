@@ -102,6 +102,24 @@ const Update: FC<UpdateProps> = ({ entity }): ReactNode => {
 						{formatDateTimeWithTimeZone(entity.updatedAt, DateTimeStyle.SHORT, DateTimeStyle.SHORT, locale)}
 					</Text>
 				)
+			},
+			{
+				key: 'reported',
+				label: (
+					<Text type="secondary" ellipsis>
+						{t('reported')}
+					</Text>
+				),
+				children: (
+					<Text>
+						{formatDateTimeWithTimeZone(
+							entity.reportedAt,
+							DateTimeStyle.SHORT,
+							DateTimeStyle.SHORT,
+							locale
+						)}
+					</Text>
+				)
 			}
 		];
 
@@ -114,7 +132,17 @@ const Update: FC<UpdateProps> = ({ entity }): ReactNode => {
 				column={{ xs: 2, sm: 3, md: 3, lg: 4, xl: 4, xxl: 4 }}
 			/>
 		);
-	}, [entity.createdAt, entity.host, entity.provider, entity.state, entity.updatedAt, entity.version, locale, t]);
+	}, [
+		entity.createdAt,
+		entity.host,
+		entity.provider,
+		entity.reportedAt,
+		entity.state,
+		entity.updatedAt,
+		entity.version,
+		locale,
+		t
+	]);
 
 	return (
 		<>

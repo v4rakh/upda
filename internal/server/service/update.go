@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"time"
 
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/repository"
@@ -81,7 +82,7 @@ func (s *UpdateService) upsert(ctx context.Context, application string, provider
 		old := e
 
 		if unchanged(e, version, metadata) {
-			return e, nil
+			return s.markReported(ctx, e)
 		}
 
 		// Check if current state has SkipOnNewVersion flag
@@ -90,7 +91,7 @@ func (s *UpdateService) upsert(ctx context.Context, application string, provider
 			log.Ctx(ctx).Warn().Msgf("Could not find state definition for '%s', proceeding with update", e.State)
 		} else if currentStateDef.SkipOnNewVersion {
 			log.Ctx(ctx).Info().Msgf("Skipping update '%v' in state '%s' (skipOnNewVersion=true)", e.ID, e.State)
-			return e, nil
+			return s.markReported(ctx, e)
 		}
 
 		if e, err = s.repo.Update(ctx, e.ID.String(), version, metadata); err != nil {
@@ -113,6 +114,16 @@ func (s *UpdateService) upsert(ctx context.Context, application string, provider
 		// after the reset, so the event carries the state the update is left in
 		s.eventService.CreateUpdateUpdated(ctx, old, e)
 	}
+
+	return e, nil
+}
+
+func (s *UpdateService) markReported(ctx context.Context, e *model.Update) (*model.Update, error) {
+	now := time.Now()
+	if err := s.repo.UpdateReportedAt(ctx, e.ID.String(), now); err != nil {
+		return nil, err
+	}
+	e.ReportedAt = now
 
 	return e, nil
 }

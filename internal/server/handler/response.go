@@ -16,6 +16,7 @@ func toUpdateResponse(e *model.Update) *api.UpdateResponse {
 		State:       e.State,
 		CreatedAt:   e.CreatedAt,
 		UpdatedAt:   e.UpdatedAt,
+		ReportedAt:  e.ReportedAt,
 	}
 }
 
