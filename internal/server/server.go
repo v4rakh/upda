@@ -129,6 +129,10 @@ func (s *Server) Start(ctx context.Context) {
 	if err = eventsCleanTask.Init(); err != nil {
 		log.Fatal().Err(err).Msg("Task events clean initialization failed")
 	}
+	updatesCleanTask := service.NewUpdatesCleanTask(updateService, taskService, cfg.Task)
+	if err = updatesCleanTask.Init(); err != nil {
+		log.Fatal().Err(err).Msg("Task updates clean initialization failed")
+	}
 	actionsCleanTask := service.NewActionsCleanTask(actionInvocationService, taskService, cfg.Task)
 	if err = actionsCleanTask.Init(); err != nil {
 		log.Fatal().Err(err).Msg("Task actions clean initialization failed")

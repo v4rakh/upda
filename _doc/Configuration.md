@@ -268,6 +268,9 @@ with the client ID in their audience and the roles in a claim.
 | TASK_EVENT_CLEAN_STALE_ENABLED    | false   | Enables cleaning of stale events.    |
 | TASK_EVENT_CLEAN_STALE_INTERVAL   | 8h      | Interval for cleaning stale events.  |
 | TASK_EVENT_CLEAN_STALE_MAX_AGE    | 2190h   | Max age for stale events.            |
+| TASK_UPDATE_CLEAN_STALE_ENABLED   | false   | Enables deleting unreported updates. |
+| TASK_UPDATE_CLEAN_STALE_INTERVAL  | 8h      | Interval for deleting stale updates. |
+| TASK_UPDATE_CLEAN_STALE_MAX_AGE   | 720h    | Time without report before deletion. |
 | TASK_ACTIONS_ENQUEUE_ENABLED      | true    | Enables action enqueuing.            |
 | TASK_ACTIONS_ENQUEUE_INTERVAL     | 10s     | Interval for enqueueing actions.     |
 | TASK_ACTIONS_ENQUEUE_BATCH_SIZE   | 1       | Batch size for action enqueueing.    |
@@ -278,6 +281,8 @@ with the client ID in their audience and the roles in a claim.
 | TASK_ACTIONS_CLEAN_STALE_ENABLED  | true    | Enables cleanup of stale actions.    |
 | TASK_ACTIONS_CLEAN_STALE_INTERVAL | 12h     | Interval for cleaning stale actions. |
 | TASK_ACTIONS_CLEAN_STALE_MAX_AGE  | 720h    | Max age for stale actions.           |
+
+Enable `TASK_UPDATE_CLEAN_STALE_ENABLED` only if every reporter sends on a schedule, see [Usage](./Usage.md#manage-updates).
 
 ### Lock
 

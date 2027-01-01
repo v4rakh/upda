@@ -231,6 +231,22 @@ func (s *UpdateService) DeleteBy(ctx context.Context, application string, provid
 	return nil
 }
 
+// CleanStale deletes the updates not reported since t, e.g., those of a retired host, and reports how many it deleted
+func (s *UpdateService) CleanStale(ctx context.Context, t time.Time) (int, error) {
+	updates, err := s.repo.FindAllByReportedAtBefore(ctx, t)
+	if err != nil {
+		return 0, err
+	}
+
+	for i, e := range updates {
+		if err = s.delete(ctx, e); err != nil {
+			return i, err
+		}
+	}
+
+	return len(updates), nil
+}
+
 // delete creates no event when a concurrent delete removed the row first, so the actions run once per update
 func (s *UpdateService) delete(ctx context.Context, e *model.Update) error {
 	n, err := s.repo.Delete(ctx, e.ID.String())

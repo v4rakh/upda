@@ -18,6 +18,7 @@ type UpdateRepository interface {
 	Find(ctx context.Context, id string) (*model.Update, error)
 	FindBy(ctx context.Context, application string, provider string, host string) (*model.Update, error)
 	FindAllBy(ctx context.Context, application string, provider string, host string) ([]*model.Update, error)
+	FindAllByReportedAtBefore(ctx context.Context, t time.Time) ([]*model.Update, error)
 	Create(ctx context.Context, application string, provider string, host string, version string, state string, metadata interface{}) (*model.Update, error)
 	Update(ctx context.Context, id string, version string, metadata interface{}) (*model.Update, error)
 	UpdateState(ctx context.Context, id string, state string) (*model.Update, error)
@@ -91,6 +92,15 @@ func (r *UpdateDbRepo) FindAllBy(ctx context.Context, application string, provid
 
 	var e []*model.Update
 	if res := r.db.WithContext(ctx).Where(&model.Update{Application: application, Provider: provider, Host: host}).Find(&e); res.Error != nil {
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
+	}
+
+	return e, nil
+}
+
+func (r *UpdateDbRepo) FindAllByReportedAtBefore(ctx context.Context, t time.Time) ([]*model.Update, error) {
+	var e []*model.Update
+	if res := r.db.WithContext(ctx).Where("reported_at < ?", t).Find(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 

@@ -272,6 +272,10 @@ In this page, you can also add comments, e.g., something you like to document fo
 When a host is retired or an application removed, delete all its updates at once with the delete button next to the
 host, application or provider on this page, or with `DELETE /api/v1/updates?host=<host>`. The API also takes
 `application` and `provider`, combined if needed. Each must match exactly, and every deleted update creates an event.
+To delete updates that stopped reporting automatically, enable `TASK_UPDATE_CLEAN_STALE_ENABLED`, see
+[Configuration](./Configuration.md#task). Enable it only if every reporter sends on a schedule, e.g., `upda webhook send`
+from a cron job. diun reports an image only when it finds a new version, so the task would delete its updates while
+they are still valid.
 
 ## Manage states and transitions
 

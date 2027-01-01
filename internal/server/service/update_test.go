@@ -65,6 +65,16 @@ func (r *fakeUpdateRepo) FindAllBy(_ context.Context, application string, provid
 	return found, nil
 }
 
+func (r *fakeUpdateRepo) FindAllByReportedAtBefore(_ context.Context, t time.Time) ([]*model.Update, error) {
+	var found []*model.Update
+	for _, e := range r.rows {
+		if e.ReportedAt.Before(t) {
+			found = append(found, e)
+		}
+	}
+	return found, nil
+}
+
 func (r *fakeUpdateRepo) Delete(_ context.Context, id string) (int64, error) {
 	for k, e := range r.rows {
 		if e.ID.String() == id {
@@ -324,6 +334,33 @@ func TestDeleteCreatesOneEventWhenRacing(t *testing.T) {
 		}
 	}
 
+	if want := []string{"update_deleted"}; !reflect.DeepEqual(events.names, want) {
+		t.Errorf("events = %v, want %v", events.names, want)
+	}
+}
+
+// the cleanup removes what a retired host left, so actions must see every removal as they do for a manual delete
+func TestCleanStale(t *testing.T) {
+	s, repo := newUpsertService()
+	for _, host := range []string{"retired", "reporting"} {
+		if _, err := s.Upsert(t.Context(), "app", "provider", host, "1.0.0", nil); err != nil {
+			t.Fatalf("Upsert() error = %v", err)
+		}
+	}
+	cutoff := time.Now().Add(-24 * time.Hour)
+	repo.rows[updateKey("app", "provider", "retired")].ReportedAt = cutoff.Add(-time.Hour)
+	repo.rows[updateKey("app", "provider", "reporting")].ReportedAt = time.Now()
+	events := &fakeEventRepo{}
+	s.eventService = NewEventService(events, s.stateDefService)
+
+	c, err := s.CleanStale(t.Context(), cutoff)
+
+	if err != nil {
+		t.Fatalf("CleanStale() error = %v", err)
+	}
+	if c != 1 || len(repo.rows) != 1 || repo.rows[updateKey("app", "provider", "reporting")] == nil {
+		t.Errorf("cleaned = %d, rows = %v, want only the update that still reports", c, repo.rows)
+	}
 	if want := []string{"update_deleted"}; !reflect.DeepEqual(events.names, want) {
 		t.Errorf("events = %v, want %v", events.names, want)
 	}

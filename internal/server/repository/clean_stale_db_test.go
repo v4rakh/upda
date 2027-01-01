@@ -66,6 +66,23 @@ func TestDeleteStale(t *testing.T) {
 		require.ElementsMatch(t, keep, remaining("action_invocations"))
 	})
 
+	t.Run("updates", func(t *testing.T) {
+		updates := NewUpdateDbRepo(db)
+		newUpdate := func(host string, silentFor time.Duration) string {
+			e, err := updates.Create(t.Context(), "app", "provider", host, "1.0.0", "pending", nil)
+			require.NoError(t, err)
+			require.NoError(t, db.Exec("UPDATE updates SET reported_at = ? WHERE id = ?", time.Now().Add(-silentFor), e.ID).Error)
+			return e.ID.String()
+		}
+		newUpdate("reporting", recent)
+		stale := newUpdate("retired", old)
+
+		found, err := updates.FindAllByReportedAtBefore(t.Context(), cutoff)
+		require.NoError(t, err)
+		require.Len(t, found, 1)
+		require.Equal(t, stale, found[0].ID.String())
+	})
+
 	t.Run("events", func(t *testing.T) {
 		keep := remaining("events")
 		keep = append(keep, newEvent(constant.EventStateCreated, recent), newEvent(constant.EventStateEnqueued, recent))
