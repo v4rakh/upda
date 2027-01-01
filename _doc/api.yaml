@@ -35,6 +35,10 @@ tags:
     description: Update state definitions endpoints
   - name: update-state-transitions
     description: Update state transitions endpoints
+  - name: api-keys
+    description: API keys endpoints, only with MCP_ENABLED=true
+  - name: mcp
+    description: Model Context Protocol endpoint, only with MCP_ENABLED=true
 paths:
   '/v1/info':
     get:
@@ -69,7 +73,8 @@ paths:
       tags:
         - updates
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds updates
       description: Finds updates
       operationId: findUpdates
@@ -182,7 +187,8 @@ paths:
       tags:
         - updates
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Deletes all updates matching application, provider and host
       description: 'Deletes all updates matching the given attributes, e.g., all of a retired host. Each attribute must match exactly, at least one is required. Creates an update_deleted event per update.'
       operationId: deleteUpdatesBy
@@ -243,7 +249,8 @@ paths:
       tags:
         - updates
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds update by ID
       description: Finds update by ID
       operationId: findUpdateById
@@ -295,7 +302,8 @@ paths:
       tags:
         - updates
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Deletes an update by ID
       description: 'Deletes an update by ID'
       operationId: deleteUpdateById
@@ -344,7 +352,8 @@ paths:
       tags:
         - updates
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies update's state by ID
       description: Modifies update's state by ID
       operationId: patchUpdateStateById
@@ -403,7 +412,8 @@ paths:
       tags:
         - comments
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds all comments by an update
       description: Finds comments by an update
       operationId: findCommentsByUpdateId
@@ -470,7 +480,8 @@ paths:
       tags:
         - comments
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Creates comment
       description: Creates a comment. The current user is set as author.
       operationId: createComment
@@ -529,9 +540,10 @@ paths:
       tags:
         - comments
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies comment's content by ID
-      description: Modifies comment's content by ID. All authenticated users can modify any comment.
+      description: Modifies comment's content by ID. Only the author can modify a comment.
       operationId: patchCommentContentById
       parameters:
         - name: id
@@ -588,9 +600,10 @@ paths:
       tags:
         - comments
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Deletes a comment by ID
-      description: Deletes a comment by ID. All authenticated users can delete any comment.
+      description: Deletes a comment by ID. Only the author or an admin can delete a comment.
       operationId: deleteCommentById
       parameters:
         - name: id
@@ -637,7 +650,8 @@ paths:
       tags:
         - webhooks
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Creates webhook
       description: Creates webhook
       operationId: createWebhook
@@ -688,7 +702,8 @@ paths:
       tags:
         - webhooks
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds webhooks
       description: Finds webhooks
       operationId: findWebhooks
@@ -728,6 +743,7 @@ paths:
             enum:
               - id
               - label
+              - type
               - created_at
               - updated_at
       responses:
@@ -825,7 +841,8 @@ paths:
       tags:
         - webhooks
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds a webhook by ID
       description: Finds webhook by ID
       operationId: findWebhookById
@@ -877,7 +894,8 @@ paths:
       tags:
         - webhooks
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Deletes a webhook by ID
       description: 'Deletes a webhook by ID'
       operationId: deleteWebhookById
@@ -926,7 +944,8 @@ paths:
       tags:
         - webhooks
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies webhook's label by ID
       description: Modifies webhook's label by ID
       operationId: patchWebhookLabelById
@@ -985,7 +1004,8 @@ paths:
       tags:
         - webhooks
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies webhook's ignoreHost by ID
       description: Modifies webhook's ignoreHost by ID
       operationId: patchWebhookIgnoreHostById
@@ -1044,7 +1064,8 @@ paths:
       tags:
         - webhooks
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies webhook's ignoreHostReplacement by ID
       description: Modifies webhook's ignoreHostReplacement by ID
       operationId: patchWebhookIgnoreHostReplacementById
@@ -1103,7 +1124,8 @@ paths:
       tags:
         - events
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds events
       description: Finds events
       operationId: findEvents
@@ -1196,7 +1218,8 @@ paths:
       tags:
         - events
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds an event by ID
       description: Finds event by ID
       operationId: findEventById
@@ -1248,7 +1271,8 @@ paths:
       tags:
         - events
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Deletes an event by ID
       description: 'Deletes a event by ID'
       operationId: deleteEventById
@@ -1297,7 +1321,8 @@ paths:
       tags:
         - actions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Creates action
       description: Creates action
       operationId: createAction
@@ -1348,7 +1373,8 @@ paths:
       tags:
         - actions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds actions
       description: Finds actions
       operationId: findActions
@@ -1433,7 +1459,8 @@ paths:
       tags:
         - actions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies action's label by ID
       description: Modifies action's label by ID
       operationId: patchActionLabelById
@@ -1492,7 +1519,8 @@ paths:
       tags:
         - actions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies action's matchEvent by ID
       description: Modifies action's matchEvent by ID
       operationId: patchActionMatchEventById
@@ -1551,7 +1579,8 @@ paths:
       tags:
         - actions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies action's matchHost by ID
       description: Modifies action's matchHost by ID
       operationId: patchActionMatchHostById
@@ -1610,7 +1639,8 @@ paths:
       tags:
         - actions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies action's matchApplication by ID
       description: Modifies action's matchApplication by ID
       operationId: patchActionMatchApplicationById
@@ -1669,7 +1699,8 @@ paths:
       tags:
         - actions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies action's matchProvider by ID
       description: Modifies action's matchProvider by ID
       operationId: patchActionMatchProviderById
@@ -1728,7 +1759,8 @@ paths:
       tags:
         - actions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies action's payload by ID
       description: Modifies action's payload by ID
       operationId: patchActionPayloadById
@@ -1787,7 +1819,8 @@ paths:
       tags:
         - actions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies action's enabled flag by ID
       description: Modifies action's enabled flag by ID
       operationId: patchActionEnabledById
@@ -1846,7 +1879,8 @@ paths:
       tags:
         - actions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Tests action by ID
       description: Tests action by ID
       operationId: postActionTestById
@@ -1905,7 +1939,8 @@ paths:
       tags:
         - actions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds an action by ID
       description: Finds action by ID
       operationId: findActionById
@@ -1957,7 +1992,8 @@ paths:
       tags:
         - actions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Deletes an action by ID
       description: 'Deletes an action by ID'
       operationId: deleteActionById
@@ -2006,7 +2042,8 @@ paths:
       tags:
         - action-invocations
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds action invocations
       description: Finds action invocations
       operationId: findActionInvocations
@@ -2091,7 +2128,8 @@ paths:
       tags:
         - action-invocations
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds an action invocation by ID
       description: Finds action invocation by ID
       operationId: findActionInvocationById
@@ -2143,7 +2181,8 @@ paths:
       tags:
         - action-invocations
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Deletes an action invocation by ID
       description: 'Deletes an action invocation by ID'
       operationId: deleteActionInvocationById
@@ -2192,7 +2231,8 @@ paths:
       tags:
         - secrets
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Creates secret
       description: Creates secret
       operationId: createSecret
@@ -2249,7 +2289,8 @@ paths:
       tags:
         - secrets
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds secrets
       description: Finds secrets
       operationId: findSecrets
@@ -2295,7 +2336,8 @@ paths:
       tags:
         - secrets
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds a secret by ID
       description: Finds secret by ID
       operationId: findSecretById
@@ -2347,7 +2389,8 @@ paths:
       tags:
         - secrets
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Deletes a secret by ID
       description: 'Deletes a secret by ID'
       operationId: deleteSecretById
@@ -2396,7 +2439,8 @@ paths:
       tags:
         - secrets
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies secret's value by ID
       description: Modifies secret's value by ID
       operationId: patchSecretValueById
@@ -2455,7 +2499,8 @@ paths:
       tags:
         - constants
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Creates constant
       description: Creates constant
       operationId: createConstant
@@ -2512,7 +2557,8 @@ paths:
       tags:
         - constants
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds constants
       description: Finds constants
       operationId: findConstants
@@ -2558,7 +2604,8 @@ paths:
       tags:
         - constants
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds a constant by ID
       description: Finds constant by ID
       operationId: findConstantById
@@ -2610,7 +2657,8 @@ paths:
       tags:
         - constants
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Deletes a constant by ID
       description: 'Deletes a constant by ID'
       operationId: deleteConstantById
@@ -2659,7 +2707,8 @@ paths:
       tags:
         - constants
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Modifies constant's value by ID
       description: Modifies constant's value by ID
       operationId: patchConstantValueById
@@ -2718,7 +2767,8 @@ paths:
       tags:
         - filter-presets
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Creates filter preset
       description: Creates filter preset
       operationId: createFilterPreset
@@ -2776,7 +2826,8 @@ paths:
       tags:
         - filter-presets
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds a filter preset by type
       description: Finds filter preset by type
       operationId: findFilterPresetByType
@@ -2831,7 +2882,8 @@ paths:
       tags:
         - filter-presets
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Deletes a filter preset by ID
       description: 'Deletes a filter preset by ID'
       operationId: deleteFilterPresetById
@@ -2876,14 +2928,196 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
   /v1/login:
+    post:
+      tags:
+        - auth
+      summary: Logs in
+      description: 'Logs in with username and password and sets the session cookie. Only exists with AUTH_TYPE=session.'
+      operationId: login
+      requestBody:
+        description: The credentials
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '204':
+          description: Successful operation, the session cookie is set
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/logout:
+    post:
+      tags:
+        - auth
+      security:
+        - sessionCookie: [ ]
+      summary: Logs out
+      description: 'Logs out and expires the session cookie. Only exists with AUTH_TYPE=session.'
+      operationId: logout
+      responses:
+        '204':
+          description: Successful operation
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/profile:
     get:
       tags:
         - auth
       security:
-        - basicAuth: [ ]
-      summary: Probes login
-      description: Probes login
-      operationId: probeLogin
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
+      summary: Finds the current user's profile
+      description: 'Finds the current user''s profile. Exists with AUTH_TYPE=session and AUTH_TYPE=oidc.'
+      operationId: findProfile
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api-keys:
+    get:
+      tags:
+        - api-keys
+      security:
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
+      summary: Finds API keys
+      description: 'Finds the current user''s API keys, an admin finds all API keys. Only exists with MCP_ENABLED=true.'
+      operationId: findApiKeys
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyPageResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - api-keys
+      security:
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
+      summary: Creates API key
+      description: 'Creates an API key owned by the current user. The role must be one the user holds. The key itself is only returned in this response. Only exists with MCP_ENABLED=true.'
+      operationId: createApiKey
+      requestBody:
+        description: Creates an API key
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApiKeyRequest'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeySingleResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  '/v1/api-keys/{id}':
+    delete:
+      tags:
+        - api-keys
+      security:
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
+      summary: Deletes an API key by ID
+      description: 'Deletes an API key by ID. Only the owner or an admin can delete an API key. Only exists with MCP_ENABLED=true.'
+      operationId: deleteApiKeyById
+      parameters:
+        - name: id
+          in: path
+          description: the id
+          required: true
+          schema:
+            type: string
       responses:
         '204':
           description: Successful operation
@@ -2911,24 +3145,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '429':
-          description: Too many requests
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /v1/mcp:
+    post:
+      tags:
+        - mcp
+      security:
+        - apiKeyAuth: [ ]
+      summary: Serves the Model Context Protocol
+      description: 'Serves the Model Context Protocol over streamable HTTP, stateless and with JSON responses. Takes one JSON-RPC message per request. Only an API key authenticates here, its role decides which tools are listed. Only exists with MCP_ENABLED=true.'
+      operationId: serveMcp
+      requestBody:
+        description: A JSON-RPC request or notification
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JsonRpcMessage'
+      responses:
+        '200':
+          description: Successful operation, the JSON-RPC response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonRpcMessage'
+        '202':
+          description: Notification accepted, no body
+        '400':
+          description: Bad request
+        '401':
+          description: Missing, unknown or expired API key
   /v1/update-state-definitions:
     get:
       tags:
         - update-state-definitions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds update state definitions
       description: Finds update state definitions
       operationId: findUpdateStateDefinitions
@@ -2961,7 +3218,8 @@ paths:
       tags:
         - update-state-definitions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Creates update state definition
       description: Creates update state definition
       operationId: createUpdateStateDefinition
@@ -3013,7 +3271,8 @@ paths:
       tags:
         - update-state-definitions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds an update state definition by ID
       description: Finds an update state definition by ID
       operationId: findUpdateStateDefinitionById
@@ -3059,7 +3318,8 @@ paths:
       tags:
         - update-state-definitions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Updates an update state definition by ID
       description: Updates an update state definition by ID
       operationId: updateUpdateStateDefinitionById
@@ -3129,7 +3389,8 @@ paths:
       tags:
         - update-state-definitions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Deletes an update state definition by ID
       description: Deletes an update state definition by ID
       operationId: deleteUpdateStateDefinitionById
@@ -3184,7 +3445,8 @@ paths:
       tags:
         - update-state-definitions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Reorders update state definitions
       description: Reorders update state definitions by updating their sort orders
       operationId: reorderUpdateStateDefinitions
@@ -3226,7 +3488,8 @@ paths:
       tags:
         - update-state-transitions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds update state transitions
       description: Finds update state transitions
       operationId: findUpdateStateTransitions
@@ -3259,7 +3522,8 @@ paths:
       tags:
         - update-state-transitions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Creates update state transition
       description: Creates update state transition
       operationId: createUpdateStateTransition
@@ -3311,7 +3575,8 @@ paths:
       tags:
         - update-state-transitions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Finds update state transitions by from state ID
       description: Finds update state transitions by from state ID
       operationId: findUpdateStateTransitionsByFromStateId
@@ -3358,7 +3623,8 @@ paths:
       tags:
         - update-state-transitions
       security:
-        - basicAuth: [ ]
+        - sessionCookie: [ ]
+        - bearerAuth: [ ]
       summary: Deletes an update state transition by ID
       description: Deletes an update state transition by ID
       operationId: deleteUpdateStateTransitionById
@@ -3398,14 +3664,20 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
   securitySchemes:
-    basicAuth:
-      type: http
-      scheme: basic
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-UPDA_SESSION
+      description: session cookie set by POST /v1/login, with AUTH_TYPE=session, the name is set by AUTH_SESSION_COOKIE_NAME
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
       description: access token of the identity provider, with AUTH_TYPE=oidc
+    apiKeyAuth:
+      type: http
+      scheme: bearer
+      description: API key created with POST /v1/api-keys, only accepted by POST /v1/mcp
   schemas:
     # response
     ErrorResponse:
@@ -3420,8 +3692,11 @@ components:
             - Unauthorized
             - Forbidden
             - NotFound
+            - MethodNotAllowed
             - Conflict
-            - GeneralError
+            - Unprocessable
+            - TooManyRequests
+            - General
     InfoResponse:
       type: object
       properties:
@@ -3493,11 +3768,13 @@ components:
               type: string
               enum:
                 - id
-                - created_at
-                - updated_at
+                - application
                 - provider
                 - host
-                - label
+                - version
+                - created_at
+                - updated_at
+                - reported_at
             order:
               type: string
               enum:
@@ -3545,6 +3822,10 @@ components:
             page:
               type: number
             pageSize:
+              type: number
+            totalElements:
+              type: number
+            totalPages:
               type: number
     WebhookSingleResponse:
       type: object
@@ -3777,18 +4058,31 @@ components:
           type: string
           enum:
             - shoutrrr
+            - yafe
         matchEvent:
           type: string
           nullable: true
+          description: event name which has to match exactly, null matches any
+          enum:
+            - update_created
+            - update_updated
+            - update_updated_state
+            - update_updated_version
+            - update_deleted
+            - comment_created
+            - null
         matchHost:
           type: string
           nullable: true
+          description: host which has to match exactly, null matches any
         matchApplication:
           type: string
           nullable: true
+          description: application which has to match exactly, null matches any
         matchProvider:
           type: string
           nullable: true
+          description: provider which has to match exactly, null matches any
         payload:
           type: object
         enabled:
@@ -4013,7 +4307,131 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/FilterPresetResponse'
+    ProfileResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            subject:
+              type: string
+              description: stable identifier of the user, the subject at the identity provider
+            preferredUsername:
+              type: string
+            roles:
+              type: array
+              items:
+                type: string
+                enum:
+                  - viewer
+                  - operator
+                  - admin
+    ApiKeyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        role:
+          type: string
+          enum:
+            - viewer
+            - operator
+            - admin
+        ownerId:
+          type: string
+        owner:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        key:
+          type: string
+          description: Only returned during creation
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    ApiKeySingleResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/ApiKeyResponse'
+    ApiKeyPageResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/ApiKeyResponse'
+    JsonRpcMessage:
+      type: object
+      description: A JSON-RPC 2.0 message as defined by the Model Context Protocol
+      required:
+        - jsonrpc
+      properties:
+        jsonrpc:
+          type: string
+          enum:
+            - '2.0'
+        id:
+          description: absent in a notification
+          oneOf:
+            - type: string
+            - type: integer
+        method:
+          type: string
+        params:
+          type: object
+        result:
+          type: object
+        error:
+          type: object
+          properties:
+            code:
+              type: integer
+            message:
+              type: string
+            data: { }
+      additionalProperties: true
     # requests
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    CreateApiKeyRequest:
+      type: object
+      required:
+        - label
+        - role
+      properties:
+        label:
+          type: string
+        role:
+          type: string
+          enum:
+            - viewer
+            - operator
+            - admin
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: has to be in the future, null never expires
     ModifyUpdateStateRequest:
       type: object
       required:
@@ -4048,6 +4466,7 @@ components:
       required:
         - label
         - type
+        - ignoreHostReplacement
       properties:
         label:
           type: string
@@ -4080,8 +4499,7 @@ components:
         metadata:
           description: "Any JSON object"
           type: object
-          additionalProperties:
-            type: object
+          additionalProperties: true
     WebhookDiunRequest:
       type: object
       required:
@@ -4094,7 +4512,6 @@ components:
         - digest
         - created
         - platform
-        - metadata
       properties:
         diun_version:
           type: string
@@ -4147,8 +4564,11 @@ components:
           type: string
           enum:
             - shoutrrr
+            - yafe
         matchEvent:
           type: string
+          nullable: true
+          description: event name which has to match exactly, null matches any
           enum:
             - update_created
             - update_updated
@@ -4156,18 +4576,26 @@ components:
             - update_updated_version
             - update_deleted
             - comment_created
+            - null
         matchHost:
           type: string
+          nullable: true
+          description: host which has to match exactly, null matches any
         matchApplication:
           type: string
+          nullable: true
+          description: application which has to match exactly, null matches any
         matchProvider:
           type: string
+          nullable: true
+          description: provider which has to match exactly, null matches any
         enabled:
           type: boolean
         payload:
           type: object
           anyOf:
             - $ref: '#/components/schemas/CreateActionPayloadRequestShoutrrr'
+            - $ref: '#/components/schemas/CreateActionPayloadRequestYafe'
     CreateActionPayloadRequestShoutrrr:
       type: object
       required:
@@ -4180,6 +4608,22 @@ components:
             type: string
         body:
           type: string
+    CreateActionPayloadRequestYafe:
+      type: object
+      required:
+        - url
+        - flow
+      properties:
+        url:
+          type: string
+        apiKey:
+          type: string
+        flow:
+          type: string
+        inputs:
+          type: object
+          additionalProperties:
+            type: string
     TestActionRequest:
       type: object
       required:
@@ -4286,24 +4730,28 @@ components:
             - update_deleted
             - comment_created
             - null
+          description: event name which has to match exactly, null matches any
     ModifyActionMatchHostRequest:
       type: object
       properties:
         matchHost:
           type: string
           nullable: true
+          description: host which has to match exactly, null matches any
     ModifyActionMatchApplicationRequest:
       type: object
       properties:
         matchApplication:
           type: string
           nullable: true
+          description: application which has to match exactly, null matches any
     ModifyActionMatchProviderRequest:
       type: object
       properties:
         matchProvider:
           type: string
           nullable: true
+          description: provider which has to match exactly, null matches any
     ModifyActionPayloadRequest:
       type: object
       required:
@@ -4314,8 +4762,12 @@ components:
           type: string
           enum:
             - shoutrrr
+            - yafe
         payload:
           type: object
+          anyOf:
+            - $ref: '#/components/schemas/CreateActionPayloadRequestShoutrrr'
+            - $ref: '#/components/schemas/CreateActionPayloadRequestYafe'
     ModifyActionEnabledRequest:
       type: object
       required:
