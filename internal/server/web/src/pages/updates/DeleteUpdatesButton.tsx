@@ -14,7 +14,8 @@ export interface DeleteUpdatesButtonProps {
 	value: string;
 }
 
-// navigates from the handler: refetching the deleted update unmounts this button before an effect could run
+// navigates from the handler: refetching the deleted update unmounts this button before an effect could run;
+// the tooltip opens below, as above it covers the confirm's Delete button while the pointer rests on this button
 const DeleteUpdatesButton: FC<DeleteUpdatesButtonProps> = ({ attribute, value }): ReactNode => {
 	const [t] = useTranslation('updates_single');
 	const { apiError } = useNotification();
@@ -45,7 +46,7 @@ const DeleteUpdatesButton: FC<DeleteUpdatesButtonProps> = ({ attribute, value })
 			okText={t('delete')}
 			cancelText={t('cancel')}
 			okButtonProps={{ icon: <DeleteOutlined />, type: 'primary', danger: true }}>
-			<Tooltip title={t(`help_delete_${attribute}`)}>
+			<Tooltip title={t(`help_delete_${attribute}`)} placement="bottom">
 				<Button
 					aria-label={t(`help_delete_${attribute}`)}
 					icon={<DeleteOutlined />}
