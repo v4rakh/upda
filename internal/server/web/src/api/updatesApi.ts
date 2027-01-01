@@ -76,10 +76,27 @@ export const updatesApi = injectEndpoints({
 					}
 					return [{ type: ApiTags.Updates }];
 				}
+			}),
+			deleteUpdatesBy: build.mutation<void, Record<string, string>>({
+				query: (attributes) => ({
+					url: `${ApiVersion.V1}/updates?${new URLSearchParams(attributes)}`,
+					method: 'DELETE'
+				}),
+				invalidatesTags: (_result, error) => {
+					if (error) {
+						return [];
+					}
+					return [{ type: ApiTags.Updates }];
+				}
 			})
 		};
 	}
 });
 
-export const { useGetUpdatesQuery, useGetUpdateByIdQuery, useModifyUpdateStateMutation, useDeleteUpdateMutation } =
-	updatesApi;
+export const {
+	useGetUpdatesQuery,
+	useGetUpdateByIdQuery,
+	useModifyUpdateStateMutation,
+	useDeleteUpdateMutation,
+	useDeleteUpdatesByMutation
+} = updatesApi;

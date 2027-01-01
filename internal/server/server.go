@@ -517,6 +517,7 @@ func registerProtectedRoutes(protected *gin.RouterGroup, h protectedHandlers) {
 	viewer.GET("/updates", h.update.Paginate)
 	viewer.GET("/updates/:id", h.update.Get)
 	operator.PATCH("/updates/:id/state", middlewareEnforceJsonContentType(), h.update.UpdateState)
+	operator.DELETE("/updates", h.update.DeleteBy)
 	operator.DELETE("/updates/:id", h.update.Delete)
 
 	admin.GET("/webhooks", h.webhook.Paginate)

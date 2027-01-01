@@ -107,3 +107,21 @@ test('markup in metadata shows as text, while its links stay links', async ({ pa
 	await expect(metadata.locator('i')).toHaveCount(0);
 	await expect(metadata.getByRole('link', { name: 'https://example.com/release' })).toBeVisible();
 });
+
+// a retired host leaves updates under many applications, one confirmation removes them all
+test('all updates of a host can be deleted from one of its updates', async ({ page }) => {
+	await login(page, 'alice', 'updates');
+	const host = unique('e2e-retired');
+	const application = unique('e2e-host');
+	const webhook = await createWebhook(page.request);
+	await ingest(page.request, webhook, `${application}-a`, '1.0.0', undefined, host);
+	await ingest(page.request, webhook, `${application}-b`, '1.0.0', undefined, host);
+
+	await page.goto(uiPath(`updates/${await updateId(page.request, `${application}-a`)}`));
+	await page.getByRole('button', { name: 'Delete all updates of this host' }).click();
+	await page.locator('.ant-popconfirm').getByRole('button', { name: 'Delete' }).click();
+
+	await expect(page).toHaveURL(/#\/updates$/);
+	const left = await page.request.get(`/api/v1/updates?searchTerm=${host}&searchIn=host`);
+	expect((await left.json()).data.totalElements).toBe(0);
+});

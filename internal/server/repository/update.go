@@ -17,6 +17,7 @@ type UpdateRepository interface {
 	FindAll(ctx context.Context) ([]*model.Update, error)
 	Find(ctx context.Context, id string) (*model.Update, error)
 	FindBy(ctx context.Context, application string, provider string, host string) (*model.Update, error)
+	FindAllBy(ctx context.Context, application string, provider string, host string) ([]*model.Update, error)
 	Create(ctx context.Context, application string, provider string, host string, version string, state string, metadata interface{}) (*model.Update, error)
 	Update(ctx context.Context, id string, version string, metadata interface{}) (*model.Update, error)
 	UpdateState(ctx context.Context, id string, state string) (*model.Update, error)
@@ -77,6 +78,20 @@ func (r *UpdateDbRepo) FindBy(ctx context.Context, application string, provider 
 
 	if res.RowsAffected == 0 || e == nil {
 		return nil, service_error.ErrResourceNotFound
+	}
+
+	return e, nil
+}
+
+// FindAllBy matches exactly and leaves blank attributes out, so all blank would match every update and is refused
+func (r *UpdateDbRepo) FindAllBy(ctx context.Context, application string, provider string, host string) ([]*model.Update, error) {
+	if application == "" && provider == "" && host == "" {
+		return nil, service_error.ErrValidationNotBlank
+	}
+
+	var e []*model.Update
+	if res := r.db.WithContext(ctx).Where(&model.Update{Application: application, Provider: provider, Host: host}).Find(&e); res.Error != nil {
+		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
 	return e, nil

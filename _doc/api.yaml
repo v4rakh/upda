@@ -178,6 +178,66 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - updates
+      security:
+        - basicAuth: [ ]
+      summary: Deletes all updates matching application, provider and host
+      description: 'Deletes all updates matching the given attributes, e.g., all of a retired host. Each attribute must match exactly, at least one is required. Creates an update_deleted event per update.'
+      operationId: deleteUpdatesBy
+      parameters:
+        - name: application
+          in: query
+          description: the application
+          required: false
+          schema:
+            type: string
+        - name: provider
+          in: query
+          description: the provider
+          required: false
+          schema:
+            type: string
+        - name: host
+          in: query
+          description: the host
+          required: false
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Successful operation
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No matching updates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   '/v1/updates/{id}':
     get:
       tags:

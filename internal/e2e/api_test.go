@@ -49,6 +49,7 @@ func runE2E(t *testing.T, env *e2eEnv) {
 	t.Run("webhook ingest", env.testWebhookIngest)
 	t.Run("update pagination", env.testUpdatePagination)
 	t.Run("update states", env.testUpdateStates)
+	t.Run("delete by", env.testDeleteBy)
 	t.Run("action pipeline", env.testActionPipeline)
 	t.Run("comments", env.testComments)
 	t.Run("filter presets", env.testFilterPresets)
@@ -421,6 +422,40 @@ func (env *e2eEnv) testUpdateStates(t *testing.T) {
 
 	call[any](t, alice, http.MethodDelete, "/updates/"+u.ID, nil, http.StatusNoContent)
 	call[any](t, alice, http.MethodGet, "/updates/"+u.ID, nil, http.StatusNotFound)
+}
+
+// a retired host or a removed application takes its updates along, while names only containing it keep theirs
+func (env *e2eEnv) testDeleteBy(t *testing.T) {
+	alice := env.login(t, "alice")
+	w := env.createWebhook(t, alice, "e2e-delete-by", "generic", false)
+	ingest := func(application string, provider string, host string) {
+		status, b := env.ingest(t, w, api.WebhookGenericRequest{Application: application, Provider: provider, Host: host, Version: "1"})
+		require.Equalf(t, http.StatusNoContent, status, "ingest answered %s", b)
+	}
+	remaining := func(applicationPrefix string) int64 {
+		return env.findUpdates(t, alice, url.Values{"searchTerm": {applicationPrefix}, "searchIn": {"application"}}).TotalElements
+	}
+
+	call[any](t, alice, http.MethodDelete, "/updates", nil, http.StatusBadRequest)
+
+	ingest("e2e-delete-by-host-a", "e2e-p", "e2e-retired")
+	ingest("e2e-delete-by-host-b", "e2e-p", "e2e-retired")
+	ingest("e2e-delete-by-host-c", "e2e-p", "e2e-retired-not")
+	call[any](t, alice, http.MethodDelete, "/updates?host=e2e-retired", nil, http.StatusNoContent)
+	assert.EqualValues(t, 1, remaining("e2e-delete-by-host"))
+	call[any](t, alice, http.MethodDelete, "/updates?host=e2e-retired", nil, http.StatusNotFound)
+
+	ingest("e2e-delete-by-app", "e2e-p", "e2e-web1")
+	ingest("e2e-delete-by-app", "e2e-p", "e2e-web2")
+	ingest("e2e-delete-by-app-not", "e2e-p", "e2e-web1")
+	call[any](t, alice, http.MethodDelete, "/updates?application=e2e-delete-by-app", nil, http.StatusNoContent)
+	assert.EqualValues(t, 1, remaining("e2e-delete-by-app"))
+
+	ingest("e2e-delete-by-provider-a", "e2e-old", "e2e-web3")
+	ingest("e2e-delete-by-provider-b", "e2e-old", "e2e-web4")
+	ingest("e2e-delete-by-provider-c", "e2e-new", "e2e-web3")
+	call[any](t, alice, http.MethodDelete, "/updates?provider=e2e-old&host=e2e-web3", nil, http.StatusNoContent)
+	assert.EqualValues(t, 2, remaining("e2e-delete-by-provider"), "the provider delete reached beyond its host")
 }
 
 type receivedRequest struct {

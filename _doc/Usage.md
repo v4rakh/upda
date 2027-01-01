@@ -269,6 +269,10 @@ In this page, you can also add comments, e.g., something you like to document fo
 
 ![img](./img/updates_detail_comment.png)
 
+When a host is retired or an application removed, delete all its updates at once with the delete button next to the
+host, application or provider on this page, or with `DELETE /api/v1/updates?host=<host>`. The API also takes
+`application` and `provider`, combined if needed. Each must match exactly, and every deleted update creates an event.
+
 ## Manage states and transitions
 
 Admins define the states an update can be in on the _States_ page. _upda_ starts with three:

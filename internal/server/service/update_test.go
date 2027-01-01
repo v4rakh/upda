@@ -3,6 +3,11 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"maps"
+	"reflect"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -47,6 +52,27 @@ func (r *fakeUpdateRepo) Update(_ context.Context, id string, version string, me
 		}
 	}
 	return nil, service_error.ErrResourceNotFound
+}
+
+func (r *fakeUpdateRepo) FindAllBy(_ context.Context, application string, provider string, host string) ([]*model.Update, error) {
+	matches := func(want string, got string) bool { return want == "" || want == got }
+	var found []*model.Update
+	for _, e := range r.rows {
+		if matches(application, e.Application) && matches(provider, e.Provider) && matches(host, e.Host) {
+			found = append(found, e)
+		}
+	}
+	return found, nil
+}
+
+func (r *fakeUpdateRepo) Delete(_ context.Context, id string) (int64, error) {
+	for k, e := range r.rows {
+		if e.ID.String() == id {
+			delete(r.rows, k)
+			return 1, nil
+		}
+	}
+	return 0, nil
 }
 
 func (r *fakeUpdateRepo) UpdateReportedAt(_ context.Context, id string, reportedAt time.Time) error {
@@ -94,9 +120,11 @@ func (r *fakeStateDefinitionRepo) FindByName(_ context.Context, name string) (*m
 
 type fakeEventRepo struct {
 	repository.EventRepository
+	names []string
 }
 
-func (r *fakeEventRepo) Create(_ context.Context, _ string, _ string, _ interface{}) (*model.Event, error) {
+func (r *fakeEventRepo) Create(_ context.Context, name string, _ string, _ interface{}) (*model.Event, error) {
+	r.names = append(r.names, name)
 	return &model.Event{}, nil
 }
 
@@ -230,5 +258,73 @@ func TestUpsertRecordsEveryReport(t *testing.T) {
 				t.Error("reported_at was not moved")
 			}
 		})
+	}
+}
+
+// a retired host or a removed application leaves many updates, each deleted update still has to reach the actions
+func TestDeleteBy(t *testing.T) {
+	tests := []struct {
+		name                        string
+		application, provider, host string
+		wantLeft                    []string
+	}{
+		{name: "host", host: "retired", wantLeft: []string{"a|docker|retired2"}},
+		{name: "application", application: "a", wantLeft: []string{"b|docker|retired"}},
+		{name: "provider and host", provider: "docker", host: "retired", wantLeft: []string{"a|docker|retired2", "a|apt|retired"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, repo := newUpsertService()
+			for _, key := range []string{"a|docker|retired", "b|docker|retired", "a|docker|retired2", "a|apt|retired"} {
+				u := strings.Split(key, "|")
+				if _, err := s.Upsert(t.Context(), u[0], u[1], u[2], "1.0.0", nil); err != nil {
+					t.Fatalf("Upsert() error = %v", err)
+				}
+			}
+			events := &fakeEventRepo{}
+			s.eventService = NewEventService(events, s.stateDefService)
+
+			if err := s.DeleteBy(t.Context(), tt.application, tt.provider, tt.host); err != nil {
+				t.Fatalf("DeleteBy() error = %v", err)
+			}
+
+			left := slices.Sorted(maps.Keys(repo.rows))
+			if slices.Sort(tt.wantLeft); !slices.Equal(left, tt.wantLeft) {
+				t.Fatalf("left = %v, want %v", left, tt.wantLeft)
+			}
+			if want := slices.Repeat([]string{"update_deleted"}, 4-len(left)); !reflect.DeepEqual(events.names, want) {
+				t.Errorf("events = %v, want %v", events.names, want)
+			}
+			if err := s.DeleteBy(t.Context(), tt.application, tt.provider, tt.host); !errors.Is(err, service_error.ErrResourceNotFound) {
+				t.Errorf("DeleteBy() without matching updates error = %v, want not found", err)
+			}
+		})
+	}
+
+	s, _ := newUpsertService()
+	if err := s.DeleteBy(t.Context(), "", "", ""); !errors.Is(err, service_error.ErrValidationNotBlank) {
+		t.Errorf("DeleteBy() without attributes error = %v, want a validation error", err)
+	}
+}
+
+// the cleanup task on two replicas, or a bulk delete overlapping it, deletes the same update twice
+func TestDeleteCreatesOneEventWhenRacing(t *testing.T) {
+	s, repo := newUpsertService()
+	if _, err := s.Upsert(t.Context(), "app", "provider", "host", "1.0.0", nil); err != nil {
+		t.Fatalf("Upsert() error = %v", err)
+	}
+	e := repo.rows[updateKey("app", "provider", "host")]
+	events := &fakeEventRepo{}
+	s.eventService = NewEventService(events, s.stateDefService)
+
+	for range 2 {
+		if err := s.delete(t.Context(), e); err != nil {
+			t.Fatalf("delete() error = %v", err)
+		}
+	}
+
+	if want := []string{"update_deleted"}; !reflect.DeepEqual(events.names, want) {
+		t.Errorf("events = %v, want %v", events.names, want)
 	}
 }

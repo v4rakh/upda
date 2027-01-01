@@ -203,13 +203,47 @@ func (s *UpdateService) Delete(ctx context.Context, id string) error {
 		return err
 	}
 
-	if _, err = s.repo.Delete(ctx, id); err != nil {
+	return s.delete(ctx, e)
+}
+
+// DeleteBy deletes every update matching the given attributes exactly, e.g., all of a retired host. Blank attributes
+// match anything, but at least one must be given.
+func (s *UpdateService) DeleteBy(ctx context.Context, application string, provider string, host string) error {
+	if application == "" && provider == "" && host == "" {
+		return service_error.ErrValidationNotBlank
+	}
+
+	updates, err := s.repo.FindAllBy(ctx, application, provider, host)
+	if err != nil {
 		return err
+	}
+	if len(updates) == 0 {
+		return service_error.ErrResourceNotFound
+	}
+
+	for _, e := range updates {
+		if err = s.delete(ctx, e); err != nil {
+			return err
+		}
+	}
+
+	log.Ctx(ctx).Info().Msgf("Deleted '%d' updates of application '%s', provider '%s' and host '%s'", len(updates), application, provider, host)
+	return nil
+}
+
+// delete creates no event when a concurrent delete removed the row first, so the actions run once per update
+func (s *UpdateService) delete(ctx context.Context, e *model.Update) error {
+	n, err := s.repo.Delete(ctx, e.ID.String())
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return nil
 	}
 
 	s.eventService.CreateUpdateDeleted(ctx, e)
 
-	log.Ctx(ctx).Info().Msgf("Deleted update '%v'", id)
+	log.Ctx(ctx).Info().Msgf("Deleted update '%v'", e.ID)
 	return nil
 }
 

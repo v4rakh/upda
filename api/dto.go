@@ -154,6 +154,12 @@ type PaginateUpdateRequest struct {
 	SearchIn   string `binding:"oneof=application provider host version"                                      form:"searchIn,default=application"`
 }
 
+type DeleteUpdatesRequest struct {
+	Application string `binding:"required_without_all=Provider Host"        form:"application"`
+	Provider    string `binding:"required_without_all=Application Host"     form:"provider"`
+	Host        string `binding:"required_without_all=Application Provider" form:"host"`
+}
+
 type PaginateWebhookRequest struct {
 	PageSize int    `binding:"numeric,gte=1,lte=1000"                    form:"pageSize,default=5"`
 	Page     int    `binding:"numeric,gte=1"                             form:"page,default=1"`

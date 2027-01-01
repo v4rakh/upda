@@ -1,3 +1,4 @@
+import DeleteUpdatesButton from './DeleteUpdatesButton';
 import UpdateFilterLink from './UpdateFilterLink';
 import UpdateMetadata from './UpdateMetadata';
 import UpdateStateTag from './UpdateStateTag';
@@ -32,7 +33,7 @@ import {
 	SwapOutlined
 } from '@ant-design/icons';
 import { PageHeader } from '@ant-design/pro-layout';
-import { Descriptions, FloatButton, Result, Skeleton, Tabs, Tooltip, Typography } from 'antd';
+import { Descriptions, FloatButton, Result, Skeleton, Space, Tabs, Tooltip, Typography } from 'antd';
 import { FC, ReactNode, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
@@ -117,16 +118,40 @@ const UpdateSinglePage: FC = (): ReactNode => {
 								<UpdateStateTag state={data.data.state} />
 							</Item>
 							<Item label={t('application')}>
-								<UpdateFilterLink label={data.data.application} searchIn={UpdateSearchIn.APPLICATION} />
+								<Space size={0}>
+									<UpdateFilterLink
+										label={data.data.application}
+										searchIn={UpdateSearchIn.APPLICATION}
+									/>
+									{isOperator && (
+										<DeleteUpdatesButton
+											attribute={UpdateSearchIn.APPLICATION}
+											value={data.data.application}
+										/>
+									)}
+								</Space>
 							</Item>
 							<Item label={t('version')}>
 								<Text code>{data.data.version}</Text>
 							</Item>
 							<Item label={t('host')}>
-								<UpdateFilterLink label={data.data.host} searchIn={UpdateSearchIn.HOST} />
+								<Space size={0}>
+									<UpdateFilterLink label={data.data.host} searchIn={UpdateSearchIn.HOST} />
+									{isOperator && (
+										<DeleteUpdatesButton attribute={UpdateSearchIn.HOST} value={data.data.host} />
+									)}
+								</Space>
 							</Item>
 							<Item label={t('provider')}>
-								<UpdateFilterLink label={data.data.provider} searchIn={UpdateSearchIn.PROVIDER} />
+								<Space size={0}>
+									<UpdateFilterLink label={data.data.provider} searchIn={UpdateSearchIn.PROVIDER} />
+									{isOperator && (
+										<DeleteUpdatesButton
+											attribute={UpdateSearchIn.PROVIDER}
+											value={data.data.provider}
+										/>
+									)}
+								</Space>
 							</Item>
 							<Item label={t('created')}>
 								{formatDateTimeWithTimeZone(
@@ -180,7 +205,7 @@ const UpdateSinglePage: FC = (): ReactNode => {
 				children: updateId && <EventsTree updateId={updateId} />
 			}
 		],
-		[t, data, locale, updateId]
+		[t, data, locale, updateId, isOperator]
 	);
 
 	const floatingActions = useMemo(() => {

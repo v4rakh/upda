@@ -115,3 +115,21 @@ func (h *UpdateHandler) Delete(c *gin.Context) {
 	c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
 	c.Status(http.StatusNoContent)
 }
+
+func (h *UpdateHandler) DeleteBy(c *gin.Context) {
+	var err error
+	var queryParams api.DeleteUpdatesRequest
+
+	if err = c.ShouldBindQuery(&queryParams); err != nil {
+		AbortWithValidatorPayload(c, err)
+		return
+	}
+
+	if err = h.service.DeleteBy(c.Request.Context(), queryParams.Application, queryParams.Provider, queryParams.Host); err != nil {
+		_ = c.AbortWithError(ToHttpStatus(err), err)
+		return
+	}
+
+	c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
+	c.Status(http.StatusNoContent)
+}
