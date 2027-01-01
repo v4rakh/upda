@@ -9,10 +9,8 @@ import {
 	CreateActionRequest,
 	ModifyActionEnabledRequest,
 	ModifyActionLabelRequest,
-	ModifyActionMatchApplicationRequest,
 	ModifyActionMatchEventRequest,
-	ModifyActionMatchHostRequest,
-	ModifyActionMatchProviderRequest,
+	ActionTextMatcher,
 	ModifyActionPayloadRequest,
 	TestActionRequest
 } from '../types';
@@ -83,38 +81,6 @@ export const actionsApi = injectEndpoints({
 					return [{ type: ApiTags.Actions, id: arg.id }];
 				}
 			}),
-			modifyMatchApplicationAction: build.mutation<
-				ActionSingleResponse,
-				{ id: string; body: ModifyActionMatchApplicationRequest }
-			>({
-				query: ({ id, body }) => ({
-					url: `${ApiVersion.V1}/actions/${id}/match-application`,
-					method: 'PATCH',
-					body
-				}),
-				invalidatesTags: (result, error, arg) => {
-					if (error) {
-						return [];
-					}
-					return [{ type: ApiTags.Actions, id: arg.id }];
-				}
-			}),
-			modifyMatchHostAction: build.mutation<
-				ActionSingleResponse,
-				{ id: string; body: ModifyActionMatchHostRequest }
-			>({
-				query: ({ id, body }) => ({
-					url: `${ApiVersion.V1}/actions/${id}/match-host`,
-					method: 'PATCH',
-					body
-				}),
-				invalidatesTags: (result, error, arg) => {
-					if (error) {
-						return [];
-					}
-					return [{ type: ApiTags.Actions, id: arg.id }];
-				}
-			}),
 			modifyMatchEventAction: build.mutation<
 				ActionSingleResponse,
 				{ id: string; body: ModifyActionMatchEventRequest }
@@ -131,14 +97,14 @@ export const actionsApi = injectEndpoints({
 					return [{ type: ApiTags.Actions, id: arg.id }];
 				}
 			}),
-			modifyMatchProviderAction: build.mutation<
+			modifyMatchTextAction: build.mutation<
 				ActionSingleResponse,
-				{ id: string; body: ModifyActionMatchProviderRequest }
+				{ id: string; matcher: ActionTextMatcher; value?: string }
 			>({
-				query: ({ id, body }) => ({
-					url: `${ApiVersion.V1}/actions/${id}/match-provider`,
+				query: ({ id, matcher, value }) => ({
+					url: `${ApiVersion.V1}/actions/${id}/match-${matcher.slice('match'.length).toLowerCase()}`,
 					method: 'PATCH',
-					body
+					body: { [matcher]: value }
 				}),
 				invalidatesTags: (result, error, arg) => {
 					if (error) {
@@ -188,9 +154,7 @@ export const {
 	useDeleteActionMutation,
 	useModifyLabelActionMutation,
 	useModifyMatchEventActionMutation,
-	useModifyMatchApplicationActionMutation,
-	useModifyMatchHostActionMutation,
-	useModifyMatchProviderActionMutation,
+	useModifyMatchTextActionMutation,
 	useModifyTypeAndPayloadActionMutation,
 	useModifyEnabledActionMutation,
 	useCreateActionMutation,

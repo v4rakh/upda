@@ -150,78 +150,15 @@ func (r *ActionDbRepo) UpdateMatchEvent(ctx context.Context, id string, matchEve
 }
 
 func (r *ActionDbRepo) UpdateMatchApplication(ctx context.Context, id string, matchApplication *string) (*model.Action, error) {
-	if id == "" {
-		return nil, service_error.ErrValidationNotBlank
-	}
-
-	var err error
-	var e *model.Action
-
-	if e, err = r.Find(ctx, id); err != nil {
-		return nil, err
-	}
-
-	e.MatchApplication = matchApplication
-
-	var res *gorm.DB
-	if res = r.db.WithContext(ctx).Model(e).Select("match_application").Updates(e); res.Error != nil {
-		return nil, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return nil, service_error.ErrResourceNotFound
-	}
-
-	return e, nil
+	return r.updateMatch(ctx, id, "match_application", func(e *model.Action) { e.MatchApplication = matchApplication })
 }
 
 func (r *ActionDbRepo) UpdateMatchProvider(ctx context.Context, id string, matchProvider *string) (*model.Action, error) {
-	if id == "" {
-		return nil, service_error.ErrValidationNotBlank
-	}
-
-	var err error
-	var e *model.Action
-
-	if e, err = r.Find(ctx, id); err != nil {
-		return nil, err
-	}
-
-	e.MatchProvider = matchProvider
-
-	var res *gorm.DB
-	if res = r.db.WithContext(ctx).Model(e).Select("match_provider").Updates(e); res.Error != nil {
-		return nil, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return nil, service_error.ErrResourceNotFound
-	}
-
-	return e, nil
+	return r.updateMatch(ctx, id, "match_provider", func(e *model.Action) { e.MatchProvider = matchProvider })
 }
 
 func (r *ActionDbRepo) UpdateMatchHost(ctx context.Context, id string, matchHost *string) (*model.Action, error) {
-	if id == "" {
-		return nil, service_error.ErrValidationNotBlank
-	}
-
-	var err error
-	var e *model.Action
-
-	if e, err = r.Find(ctx, id); err != nil {
-		return nil, err
-	}
-
-	e.MatchHost = matchHost
-
-	var res *gorm.DB
-	if res = r.db.WithContext(ctx).Model(e).Select("match_host").Updates(e); res.Error != nil {
-		return nil, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return nil, service_error.ErrResourceNotFound
-	}
-
-	return e, nil
+	return r.updateMatch(ctx, id, "match_host", func(e *model.Action) { e.MatchHost = matchHost })
 }
 
 func (r *ActionDbRepo) UpdateTypeAndPayload(ctx context.Context, id string, t string, payload interface{}) (*model.Action, error) {
@@ -338,6 +275,28 @@ func (r *ActionDbRepo) FindAll(ctx context.Context) ([]*model.Action, error) {
 
 	if res := r.db.WithContext(ctx).Model(&model.Action{}).Order("updated_at desc").Find(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
+	}
+
+	return e, nil
+}
+
+func (r *ActionDbRepo) updateMatch(ctx context.Context, id string, column string, set func(e *model.Action)) (*model.Action, error) {
+	if id == "" {
+		return nil, service_error.ErrValidationNotBlank
+	}
+
+	e, err := r.Find(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	set(e)
+
+	res := r.db.WithContext(ctx).Model(e).Select(column).Updates(e)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return nil, service_error.ErrResourceNotFound
 	}
 
 	return e, nil

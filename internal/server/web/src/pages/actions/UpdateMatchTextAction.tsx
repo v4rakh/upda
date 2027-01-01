@@ -1,19 +1,21 @@
-import { useModifyMatchHostActionMutation } from '../../api/actionsApi';
+import { useModifyMatchTextActionMutation } from '../../api/actionsApi';
+import { ActionTextMatcher } from '../../types';
 import { useNotification } from '../../use/useNotification';
 import InlineInputValueEditor from '../common/InlineInputValueEditor';
 import { FC, ReactNode, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export interface UpdateMatchHostActionProps {
+export interface UpdateMatchTextActionProps {
 	id: string;
-	matchHost?: string;
+	matcher: ActionTextMatcher;
+	value?: string;
 }
 
-const UpdateMatchHostAction: FC<UpdateMatchHostActionProps> = ({ id, matchHost }): ReactNode => {
-	const [t] = useTranslation('action_update_match_host');
+const UpdateMatchTextAction: FC<UpdateMatchTextActionProps> = ({ id, matcher, value }): ReactNode => {
+	const [t] = useTranslation(`action_update_match_${matcher.slice('match'.length).toLowerCase()}`);
 	const { apiError } = useNotification();
 
-	const [modify, { isLoading, isError, isSuccess, error }] = useModifyMatchHostActionMutation();
+	const [modify, { isLoading, isError, isSuccess, error }] = useModifyMatchTextActionMutation();
 
 	useEffect(() => {
 		if (isError) {
@@ -30,19 +32,13 @@ const UpdateMatchHostAction: FC<UpdateMatchHostActionProps> = ({ id, matchHost }
 	}, [isError, error, t, apiError]);
 
 	const onSubmit = useCallback(
-		(value?: string) => {
-			if (!value || value === '') {
-				modify({ id: id, body: { matchHost: undefined } });
-				return;
-			}
-			modify({ id: id, body: { matchHost: value } });
-		},
-		[id, modify]
+		(submitted?: string) => modify({ id: id, matcher: matcher, value: submitted || undefined }),
+		[id, matcher, modify]
 	);
 
 	return (
 		<InlineInputValueEditor
-			initialValue={matchHost}
+			initialValue={value}
 			placeholder={t('all')}
 			isLoading={isLoading}
 			isSuccess={isSuccess}
@@ -52,4 +48,4 @@ const UpdateMatchHostAction: FC<UpdateMatchHostActionProps> = ({ id, matchHost }
 	);
 };
 
-export default UpdateMatchHostAction;
+export default UpdateMatchTextAction;

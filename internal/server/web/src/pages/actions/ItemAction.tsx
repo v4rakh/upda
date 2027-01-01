@@ -1,9 +1,7 @@
 import DeleteAction from './DeleteAction';
 import TestAction from './TestAction';
-import UpdateMatchApplicationAction from './UpdateMatchApplicationAction';
 import UpdateMatchEventAction from './UpdateMatchEventAction';
-import UpdateMatchHostAction from './UpdateMatchHostAction';
-import UpdateMatchProviderAction from './UpdateMatchProviderAction';
+import UpdateMatchTextAction from './UpdateMatchTextAction';
 import UpdatePayloadAction from './UpdatePayloadAction';
 import { ActionResponse } from '../../types';
 import { Descriptions, Space } from 'antd';
@@ -30,13 +28,13 @@ const ItemActionInvocation: FC<ItemActionProps> = ({ e }): ReactNode => {
 					<UpdateMatchEventAction id={e.id} matchEvent={e.matchEvent} />
 				</Item>
 				<Item label={t('match_application')}>
-					<UpdateMatchApplicationAction id={e.id} matchApplication={e.matchApplication} />
+					<UpdateMatchTextAction id={e.id} matcher="matchApplication" value={e.matchApplication} />
 				</Item>
 				<Item label={t('match_host')}>
-					<UpdateMatchHostAction id={e.id} matchHost={e.matchHost} />
+					<UpdateMatchTextAction id={e.id} matcher="matchHost" value={e.matchHost} />
 				</Item>
 				<Item label={t('match_provider')}>
-					<UpdateMatchProviderAction id={e.id} matchProvider={e.matchProvider} />
+					<UpdateMatchTextAction id={e.id} matcher="matchProvider" value={e.matchProvider} />
 				</Item>
 			</Descriptions>
 			<UpdatePayloadAction id={e.id} type={e.type} payload={e.payload} matchEvent={e.matchEvent} />

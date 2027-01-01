@@ -534,20 +534,8 @@ type ActionSingleResponse struct {
 	Data ActionResponse `json:"data"`
 }
 
-func NewActionSingleResponse(id string, label string, t string, matchEvent *string, matchHost *string, matchApplication *string, matchProvider *string, payload interface{}, enabled bool, createdAt time.Time, updatedAt time.Time) *ActionSingleResponse {
-	e := new(ActionSingleResponse)
-	e.Data.ID = id
-	e.Data.Label = label
-	e.Data.Type = t
-	e.Data.MatchEvent = matchEvent
-	e.Data.MatchHost = matchHost
-	e.Data.MatchApplication = matchApplication
-	e.Data.MatchProvider = matchProvider
-	e.Data.Payload = payload
-	e.Data.Enabled = enabled
-	e.Data.CreatedAt = createdAt
-	e.Data.UpdatedAt = updatedAt
-	return e
+func NewActionSingleResponse(data *ActionResponse) *ActionSingleResponse {
+	return &ActionSingleResponse{Data: *data}
 }
 
 type ActionPageResponse struct {

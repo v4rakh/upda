@@ -70,17 +70,7 @@ export type ModifyActionMatchEventRequest = {
 	matchEvent?: EventName;
 };
 
-export type ModifyActionMatchApplicationRequest = {
-	matchApplication?: string;
-};
-
-export type ModifyActionMatchHostRequest = {
-	matchHost?: string;
-};
-
-export type ModifyActionMatchProviderRequest = {
-	matchProvider?: string;
-};
+export type ActionTextMatcher = 'matchApplication' | 'matchHost' | 'matchProvider';
 
 export type ModifyActionPayloadRequest = {
 	type: ActionType;

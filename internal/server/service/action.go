@@ -135,63 +135,15 @@ func (s *ActionService) UpdateMatchEvent(ctx context.Context, id string, matchEv
 }
 
 func (s *ActionService) UpdateMatchApplication(ctx context.Context, id string, matchApplication *string) (*model.Action, error) {
-	if id == "" {
-		return nil, service_error.ErrValidationNotBlank
-	}
-
-	var e *model.Action
-	var err error
-
-	if _, err = s.Get(ctx, id); err != nil {
-		return nil, err
-	}
-
-	if e, err = s.repo.UpdateMatchApplication(ctx, id, matchApplication); err != nil {
-		return nil, err
-	}
-
-	log.Ctx(ctx).Info().Msgf("Modified action '%v'", id)
-	return e, nil
+	return s.updateMatch(ctx, id, func() (*model.Action, error) { return s.repo.UpdateMatchApplication(ctx, id, matchApplication) })
 }
 
 func (s *ActionService) UpdateMatchProvider(ctx context.Context, id string, matchProvider *string) (*model.Action, error) {
-	if id == "" {
-		return nil, service_error.ErrValidationNotBlank
-	}
-
-	var e *model.Action
-	var err error
-
-	if _, err = s.Get(ctx, id); err != nil {
-		return nil, err
-	}
-
-	if e, err = s.repo.UpdateMatchProvider(ctx, id, matchProvider); err != nil {
-		return nil, err
-	}
-
-	log.Ctx(ctx).Info().Msgf("Modified action '%v'", id)
-	return e, nil
+	return s.updateMatch(ctx, id, func() (*model.Action, error) { return s.repo.UpdateMatchProvider(ctx, id, matchProvider) })
 }
 
 func (s *ActionService) UpdateMatchHost(ctx context.Context, id string, matchHost *string) (*model.Action, error) {
-	if id == "" {
-		return nil, service_error.ErrValidationNotBlank
-	}
-
-	var e *model.Action
-	var err error
-
-	if _, err = s.Get(ctx, id); err != nil {
-		return nil, err
-	}
-
-	if e, err = s.repo.UpdateMatchHost(ctx, id, matchHost); err != nil {
-		return nil, err
-	}
-
-	log.Ctx(ctx).Info().Msgf("Modified action '%v'", id)
-	return e, nil
+	return s.updateMatch(ctx, id, func() (*model.Action, error) { return s.repo.UpdateMatchHost(ctx, id, matchHost) })
 }
 
 func (s *ActionService) UpdateTypeAndPayload(ctx context.Context, id string, t constant.ActionType, payload interface{}) (*model.Action, error) {
@@ -274,4 +226,21 @@ func (s *ActionService) GetAll(ctx context.Context) ([]*model.Action, error) {
 
 func (s *ActionService) GetByEnabled(ctx context.Context, enabled bool) ([]*model.Action, error) {
 	return s.repo.FindByEnabled(ctx, enabled)
+}
+
+func (s *ActionService) updateMatch(ctx context.Context, id string, update func() (*model.Action, error)) (*model.Action, error) {
+	if id == "" {
+		return nil, service_error.ErrValidationNotBlank
+	}
+	if _, err := s.Get(ctx, id); err != nil {
+		return nil, err
+	}
+
+	e, err := update()
+	if err != nil {
+		return nil, err
+	}
+
+	log.Ctx(ctx).Info().Msgf("Modified action '%v'", id)
+	return e, nil
 }

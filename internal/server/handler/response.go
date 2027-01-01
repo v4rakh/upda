@@ -67,3 +67,19 @@ func toUpdateStateTransitionResponse(e *model.UpdateStateTransition) *api.Update
 		UpdatedAt: e.UpdatedAt,
 	}
 }
+
+func toActionResponse(e *model.Action) *api.ActionResponse {
+	return &api.ActionResponse{
+		ID:               e.ID.String(),
+		Label:            e.Label,
+		Type:             e.Type,
+		MatchEvent:       e.MatchEvent,
+		MatchHost:        e.MatchHost,
+		MatchApplication: e.MatchApplication,
+		MatchProvider:    e.MatchProvider,
+		Payload:          e.Payload,
+		Enabled:          e.Enabled,
+		CreatedAt:        e.CreatedAt,
+		UpdatedAt:        e.UpdatedAt,
+	}
+}
