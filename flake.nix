@@ -31,7 +31,7 @@
           ...
         }:
         let
-          version = "9.0.2";
+          version = "9.0.3";
           frontend = pkgs.stdenv.mkDerivation (finalAttrs: {
             pname = "upda-ui";
             inherit version;
