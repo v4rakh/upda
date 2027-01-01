@@ -35,10 +35,6 @@ tags:
     description: Update state definitions endpoints
   - name: update-state-transitions
     description: Update state transitions endpoints
-  - name: api-keys
-    description: API keys endpoints, only with MCP_ENABLED=true
-  - name: mcp
-    description: Model Context Protocol endpoint, only with MCP_ENABLED=true
 paths:
   '/v1/info':
     get:
@@ -3020,165 +3016,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  /v1/api-keys:
-    get:
-      tags:
-        - api-keys
-      security:
-        - sessionCookie: [ ]
-        - bearerAuth: [ ]
-      summary: Finds API keys
-      description: 'Finds the current user''s API keys, an admin finds all API keys. Only exists with MCP_ENABLED=true.'
-      operationId: findApiKeys
-      responses:
-        '200':
-          description: Successful operation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiKeyPageResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-    post:
-      tags:
-        - api-keys
-      security:
-        - sessionCookie: [ ]
-        - bearerAuth: [ ]
-      summary: Creates API key
-      description: 'Creates an API key owned by the current user. The role must be one the user holds. The key itself is only returned in this response. Only exists with MCP_ENABLED=true.'
-      operationId: createApiKey
-      requestBody:
-        description: Creates an API key
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateApiKeyRequest'
-      responses:
-        '200':
-          description: Successful operation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiKeySingleResponse'
-        '400':
-          description: Bad request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-  '/v1/api-keys/{id}':
-    delete:
-      tags:
-        - api-keys
-      security:
-        - sessionCookie: [ ]
-        - bearerAuth: [ ]
-      summary: Deletes an API key by ID
-      description: 'Deletes an API key by ID. Only the owner or an admin can delete an API key. Only exists with MCP_ENABLED=true.'
-      operationId: deleteApiKeyById
-      parameters:
-        - name: id
-          in: path
-          description: the id
-          required: true
-          schema:
-            type: string
-      responses:
-        '204':
-          description: Successful operation
-        '400':
-          description: Bad request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-  /v1/mcp:
-    post:
-      tags:
-        - mcp
-      security:
-        - apiKeyAuth: [ ]
-      summary: Serves the Model Context Protocol
-      description: 'Serves the Model Context Protocol over streamable HTTP, stateless and with JSON responses. Takes one JSON-RPC message per request. Only an API key authenticates here, its role decides which tools are listed. Only exists with MCP_ENABLED=true.'
-      operationId: serveMcp
-      requestBody:
-        description: A JSON-RPC request or notification
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/JsonRpcMessage'
-      responses:
-        '200':
-          description: Successful operation, the JSON-RPC response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JsonRpcMessage'
-        '202':
-          description: Notification accepted, no body
-        '400':
-          description: Bad request
-        '401':
-          description: Missing, unknown or expired API key
   /v1/update-state-definitions:
     get:
       tags:
@@ -3674,10 +3511,6 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: access token of the identity provider, with AUTH_TYPE=oidc
-    apiKeyAuth:
-      type: http
-      scheme: bearer
-      description: API key created with POST /v1/api-keys, only accepted by POST /v1/mcp
   schemas:
     # response
     ErrorResponse:
@@ -4326,82 +4159,6 @@ components:
                   - viewer
                   - operator
                   - admin
-    ApiKeyResponse:
-      type: object
-      properties:
-        id:
-          type: string
-        label:
-          type: string
-        role:
-          type: string
-          enum:
-            - viewer
-            - operator
-            - admin
-        ownerId:
-          type: string
-        owner:
-          type: string
-        expiresAt:
-          type: string
-          format: date-time
-          nullable: true
-        key:
-          type: string
-          description: Only returned during creation
-          nullable: true
-        createdAt:
-          type: string
-        updatedAt:
-          type: string
-    ApiKeySingleResponse:
-      type: object
-      properties:
-        data:
-          type: object
-          allOf:
-            - $ref: '#/components/schemas/ApiKeyResponse'
-    ApiKeyPageResponse:
-      type: object
-      properties:
-        data:
-          type: object
-          properties:
-            content:
-              type: array
-              items:
-                $ref: '#/components/schemas/ApiKeyResponse'
-    JsonRpcMessage:
-      type: object
-      description: A JSON-RPC 2.0 message as defined by the Model Context Protocol
-      required:
-        - jsonrpc
-      properties:
-        jsonrpc:
-          type: string
-          enum:
-            - '2.0'
-        id:
-          description: absent in a notification
-          oneOf:
-            - type: string
-            - type: integer
-        method:
-          type: string
-        params:
-          type: object
-        result:
-          type: object
-        error:
-          type: object
-          properties:
-            code:
-              type: integer
-            message:
-              type: string
-            data: { }
-      additionalProperties: true
     # requests
     LoginRequest:
       type: object
@@ -4413,25 +4170,6 @@ components:
           type: string
         password:
           type: string
-    CreateApiKeyRequest:
-      type: object
-      required:
-        - label
-        - role
-      properties:
-        label:
-          type: string
-        role:
-          type: string
-          enum:
-            - viewer
-            - operator
-            - admin
-        expiresAt:
-          type: string
-          format: date-time
-          nullable: true
-          description: has to be in the future, null never expires
     ModifyUpdateStateRequest:
       type: object
       required:
