@@ -2,5 +2,5 @@ package meta
 
 const (
 	Name    = "upda"
-	Version = "9.1.0"
+	Version = "9.1.1"
 )
