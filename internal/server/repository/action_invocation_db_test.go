@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"git.myservermanager.com/varakh/upda/internal/server/constant"
+	"git.myservermanager.com/varakh/upda/internal/server/dto"
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
 	"github.com/stretchr/testify/require"
@@ -87,7 +88,7 @@ func TestActionInvocationStateWrites(t *testing.T) {
 	repo := NewActionInvocationDbRepo(db)
 	events := NewEventDbRepo(db)
 
-	action, err := NewActionDbRepo(db).Create(t.Context(), "label", constant.ActionTypeShoutrrr.String(), nil, nil, nil, nil, map[string]any{}, true)
+	action, err := NewActionDbRepo(db).Create(t.Context(), "label", constant.ActionTypeShoutrrr.String(), dto.ActionMatchers{}, map[string]any{}, true)
 	require.NoError(t, err)
 
 	newInvocation := func(state string, retryCount int, idleFor time.Duration) string {

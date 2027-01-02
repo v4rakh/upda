@@ -26,6 +26,14 @@ type EventPayloadInformationDto struct {
 	CommentContent string
 }
 
+// ActionMatchers select the events an action runs for, a nil matcher matches every event
+type ActionMatchers struct {
+	Event       *string
+	Host        *string
+	Application *string
+	Provider    *string
+}
+
 // UpdateStateReorderItem represents an item to reorder with its new sort order
 type UpdateStateReorderItem struct {
 	ID        string

@@ -5,6 +5,7 @@ import (
 
 	"git.myservermanager.com/varakh/upda/api"
 	"git.myservermanager.com/varakh/upda/internal/server/constant"
+	"git.myservermanager.com/varakh/upda/internal/server/dto"
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/service"
 	"github.com/gin-gonic/gin"
@@ -78,7 +79,12 @@ func (h *ActionHandler) Create(c *gin.Context) {
 		return
 	}
 
-	if e, err = h.service.Create(c.Request.Context(), req.Label, constant.ActionType(req.Type), req.MatchEvent, req.MatchHost, req.MatchApplication, req.MatchProvider, req.Payload, req.Enabled); err != nil {
+	if e, err = h.service.Create(c.Request.Context(), req.Label, constant.ActionType(req.Type), dto.ActionMatchers{
+		Event:       req.MatchEvent,
+		Host:        req.MatchHost,
+		Application: req.MatchApplication,
+		Provider:    req.MatchProvider,
+	}, req.Payload, req.Enabled); err != nil {
 		_ = c.AbortWithError(ToHttpStatus(err), err)
 		return
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"git.myservermanager.com/varakh/upda/internal/server/dto"
 	"git.myservermanager.com/varakh/upda/internal/server/model"
 	"git.myservermanager.com/varakh/upda/internal/server/service_error"
 	"gorm.io/gorm"
@@ -15,7 +16,7 @@ type ActionRepository interface {
 	Find(ctx context.Context, id string) (*model.Action, error)
 	FindByEnabled(ctx context.Context, enabled bool) ([]*model.Action, error)
 	FindAll(ctx context.Context) ([]*model.Action, error)
-	Create(ctx context.Context, label string, t string, matchEvent *string, matchHost *string, matchApplication *string, matchProvider *string, payload interface{}, enabled bool) (*model.Action, error)
+	Create(ctx context.Context, label string, t string, m dto.ActionMatchers, payload interface{}, enabled bool) (*model.Action, error)
 	UpdateLabel(ctx context.Context, id string, label string) (*model.Action, error)
 	UpdateMatchEvent(ctx context.Context, id string, matchEvent *string) (*model.Action, error)
 	UpdateMatchApplication(ctx context.Context, id string, matchApplication *string) (*model.Action, error)
@@ -65,7 +66,7 @@ func (r *ActionDbRepo) FindByEnabled(ctx context.Context, enabled bool) ([]*mode
 	return e, nil
 }
 
-func (r *ActionDbRepo) Create(ctx context.Context, label string, t string, matchEvent *string, matchHost *string, matchApplication *string, matchProvider *string, payload interface{}, enabled bool) (*model.Action, error) {
+func (r *ActionDbRepo) Create(ctx context.Context, label string, t string, m dto.ActionMatchers, payload interface{}, enabled bool) (*model.Action, error) {
 	if label == "" || t == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -73,10 +74,10 @@ func (r *ActionDbRepo) Create(ctx context.Context, label string, t string, match
 	e := &model.Action{
 		Label:            label,
 		Type:             t,
-		MatchEvent:       matchEvent,
-		MatchHost:        matchHost,
-		MatchApplication: matchApplication,
-		MatchProvider:    matchProvider,
+		MatchEvent:       m.Event,
+		MatchHost:        m.Host,
+		MatchApplication: m.Application,
+		MatchProvider:    m.Provider,
 		Enabled:          enabled,
 	}
 

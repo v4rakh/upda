@@ -39,7 +39,7 @@ func (s *ActionService) Get(ctx context.Context, id string) (*model.Action, erro
 	return e, nil
 }
 
-func (s *ActionService) Create(ctx context.Context, label string, t constant.ActionType, matchEvent *string, matchHost *string, matchApplication *string, matchProvider *string, payload interface{}, enabled bool) (*model.Action, error) {
+func (s *ActionService) Create(ctx context.Context, label string, t constant.ActionType, m dto.ActionMatchers, payload interface{}, enabled bool) (*model.Action, error) {
 	if label == "" || t == "" {
 		return nil, service_error.ErrValidationNotBlank
 	}
@@ -50,7 +50,7 @@ func (s *ActionService) Create(ctx context.Context, label string, t constant.Act
 
 	var err error
 	var e *model.Action
-	if e, err = s.repo.Create(ctx, label, t.String(), matchEvent, matchHost, matchApplication, matchProvider, payload, enabled); err != nil {
+	if e, err = s.repo.Create(ctx, label, t.String(), m, payload, enabled); err != nil {
 		return nil, err
 	} else {
 		log.Ctx(ctx).Info().Msg("Created action")

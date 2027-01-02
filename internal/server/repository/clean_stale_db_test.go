@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"git.myservermanager.com/varakh/upda/internal/server/constant"
+	"git.myservermanager.com/varakh/upda/internal/server/dto"
 	"github.com/stretchr/testify/require"
 )
 
@@ -13,7 +14,7 @@ func TestDeleteStale(t *testing.T) {
 	db := newTestDB(t)
 	events := NewEventDbRepo(db)
 	invocations := NewActionInvocationDbRepo(db)
-	action, err := NewActionDbRepo(db).Create(t.Context(), "label", constant.ActionTypeShoutrrr.String(), nil, nil, nil, nil, map[string]any{}, true)
+	action, err := NewActionDbRepo(db).Create(t.Context(), "label", constant.ActionTypeShoutrrr.String(), dto.ActionMatchers{}, map[string]any{}, true)
 	require.NoError(t, err)
 
 	cutoff := time.Now().Add(-24 * time.Hour)
