@@ -210,8 +210,7 @@ func middlewareRequireRole(role constant.Role) gin.HandlerFunc {
 		value, _ := c.Get(auth.RouteContext)
 		profile, ok := value.(*auth.Profile)
 		if !ok || profile == nil || !profile.HasRole(role) {
-			c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
-			_ = c.AbortWithError(handler.ToHttpStatus(service_error.ErrResourceAccessDenied), service_error.ErrResourceAccessDenied)
+			handler.AbortWithError(c, handler.ToHttpStatus(service_error.ErrResourceAccessDenied), service_error.ErrResourceAccessDenied)
 			return
 		}
 		c.Next()

@@ -354,8 +354,7 @@ func (s *Server) applyAuthProvider(p auth.Provider, public *gin.RouterGroup, pro
 		pass := p.IsAuthenticated(c)
 
 		if !pass {
-			c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
-			_ = c.AbortWithError(handler.ToHttpStatus(service_error.ErrUnauthorized), service_error.ErrUnauthorized)
+			handler.AbortWithError(c, handler.ToHttpStatus(service_error.ErrUnauthorized), service_error.ErrUnauthorized)
 			return
 		}
 
@@ -369,8 +368,7 @@ func (s *Server) applyAuthProvider(p auth.Provider, public *gin.RouterGroup, pro
 
 			if loginHttpStatus, loginErr = p.Login(c); loginErr != nil {
 				httpErr := service_error.NewServiceErrorHttp(loginHttpStatus, loginErr)
-				c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
-				_ = c.AbortWithError(handler.ToHttpStatus(httpErr), httpErr)
+				handler.AbortWithError(c, handler.ToHttpStatus(httpErr), httpErr)
 				return
 			}
 
@@ -392,8 +390,7 @@ func (s *Server) applyAuthProvider(p auth.Provider, public *gin.RouterGroup, pro
 
 			if logoutHttpStatus, logoutErr = p.Logout(c); logoutErr != nil {
 				httpErr := service_error.NewServiceErrorHttp(logoutHttpStatus, logoutErr)
-				c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
-				_ = c.AbortWithError(handler.ToHttpStatus(httpErr), httpErr)
+				handler.AbortWithError(c, handler.ToHttpStatus(httpErr), httpErr)
 				return
 			}
 
@@ -408,7 +405,7 @@ func (s *Server) applyAuthProvider(p auth.Provider, public *gin.RouterGroup, pro
 			var profileHttpStatus int
 			if profile, profileHttpStatus, profileError = p.Profile(c); profileError != nil {
 				httpErr := service_error.NewServiceErrorHttp(profileHttpStatus, profileError)
-				_ = c.AbortWithError(handler.ToHttpStatus(httpErr), httpErr)
+				handler.AbortWithError(c, handler.ToHttpStatus(httpErr), httpErr)
 				return
 			}
 

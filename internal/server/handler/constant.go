@@ -22,7 +22,7 @@ func (h *ConstantHandler) GetAll(c *gin.Context) {
 	var err error
 
 	if constants, err = h.service.GetAll(c.Request.Context()); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -54,7 +54,7 @@ func (h *ConstantHandler) Create(c *gin.Context) {
 	}
 
 	if e, err = h.service.Insert(c.Request.Context(), req.Key, req.Value); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -79,7 +79,7 @@ func (h *ConstantHandler) UpdateValue(c *gin.Context) {
 		return
 	}
 	if e, err = h.service.UpdateValue(c.Request.Context(), pathParams.ID, req.Value); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -98,7 +98,7 @@ func (h *ConstantHandler) Get(c *gin.Context) {
 	var e *model.Constant
 
 	if e, err = h.service.Get(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -115,7 +115,7 @@ func (h *ConstantHandler) Delete(c *gin.Context) {
 	}
 
 	if err = h.service.Delete(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 

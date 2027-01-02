@@ -29,7 +29,7 @@ func (h *FilterPresetHandler) GetByType(c *gin.Context) {
 	}
 
 	if filters, err = h.service.GetByType(c.Request.Context(), constant.FilterPresetType(pathParams.Type)); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -63,7 +63,7 @@ func (h *FilterPresetHandler) Create(c *gin.Context) {
 	}
 
 	if e, err = h.service.Create(c.Request.Context(), constant.FilterPresetType(req.Type), req.Label, req.Parameters, req.Color); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -80,7 +80,7 @@ func (h *FilterPresetHandler) Delete(c *gin.Context) {
 	}
 
 	if err = h.service.Delete(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 

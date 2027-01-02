@@ -27,7 +27,7 @@ func (h *EventHandler) Window(c *gin.Context) {
 
 	var events []*model.Event
 	if events, err = h.service.Window(c.Request.Context(), queryParams.Size, queryParams.Skip, queryParams.OrderBy, queryParams.Order, queryParams.UpdateID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -40,7 +40,7 @@ func (h *EventHandler) Window(c *gin.Context) {
 
 	var hasNext bool
 	if hasNext, err = h.service.WindowHasNext(c.Request.Context(), queryParams.Size, queryParams.Skip, queryParams.OrderBy, queryParams.Order, queryParams.UpdateID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -57,7 +57,7 @@ func (h *EventHandler) Get(c *gin.Context) {
 	}
 	var e *model.Event
 	if e, err = h.service.Get(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -74,7 +74,7 @@ func (h *EventHandler) Delete(c *gin.Context) {
 	}
 
 	if err = h.service.Delete(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 

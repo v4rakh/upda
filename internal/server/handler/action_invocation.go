@@ -37,7 +37,7 @@ func (h *ActionInvocationHandler) Test(c *gin.Context) {
 
 	var e *model.Action
 	if e, err = h.actionService.Get(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -62,7 +62,7 @@ func (h *ActionInvocationHandler) Paginate(c *gin.Context) {
 
 	var actionInvocations []*model.ActionInvocation
 	if actionInvocations, err = h.actionInvocationService.Paginate(c.Request.Context(), queryParams.Page, queryParams.PageSize, queryParams.OrderBy, queryParams.Order); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -84,7 +84,7 @@ func (h *ActionInvocationHandler) Paginate(c *gin.Context) {
 
 	var totalElements int64
 	if totalElements, err = h.actionInvocationService.Count(c.Request.Context()); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -103,7 +103,7 @@ func (h *ActionInvocationHandler) Get(c *gin.Context) {
 
 	var e *model.ActionInvocation
 	if e, err = h.actionInvocationService.Get(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -120,7 +120,7 @@ func (h *ActionInvocationHandler) Delete(c *gin.Context) {
 	}
 
 	if err = h.actionInvocationService.Delete(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 

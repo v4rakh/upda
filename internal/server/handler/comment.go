@@ -37,13 +37,13 @@ func (h *CommentHandler) GetAllByUpdateId(c *gin.Context) {
 
 	var update *model.Update
 	if update, err = h.updateService.Get(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
 	var comments []*model.Comment
 	if comments, err = h.commentService.GetByUpdateId(c.Request.Context(), update.ID.String(), queryParams.Page, queryParams.PageSize); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -56,7 +56,7 @@ func (h *CommentHandler) GetAllByUpdateId(c *gin.Context) {
 
 	var totalElements int64
 	if totalElements, err = h.commentService.CountByUpdateId(c.Request.Context(), update.ID.String()); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 	totalPages := (totalElements + int64(queryParams.PageSize) - 1) / int64(queryParams.PageSize)
@@ -75,7 +75,7 @@ func (h *CommentHandler) Create(c *gin.Context) {
 
 	var update *model.Update
 	if update, err = h.updateService.Get(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -90,7 +90,7 @@ func (h *CommentHandler) Create(c *gin.Context) {
 
 	var e *model.Comment
 	if e, err = h.commentService.Create(c.Request.Context(), routeContext.Subject, routeContext.PreferredUsername, req.Content, update); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -117,7 +117,7 @@ func (h *CommentHandler) UpdateContent(c *gin.Context) {
 	routeContext := c.MustGet(auth.RouteContext).(*auth.Profile)
 
 	if e, err = h.commentService.UpdateContent(c.Request.Context(), pathParams.ID, routeContext.Subject, req.Content); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -136,7 +136,7 @@ func (h *CommentHandler) Delete(c *gin.Context) {
 	routeContext := c.MustGet(auth.RouteContext).(*auth.Profile)
 
 	if err = h.commentService.Delete(c.Request.Context(), pathParams.ID, routeContext.Subject, routeContext.HasRole(constant.RoleAdmin)); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 

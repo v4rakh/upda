@@ -25,7 +25,7 @@ func (h *ApiKeyHandler) GetAll(c *gin.Context) {
 
 	keys, err := h.service.GetAll(c.Request.Context(), profile.Subject, profile.HasRole(constant.RoleAdmin))
 	if err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -48,7 +48,7 @@ func (h *ApiKeyHandler) Create(c *gin.Context) {
 
 	e, key, err := h.service.Create(c.Request.Context(), profile.Subject, profile.PreferredUsername, profile.Roles, req.Label, constant.Role(req.Role), req.ExpiresAt)
 	if err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -67,7 +67,7 @@ func (h *ApiKeyHandler) Delete(c *gin.Context) {
 	profile := c.MustGet(auth.RouteContext).(*auth.Profile)
 
 	if err := h.service.Delete(c.Request.Context(), pathParams.ID, profile.Subject, profile.HasRole(constant.RoleAdmin)); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 

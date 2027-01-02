@@ -15,8 +15,14 @@ import (
 func AbortWithValidatorPayload(c *gin.Context, err error) {
 	errorMap := validate.ValidatorErrorToMap(err)
 	resErr := service_error.NewServiceError(service_error.ErrCodeIllegalArgument, fmt.Errorf("validation error: %v (%w)", str.ValuesString(errorMap), err))
+	AbortWithError(c, http.StatusBadRequest, resErr)
+}
+
+// AbortWithError hands err to the error middleware, which answers it as JSON. gin sends the headers as it aborts, so the
+// content type must be set here, the middleware is too late for it.
+func AbortWithError(c *gin.Context, status int, err error) {
 	c.Header(api.HeaderContentType, api.HeaderContentTypeApplicationJson)
-	_ = c.AbortWithError(http.StatusBadRequest, resErr)
+	_ = c.AbortWithError(status, err)
 }
 
 func ToHttpStatus(err error) int {

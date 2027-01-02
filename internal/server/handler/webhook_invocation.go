@@ -35,7 +35,7 @@ func (h *WebhookInvocationHandler) Execute(c *gin.Context) {
 
 	var w *model.Webhook
 	if w, err = h.invocationService.Authorize(c.Request.Context(), pathParams.ID, tokenHeader); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -47,7 +47,7 @@ func (h *WebhookInvocationHandler) Execute(c *gin.Context) {
 			return
 		}
 		if err = h.invocationService.ExecuteGeneric(c.Request.Context(), w, req); err != nil {
-			_ = c.AbortWithError(ToHttpStatus(err), err)
+			AbortWithError(c, ToHttpStatus(err), err)
 			return
 		}
 	case constant.WebhookTypeDiun.String():
@@ -57,12 +57,12 @@ func (h *WebhookInvocationHandler) Execute(c *gin.Context) {
 			return
 		}
 		if err = h.invocationService.ExecuteDiun(c.Request.Context(), w, req); err != nil {
-			_ = c.AbortWithError(ToHttpStatus(err), err)
+			AbortWithError(c, ToHttpStatus(err), err)
 			return
 		}
 	default:
 		err = service_error.NewServiceError(service_error.ErrCodeIllegalArgument, errors.New("no default handler for webhook type found"))
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 

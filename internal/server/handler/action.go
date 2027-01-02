@@ -29,7 +29,7 @@ func (h *ActionHandler) Paginate(c *gin.Context) {
 
 	var actions []*model.Action
 	if actions, err = h.service.Paginate(c.Request.Context(), queryParams.Page, queryParams.PageSize, queryParams.OrderBy, queryParams.Order); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -42,7 +42,7 @@ func (h *ActionHandler) Paginate(c *gin.Context) {
 
 	var totalElements int64
 	if totalElements, err = h.service.Count(c.Request.Context()); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -61,7 +61,7 @@ func (h *ActionHandler) Get(c *gin.Context) {
 
 	var e *model.Action
 	if e, err = h.service.Get(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -85,7 +85,7 @@ func (h *ActionHandler) Create(c *gin.Context) {
 		Application: req.MatchApplication,
 		Provider:    req.MatchProvider,
 	}, req.Payload, req.Enabled); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -111,7 +111,7 @@ func (h *ActionHandler) UpdateLabel(c *gin.Context) {
 	}
 
 	if e, err = h.service.UpdateLabel(c.Request.Context(), pathParams.ID, req.Label); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -137,7 +137,7 @@ func (h *ActionHandler) UpdateMatchEvent(c *gin.Context) {
 	}
 
 	if e, err = h.service.UpdateMatchEvent(c.Request.Context(), pathParams.ID, req.MatchEvent); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -184,7 +184,7 @@ func (h *ActionHandler) UpdatePayload(c *gin.Context) {
 	}
 
 	if e, err = h.service.UpdateTypeAndPayload(c.Request.Context(), pathParams.ID, constant.ActionType(req.Type), req.Payload); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -210,7 +210,7 @@ func (h *ActionHandler) UpdateEnabled(c *gin.Context) {
 	}
 
 	if e, err = h.service.UpdateEnabled(c.Request.Context(), pathParams.ID, req.Enabled); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -227,7 +227,7 @@ func (h *ActionHandler) Delete(c *gin.Context) {
 	}
 
 	if err = h.service.Delete(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -249,7 +249,7 @@ func updateMatch(c *gin.Context, req any, update func(id string) (*model.Action,
 
 	e, err := update(pathParams.ID)
 	if err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 

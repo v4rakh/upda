@@ -22,7 +22,7 @@ func (h *UpdateStateTransitionHandler) GetAll(c *gin.Context) {
 	var err error
 
 	if transitions, err = h.service.GetAll(c.Request.Context()); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -47,7 +47,7 @@ func (h *UpdateStateTransitionHandler) GetByFromStateId(c *gin.Context) {
 
 	var transitions []*model.UpdateStateTransition
 	if transitions, err = h.service.GetByFromStateId(c.Request.Context(), pathParams.StateID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -73,7 +73,7 @@ func (h *UpdateStateTransitionHandler) Create(c *gin.Context) {
 	}
 
 	if e, err = h.service.Create(c.Request.Context(), req.FromStateId, req.ToStateId); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
@@ -91,7 +91,7 @@ func (h *UpdateStateTransitionHandler) Delete(c *gin.Context) {
 	}
 
 	if err = h.service.Delete(c.Request.Context(), pathParams.ID); err != nil {
-		_ = c.AbortWithError(ToHttpStatus(err), err)
+		AbortWithError(c, ToHttpStatus(err), err)
 		return
 	}
 
