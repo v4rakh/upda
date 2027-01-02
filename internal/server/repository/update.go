@@ -267,29 +267,22 @@ func (r *UpdateDbRepo) Count(ctx context.Context, searchTerm string, searchIn st
 	return c, nil
 }
 
+// criterionUpdateSearch only ever builds a column name from the fixed cases below, never from searchIn itself
 func criterionUpdateSearch(searchTerm string, searchIn string) func(db *gorm.DB) *gorm.DB {
 	if searchTerm == "" || searchIn == "" {
 		return func(db *gorm.DB) *gorm.DB {
 			return db
 		}
 	}
+
+	column := "application"
 	switch searchIn {
-	case "host":
-		return func(db *gorm.DB) *gorm.DB {
-			return db.Where("host LIKE ?", "%"+searchTerm+"%")
-		}
-	case "provider":
-		return func(db *gorm.DB) *gorm.DB {
-			return db.Where("provider LIKE ?", "%"+searchTerm+"%")
-		}
-	case "version":
-		return func(db *gorm.DB) *gorm.DB {
-			return db.Where("version LIKE ?", "%"+searchTerm+"%")
-		}
-	default:
-		return func(db *gorm.DB) *gorm.DB {
-			return db.Where("application LIKE ?", "%"+searchTerm+"%")
-		}
+	case "provider", "host", "version":
+		column = searchIn
+	}
+
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where(column+" ILIKE ?", "%"+searchTerm+"%")
 	}
 }
 

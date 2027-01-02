@@ -32,3 +32,16 @@ func TestUpdateReportedAt(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, found.ReportedAt.After(reported), "a new version is a report too")
 }
+
+// people type names in any case, so the search ignores it
+func TestUpdatePaginateSearchIgnoresCase(t *testing.T) {
+	repo := NewUpdateDbRepo(newTestDB(t))
+	_, err := repo.Create(t.Context(), "Nextcloud", "provider", "Host-A", "1.0.0", "pending", nil)
+	require.NoError(t, err)
+
+	for _, in := range []struct{ term, column string }{{"nextCLOUD", "application"}, {"host-a", "host"}} {
+		found, err := repo.Paginate(t.Context(), 1, 10, "", "", in.term, in.column)
+		require.NoError(t, err)
+		require.Len(t, found, 1, in.column)
+	}
+}
