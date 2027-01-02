@@ -250,7 +250,7 @@ func (r *UpdateDbRepo) Paginate(ctx context.Context, page int, pageSize int, ord
 		order = "desc"
 	}
 
-	if res := r.db.WithContext(ctx).Scopes(allGetUpdateCriterion(searchTerm, searchIn, state)).Order(orderBy + " " + order).Offset(offset).Limit(pageSize).Find(&e); res.Error != nil {
+	if res := r.db.WithContext(ctx).Scopes(allGetUpdateCriterion(searchTerm, searchIn, state)).Order(orderBy + " " + order + ", id").Offset(offset).Limit(pageSize).Find(&e); res.Error != nil {
 		return nil, service_error.NewServiceDatabaseError(ctx, res.Error)
 	}
 
